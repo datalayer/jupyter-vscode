@@ -96,7 +96,7 @@
     "@datalayer/design": "^1.0.18",
     "@datalayer/docs": "^1.0.8",
     "@datalayer/jupyter-react": "^2.0.30",
-    "@datalayer/loro-sync": "^1.1.2",
+    "@datalayer/loro-sync": "^2.0.0",
     "@datalayer/primer-addons": "^1.0.65",
     "@datalayer/reactor": "^1.5.5",
     "@excalidraw/excalidraw": "^0.18.0",
