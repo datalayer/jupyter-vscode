@@ -23,7 +23,6 @@ import {
 describe("identityOf", () => {
   it("reads core's UserDTO through its getters, the origin from its raw data", () => {
     const user = new UserDTO({
-      id: "u-1",
       uid: "u-1",
       handle_s: "grace",
       email_s: "g@example.com",

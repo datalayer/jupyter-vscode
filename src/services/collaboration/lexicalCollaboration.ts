@@ -127,13 +127,12 @@ export class LexicalCollaborationService {
 
       const user = authState.user as unknown as {
         uid?: string;
-        id?: string;
         displayName?: string;
         handle?: string;
         email?: string;
         avatarUrl?: string;
       } | null;
-      const userId = user?.uid || user?.id;
+      const userId = user?.uid;
       if (!userId) {
         return undefined;
       }

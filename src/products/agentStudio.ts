@@ -373,7 +373,7 @@ export function studioItemsOf(body: unknown, untitled: string): StudioItem[] {
   return list(record(body).items)
     .map(record)
     .map((item) => ({
-      uid: text(item.uid) || text(item.id),
+      uid: text(item.uid),
       name: text(item.name_t) || text(item.name) || untitled,
       description: text(item.description_t) || text(item.description),
       emoji: text(metadataOf(item).emoji),
