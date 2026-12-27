@@ -98,7 +98,7 @@ import {
   LoroCollaborationPlugin,
   CollaborationContext,
   type CollaborationContextType,
-} from "@datalayer/lexical-loro";
+} from "@datalayer/loro-sync";
 import { createVSCodeLoroProvider } from "../services/loro/providerFactory";
 import { LexicalVSCodeLLMProvider } from "../services/completion/lexicalLLMProvider";
 import { OutlinePlugin } from "./plugins/OutlinePlugin";

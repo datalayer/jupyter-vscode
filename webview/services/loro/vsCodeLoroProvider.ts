@@ -11,7 +11,7 @@
  * @module services/loro/vsCodeLoroProvider
  */
 
-import type { AwarenessProvider, Provider } from "@datalayer/lexical-loro";
+import type { AwarenessProvider, Provider } from "@datalayer/loro-sync";
 import { EphemeralStore, LoroDoc } from "loro-crdt";
 
 import { Disposable, MessageHandler, vsCodeAPI } from "../messageHandler";

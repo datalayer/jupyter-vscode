@@ -44,7 +44,7 @@ const INTERCEPTED_PREFIXES = [
   "@datalayer/primer-addons",
   "@datalayer/jupyter-react",
   "@datalayer/docs",
-  "@datalayer/lexical-loro",
+  "@datalayer/loro-sync",
   "@primer/react",
   "styled-components",
 ];

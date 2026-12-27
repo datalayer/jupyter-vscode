@@ -87,7 +87,7 @@ The extension depends on local packages from sibling directories:
 - `@datalayer/core` - Core Datalayer library (../core)
 - `@datalayer/docs` - Lexical editor with Jupyter integration (../docs)
 - `@datalayer/jupyter-react` - React components for Jupyter notebooks (../jupyter-ui/packages/react)
-- `@datalayer/lexical-loro` - Loro CRDT collaboration provider for Lexical (../lexical-loro)
+- `@datalayer/loro-sync` - Loro CRDT collaboration provider for Lexical (../loro-sync)
 - `@datalayer/agent-runtimes` - Agent runtimes UI components (../agent-runtimes)
 
 ### Package Dependencies
@@ -98,7 +98,7 @@ The packages have the following dependency structure:
 vscode
 ├── @datalayer/core (UI components, SDK client)
 ├── @datalayer/docs (Lexical editor with Jupyter blocks)
-│   └── @datalayer/lexical-loro (CRDT collaboration provider)
+│   └── @datalayer/loro-sync (CRDT collaboration provider)
 ├── @datalayer/jupyter-react (React notebook components)
 └── @datalayer/agent-runtimes (Agent runtimes UI components)
 ```
@@ -130,7 +130,7 @@ Edit code in any of these locations:
 - `../core/src/`
 - `../docs/src/`
 - `../jupyter-ui/packages/react/src/`
-- `../lexical-loro/src/`
+- `../loro-sync/src/`
 - `../agent-runtimes/src/`
 
 #### 2. Sync Changes to Extension
@@ -146,7 +146,7 @@ This script will:
 1. Run `npx gulp resources-to-lib` for core and @datalayer/docs (copies images, examples)
 2. Build TypeScript (`npm run build:lib`) for core, @datalayer/docs, jupyter-react, and agent-runtimes
 3. Copy `lib/`, `style/`, and `package.json` files to `node_modules/@datalayer/`
-4. Skip lexical-loro build (uses existing lib/ due to TypeScript issues with Yjs)
+4. Skip loro-sync build (uses existing lib/ due to TypeScript issues with Yjs)
 
 **Option B: Watch Mode (Recommended for Active Development)**
 

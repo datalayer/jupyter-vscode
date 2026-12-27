@@ -11,7 +11,7 @@
  * @module services/loro/awarenessAdapter
  */
 
-import type { AwarenessProvider, UserState } from "@datalayer/lexical-loro";
+import type { AwarenessProvider, UserState } from "@datalayer/loro-sync";
 import { EphemeralStore, LoroDoc } from "loro-crdt";
 
 /**

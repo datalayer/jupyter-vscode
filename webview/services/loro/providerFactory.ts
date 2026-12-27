@@ -11,7 +11,7 @@
  * @module services/loro/providerFactory
  */
 
-import type { Provider } from "@datalayer/lexical-loro";
+import type { Provider } from "@datalayer/loro-sync";
 import { LoroDoc } from "loro-crdt";
 
 import { VSCodeLoroProvider } from "./vsCodeLoroProvider";

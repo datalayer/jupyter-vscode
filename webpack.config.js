@@ -653,7 +653,7 @@ const agentChatWebviewConfig = {
     // which in a VS Code webview is a vscode-webview-resource: URI.
     // Async chunks loaded by webpack will resolve relative to that.
     publicPath: "auto",
-    // Needed for loro-crdt WASM when bundled through @datalayer/lexical-loro.
+    // Needed for loro-crdt WASM when bundled through @datalayer/loro-sync.
     webassemblyModuleFilename: "[hash].module.wasm",
   },
   experiments: {
