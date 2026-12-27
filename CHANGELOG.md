@@ -4,6 +4,10 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **A document of a space is edited with the others who have it open**, in any Datalayer app: their pictures are above the toolbar, their carets and selections are drawn in the text, and a document shared to view only says _View only_ and takes no typing. A document you may not open says why in place of its text. The extension holds the document's connection: no token reaches the editor's page. `@datalayer/loro-sync` 1.1.0
+
 ## [0.1.16] - 2026-12-26
 
 ### Fixed

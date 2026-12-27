@@ -11,7 +11,15 @@
  * and markdown shortcuts. Includes optional toolbar and automatic saving functionality.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   $getRoot,
   $createParagraphNode,
@@ -95,11 +103,15 @@ import { LexicalToolbar } from "./LexicalToolbar";
 import { RuntimeProgressBar } from "../components/RuntimeProgressBar";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 import {
-  LoroCollaborationPlugin,
-  CollaborationContext,
-  type CollaborationContextType,
-} from "@datalayer/loro-sync";
-import { createVSCodeLoroProvider } from "../services/loro/providerFactory";
+  collaborationKey,
+  DocumentSkeleton,
+  EditorCollaborationContext,
+  NO_COLLABORATION,
+  type EditorCollaborationState,
+} from "@datalayer/docs";
+import type { EditorCollaborationReport } from "@datalayer/docs/lib/collaboration/EditorCollaboration";
+import { Flash } from "@primer/react";
+import type { DocumentRoom } from "../hooks/useDocumentRoom";
 import { LexicalVSCodeLLMProvider } from "../services/completion/lexicalLLMProvider";
 import { OutlinePlugin } from "./plugins/OutlinePlugin";
 import { NavigationPlugin } from "./plugins/NavigationPlugin";
@@ -291,19 +303,20 @@ function DebugComponentPickerWrapper() {
   return <ComponentPickerMenuPlugin />;
 }
 
-/**
- * Collaboration configuration for Lexical documents
- *
- * @interface CollaborationConfig
+/*
+ * The room's Lexical binding and the people in it: the module the editor of
+ * `@datalayer/docs` loads itself. It is the only one that loads the CRDT,
+ * and it is loaded when a document first has a room.
  */
-interface CollaborationConfig {
-  enabled: boolean;
-  websocketUrl?: string;
-  documentId?: string;
-  sessionId?: string;
-  username?: string;
-  userColor?: string;
-}
+const EditorCollaboration = lazy(
+  () => import("@datalayer/docs/lib/collaboration/EditorCollaboration"),
+);
+
+/** A room that has not sent its document yet. */
+const WAITING_FOR_THE_ROOM: EditorCollaborationState = {
+  ...NO_COLLABORATION,
+  active: true,
+};
 
 /**
  * Properties for the LexicalEditor component.
@@ -315,7 +328,7 @@ interface CollaborationConfig {
  * @property {string} [className] - Additional CSS class names
  * @property {boolean} [showToolbar=true] - Whether to show the formatting toolbar
  * @property {boolean} [editable=true] - Whether the editor should be editable or read-only
- * @property {CollaborationConfig} [collaboration] - Collaboration configuration
+ * @property {DocumentRoom} [collaboration] - The document's room, when it is edited with others
  * @property {RuntimeJSON} [selectedRuntime] - Selected runtime information for execution
  * @property {boolean} [showRuntimeSelector=false] - Whether to show runtime selector in toolbar
  * @hidden
@@ -333,7 +346,16 @@ export interface LexicalEditorProps {
   className?: string;
   showToolbar?: boolean;
   editable?: boolean;
-  collaboration?: CollaborationConfig;
+  /**
+   * The document as a room, edited with others: its id, the room once its
+   * door answered, or what the door said when it refused. Absent, the
+   * document is a file edited alone.
+   *
+   * With a room the document is what the room holds, undo is the room's,
+   * and a room opened to view only is read, not typed in: the header says
+   * *View only* beside the people who are there.
+   */
+  collaboration?: DocumentRoom;
   userInfo?: { username: string; userColor: string } | null;
   selectedRuntime?: RuntimeJSON;
   showRuntimeSelector?: boolean;
@@ -786,9 +808,52 @@ function LexicalEditorInner({
 }: any) {
   const { showComments, toggleComments } = useComments();
 
+  // A shared document is not here until its room has sent it: until then a
+  // skeleton is drawn, not an empty page to type in. What the room reports
+  // is kept with the room it is about.
+  const collaborative = collaboration !== undefined;
+  const room = collaboration?.room;
+  const [reported, setReported] = useState<EditorCollaborationReport>();
+  const [header, setHeader] = useState<HTMLDivElement | null>(null);
+  const username: string | undefined = userInfo?.username;
+  const userColor: string | undefined = userInfo?.userColor;
+  // Alone, comments are still signed with the person's name.
+  const alone = useMemo<EditorCollaborationState>(
+    () =>
+      username
+        ? {
+            ...NO_COLLABORATION,
+            user: { id: "", name: username, color: userColor ?? "#808080" },
+          }
+        : NO_COLLABORATION,
+    [username, userColor],
+  );
+  const state: EditorCollaborationState = !collaborative
+    ? alone
+    : room && reported && reported.key === collaborationKey(room)
+      ? reported
+      : WAITING_FOR_THE_ROOM;
+  const ready = !collaborative || state.initialized;
+  // What the door said when it refused, or why the room stopped for good.
+  const refusal: string | undefined = collaboration?.error ?? state.error;
+
   return (
-    <>
-      {(showToolbar || collaboration?.enabled) && (
+    <EditorCollaborationContext.Provider value={state}>
+      {collaborative && (
+        // Where the people in the room and its access are drawn.
+        <div
+          className="editor-collaboration"
+          ref={setHeader}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            minHeight: 28,
+            padding: "4px 8px",
+          }}
+        />
+      )}
+      {(showToolbar || collaborative) && (
         <div
           className="lexical-toolbar-wrapper"
           style={{
@@ -806,10 +871,10 @@ function LexicalEditorInner({
         >
           {showToolbar && (
             <LexicalToolbar
-              disabled={!editable}
+              disabled={!editable || state.readOnly}
               selectedRuntime={selectedRuntime}
               showRuntimeSelector={showRuntimeSelector}
-              showCollaborativeLabel={collaboration?.enabled}
+              showCollaborativeLabel={collaborative}
               showCommentsPanel={showComments}
               onToggleComments={toggleComments}
               lexicalId={lexicalId || undefined}
@@ -819,7 +884,25 @@ function LexicalEditorInner({
           )}
         </div>
       )}
-      <div className="lexical-editor-inner" ref={onRef}>
+      {refusal ? (
+        <Flash variant="danger">{refusal}</Flash>
+      ) : (
+        !ready && <DocumentSkeleton maxWidth="100%" />
+      )}
+      <div
+        className="lexical-editor-inner"
+        ref={onRef}
+        style={ready && !refusal ? undefined : { display: "none" }}
+      >
+        {room && (
+          <Suspense fallback={null}>
+            <EditorCollaboration
+              collaboration={room}
+              header={header}
+              onState={setReported}
+            />
+          </Suspense>
+        )}
         <RichTextPlugin
           contentEditable={
             <ContentEditable
@@ -830,7 +913,8 @@ function LexicalEditorInner({
           ErrorBoundary={LexicalErrorBoundary}
         />
         <OnChangePlugin onChange={handleChange} />
-        <HistoryPlugin />
+        {/* Undo is the room's in a shared document: it undoes the person's own changes only */}
+        {!collaborative && <HistoryPlugin />}
         <AutoFocusPlugin />
         <ListPlugin />
         <CheckListPlugin />
@@ -852,7 +936,7 @@ function LexicalEditorInner({
         <LoadContentPlugin
           content={initialContent}
           revision={contentRevision}
-          skipLoad={collaboration?.enabled}
+          skipLoad={collaborative}
         />
         <CodeBlockHighlightPlugin />
         <ImagesPlugin captionsEnabled={false} />
@@ -932,34 +1016,10 @@ function LexicalEditorInner({
           vscode={vscode as { postMessage: (message: unknown) => void }}
           lexicalId={lexicalId}
         />
-        {/* Comments Plugin - Wrapped in CollaborationContext for username */}
-        {(() => {
-          const username =
-            userInfo?.username || collaboration?.username || "Anonymous";
-          const userColor =
-            userInfo?.userColor || collaboration?.userColor || "#808080";
-
-          // Create CollaborationContext value for CommentPlugin
-          // This provides username/color WITHOUT full Loro sync
-          const collabContextValue: CollaborationContextType = {
-            clientID: 0, // Not needed for local comments
-            color: userColor,
-            isCollabActive: collaboration?.enabled || false,
-            name: username,
-            docMap: new Map(), // Empty map for local files
-          };
-
-          return (
-            <CollaborationContext.Provider value={collabContextValue}>
-              <CommentPlugin
-                providerFactory={undefined}
-                showFloatingAddButton={false}
-              />
-              {/* Context Menu Plugin - Right-click to add comments */}
-              <ContextMenuPlugin />
-            </CollaborationContext.Provider>
-          );
-        })()}
+        {/* Comments are signed with the person's name in the room, or the signed-in name alone */}
+        <CommentPlugin showFloatingAddButton={false} />
+        {/* Context Menu Plugin - Right-click to add comments */}
+        <ContextMenuPlugin />
         {floatingAnchorElem && (
           <>
             <DraggableBlockPlugin anchorElem={floatingAnchorElem} />
@@ -974,25 +1034,7 @@ function LexicalEditorInner({
             />
           </>
         )}
-        {collaboration?.enabled &&
-          (() => {
-            const username = userInfo?.username || collaboration?.username;
-            const userColor = userInfo?.userColor || collaboration?.userColor;
-            const docId = collaboration?.documentId || documentUri || "local";
-
-            return (
-              <LoroCollaborationPlugin
-                id={docId}
-                shouldBootstrap
-                providerFactory={createVSCodeLoroProvider}
-                websocketUrl={collaboration?.websocketUrl || ""}
-                username={username}
-                cursorColor={userColor}
-                onInitialization={(_isInitialized) => {}}
-              />
-            );
-          })()}
       </div>
-    </>
+    </EditorCollaborationContext.Provider>
   );
 }

@@ -5,39 +5,45 @@
  */
 
 /**
- * Real-time collaboration service for Lexical documents.
- * Configures WebSocket connections and user sessions for collaborative editing.
+ * The room of a Datalayer document, as the extension host sets it up.
+ *
+ * A document of a space is edited with others in a `document` room of
+ * `@datalayer/loro-sync`. The editor's webview is told which document it
+ * is and who the person is; it holds the room. The extension host holds
+ * the person's token, asks the room's door with it and holds the room's
+ * websocket (`DocumentRoomRelay`): no token reaches the webview.
  *
  * @module services/lexicalCollaboration
  */
+
+import { randomUUID } from "crypto";
+import { WebSocket } from "ws";
 
 import { getServiceContainer } from "../../extension";
 import { LexicalDocument } from "../../models/lexicalDocument";
 import { DocumentBridge } from "../bridges/documentBridge";
 import { getValidatedSettingsGroup } from "../config/settingsValidator";
-import { ServiceLoggers } from "../logging/loggers";
+import type { DocumentRoomHostMessage } from "./documentRoomProtocol";
+import { DocumentRoomRelay, type RelaySocket } from "./documentRoomRelay";
 
 /**
- * Configuration for lexical document collaboration.
+ * What the webview is told about a document edited with others.
  */
 export interface LexicalCollaborationConfig {
-  /** Whether real-time collaboration is enabled for this document */
+  /** Whether the document is edited in a room */
   enabled: boolean;
-  /** WebSocket URL for Y.js collaboration server connection */
-  websocketUrl: string;
-  /** Unique identifier for the lexical document */
+  /** The document's uid: the room's id */
   documentId: string;
-  /** Session identifier for the collaboration session */
-  sessionId: string;
-  /** Display name for the current user in the collaboration session */
-  username: string;
-  /** Hex color code for user cursor and presence indication */
-  userColor: string;
+  /**
+   * Who the person is in the room: their uid, so the same person in
+   * another app is one collaborator, and their name. The webview gives
+   * them their colour.
+   */
+  user: { id: string; name: string; avatarUrl?: string };
 }
 
 /**
  * Singleton service for setting up lexical document collaboration.
- * Manages WebSocket connections and user session configuration.
  *
  */
 export class LexicalCollaborationService {
@@ -64,8 +70,9 @@ export class LexicalCollaborationService {
   private constructor() {}
 
   /**
-   * Sets up collaboration configuration for a Datalayer document.
-   * Creates WebSocket URL and user session for real-time editing.
+   * Says which room a Datalayer document is edited in and who the person
+   * is in it. Asks nothing of the network: the door is asked when the
+   * webview joins the room.
    *
    * @param document - Lexical document to enable collaboration for.
    *
@@ -118,40 +125,27 @@ export class LexicalCollaborationService {
         return undefined;
       }
 
-      // Build websocket URL directly using document UID (no session needed)
-      // Similar to Desktop app: `${configuration.spacerUrl.replace(/^http/, 'ws')}/api/spacer/v1/lexical/ws/${id}`
-      const spacerUrl = getValidatedSettingsGroup("services").spacerUrl;
-
-      // Convert http(s) to ws(s)
-      const websocketUrl = `${spacerUrl.replace(/^http/, "ws")}/api/spacer/v1/lexical/ws/${documentId}`;
-
-      const user = authState.user;
-      const baseUsername =
-        user?.displayName || user?.handle || user?.email || "Anonymous";
-      const username = `${baseUsername} (VSCode)`;
-
-      ServiceLoggers.collaboration.debug(
-        "[LexicalCollaboration] Creating config:",
-        {
-          username,
-          baseUsername,
-          user: user
-            ? {
-                displayName: user.displayName,
-                handle: user.handle,
-                email: user.email,
-              }
-            : null,
-        },
-      );
+      const user = authState.user as unknown as {
+        uid?: string;
+        id?: string;
+        displayName?: string;
+        handle?: string;
+        email?: string;
+        avatarUrl?: string;
+      } | null;
+      const userId = user?.uid || user?.id;
+      if (!userId) {
+        return undefined;
+      }
 
       return {
         enabled: true,
-        websocketUrl,
-        documentId: documentId,
-        sessionId: documentId, // Use UID as session ID
-        username,
-        userColor: this.generateUserColor(),
+        documentId,
+        user: {
+          id: userId,
+          name: user?.displayName || user?.handle || user?.email || "Someone",
+          ...(user?.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+        },
       };
     } catch (_error) {
       // Failed to setup collaboration - return undefined
@@ -160,11 +154,26 @@ export class LexicalCollaborationService {
   }
 
   /**
-   * Generates a random hex color for user identification.
+   * The relay of one editor's document room: it asks the door with the
+   * person's token and holds the room's websocket.
    *
-   * @returns Random hex color string.
+   * @param documentId - The document's uid: the only room the relay opens.
+   * @param post - Tells the editor's webview.
+   *
+   * @returns The relay, to dispose with the editor.
    */
-  private generateUserColor(): string {
-    return "#" + Math.floor(Math.random() * 16777215).toString(16);
+  createRoomRelay(
+    documentId: string,
+    post: (message: DocumentRoomHostMessage) => void,
+  ): DocumentRoomRelay {
+    return new DocumentRoomRelay({
+      documentId,
+      spacerUrl: () => getValidatedSettingsGroup("services").spacerUrl,
+      token: () => getServiceContainer().authProvider.getToken() || undefined,
+      fetch: (input, init) => fetch(input, init),
+      connect: (url) => new WebSocket(url) as unknown as RelaySocket,
+      post,
+      ticket: () => randomUUID(),
+    });
   }
 }

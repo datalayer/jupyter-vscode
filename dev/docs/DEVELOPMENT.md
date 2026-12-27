@@ -87,7 +87,7 @@ The extension depends on local packages from sibling directories:
 - `@datalayer/core` - Core Datalayer library (../core)
 - `@datalayer/docs` - Lexical editor with Jupyter integration (../docs)
 - `@datalayer/jupyter-react` - React components for Jupyter notebooks (../jupyter-ui/packages/react)
-- `@datalayer/loro-sync` - Loro CRDT collaboration provider for Lexical (../loro-sync)
+- `@datalayer/loro-sync` - The rooms documents are edited in with others, and their Lexical binding (../loro-sync)
 - `@datalayer/agent-runtimes` - Agent runtimes UI components (../agent-runtimes)
 
 ### Package Dependencies
@@ -98,7 +98,7 @@ The packages have the following dependency structure:
 vscode
 ├── @datalayer/core (UI components, SDK client)
 ├── @datalayer/docs (Lexical editor with Jupyter blocks)
-│   └── @datalayer/loro-sync (CRDT collaboration provider)
+│   └── @datalayer/loro-sync (rooms and their Lexical binding)
 ├── @datalayer/jupyter-react (React notebook components)
 └── @datalayer/agent-runtimes (Agent runtimes UI components)
 ```
@@ -850,6 +850,20 @@ The editor is encapsulated within an iframe. All communications between the edit
 3. **Extension Processing**: The extension deserializes and makes actual network requests
 4. **Response Handling**: Responses are serialized and posted back to the webview
 
+### Document rooms
+
+A Datalayer document (`datalayer://` URI) is edited with others in a `document` room of `@datalayer/loro-sync`. The room construct, the Lexical binding and the people header are those of `@datalayer/docs` (`collaboration/room`, `collaboration/EditorCollaboration`); the extension adds only how the room reaches its server from a webview.
+
+- **The door**: `GET <spacer>/api/spacer/v1/sync/document/<uid>` with the person's token answers `{endpoint, kind, token, access}`. The extension host asks it (`src/services/collaboration/documentRoomRelay.ts`).
+- **No token in the webview**: the webview holds the room (the document, its binding to the editor, the presence), the extension host holds the person's token, the room's token and the websocket. The webview is told where the room is, the access and a ticket: a name for the door's answer, good in that editor only. The room opens its socket with the ticket where a token goes (`webview/services/documentRoom.ts`); the host opens the real websocket with the room's token and relays the binary frames both ways, and the close code as it came. The messages are listed in `src/services/collaboration/documentRoomProtocol.ts` (`room.door`, `room.ws.*`).
+- **One relay per editor**, for its document: a webview cannot ask for another document's room.
+- **What it costs**: one door request per document opened (`webview/hooks/useDocumentRoom.ts`), one more only when the room renews its token (close `1008` or `4003`). A reconnection after a restart or a lost network uses the ticket it has and asks nothing. Nothing is asked on a render or an edit, and nothing is polled. A door that refused for good (403, 404) is not asked again.
+- **What the editor shows**: the people in the room and a _View only_ label above the toolbar (`access: "view"` makes the editor read-only), a skeleton until the room sent the document, the door's sentence when it refused. A room open elsewhere (close `4009`) is retried by the room.
+- A file of the workspace (`file://`) has no room: it is edited alone and saved to disk.
+- Notebooks are not rooms yet: they sync over Yjs at `/api/spacer/v1/documents/ws` with `DatalayerCollaborationProvider` of `@datalayer/agent-runtimes`.
+
+Tests: `src/test/vitest/documentRoomRelay.test.ts` (the host's relay), `webview/test/documentRoom.test.ts` (the webview's door and socket), `webview/test/useDocumentRoom.test.tsx` (the hook).
+
 ### LSP Integration (January 2025)
 
 The extension provides **Language Server Protocol (LSP)** integration for notebook cells, enabling IntelliSense features like completions, hover documentation, and diagnostics for Python (via Pylance) and Markdown cells.
@@ -1327,7 +1341,7 @@ src/
 │   │   ├── kernelBridge.ts    # Kernel connection routing
 │   │   ├── notebookRuntime.ts # Runtime lifecycle (singleton)
 │   │   ├── notebookNetwork.ts # Network communication
-│   │   └── lexicalCollaboration.ts # Real-time collaboration (singleton)
+│   │   └── lexicalCollaboration.ts # A document's room: who the person is, the relay (singleton)
 │   ├── logging/               # Logging infrastructure
 │   │   ├── loggerManager.ts   # Logger factory (singleton)
 │   │   ├── loggers.ts         # Static logger access

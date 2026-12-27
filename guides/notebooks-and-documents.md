@@ -4,7 +4,7 @@
 
 **Jupyter notebooks** (`.ipynb`): full notebook editing, run on Pyodide, a local Python environment, a Jupyter server or a Datalayer cloud runtime, switched from the kernel picker (see [Kernels](#kernels)).
 
-**Documents** (`.docs`): a rich-text editor with real-time collaboration, for reports mixing text, images, tables, equations and executable code blocks. Its code blocks run on the same kernels.
+**Documents** (`.docs`): a rich-text editor for reports mixing text, images, tables, equations and executable code blocks. Its code blocks run on the same kernels. A document of a space is edited with the others who have it open, in any Datalayer app: their pictures are above the toolbar, each ringed in their color, their carets and selections are drawn in the text, and a document shared with you to view only says _View only_ and takes no typing. A document you may not open says why in place of its text. A `.docs` file of your workspace is yours alone: it is saved to disk and has nobody else in it.
 
 **Decks** (`.deck`) and **spreadsheets** (`.cells`) have editors of their own too: see [Decks, spreadsheets and documents](decks-spreadsheets-documents.md).
 

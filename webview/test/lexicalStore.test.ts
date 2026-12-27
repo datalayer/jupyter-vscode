@@ -111,11 +111,8 @@ describe("createLexicalStore", () => {
       const store = createLexicalStore();
       const config: CollaborationConfig = {
         enabled: true,
-        websocketUrl: "wss://collab.example.com",
         documentId: "doc-1",
-        sessionId: "session-1",
-        username: "testuser",
-        userColor: "#ff0000",
+        user: { id: "u-1", name: "testuser" },
       };
       store.getState().setCollaborationConfig(config);
       expect(store.getState().collaborationConfig).toEqual(config);
@@ -163,7 +160,11 @@ describe("createLexicalStore", () => {
       state.setNavigationTarget("heading-99");
       state.setLexicalId("lex-changed");
       state.setTheme("light");
-      state.setCollaborationConfig({ enabled: true, username: "bob" });
+      state.setCollaborationConfig({
+        enabled: true,
+        documentId: "doc-1",
+        user: { id: "u-2", name: "bob" },
+      });
       state.setUserInfo({ username: "bob", userColor: "#fff" });
       state.setCompletionConfig({ enabled: true } as unknown);
 

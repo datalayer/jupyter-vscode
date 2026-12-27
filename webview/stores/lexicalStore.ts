@@ -15,21 +15,17 @@ import type { StoreApi, UseBoundStore } from "zustand";
 import { create } from "zustand";
 
 /**
- * Collaboration configuration from extension
+ * What the extension says about a document edited with others: which
+ * room it is and who the person is in it. No address and no token: the
+ * extension host holds the room's door and its websocket.
  */
 export interface CollaborationConfig {
-  /** Whether real-time collaboration is enabled for this document */
+  /** Whether the document is edited in a room */
   enabled: boolean;
-  /** WebSocket URL for collaboration server connection */
-  websocketUrl?: string;
-  /** Unique identifier for the document being collaborated on */
+  /** The document's uid: the room's id */
   documentId?: string;
-  /** Unique session identifier for this collaboration session */
-  sessionId?: string;
-  /** Display name of the current user in collaboration UI */
-  username?: string;
-  /** Color assigned to the user for cursor and selection highlighting */
-  userColor?: string;
+  /** Who the person is in the room */
+  user?: { id: string; name: string; avatarUrl?: string };
 }
 
 /**
