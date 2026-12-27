@@ -917,10 +917,10 @@ export function pendingApprovalsOf(
       (approval) =>
         approval.status === "pending" &&
         text(approval.agent_id) === agentId &&
-        text(approval.id),
+        text(approval.uid),
     )
     .map((approval) => ({
-      id: text(approval.id),
+      id: text(approval.uid),
       toolName: text(approval.tool_name),
       ...(text(approval.note) ? { toolDescription: text(approval.note) } : {}),
       args: record(approval.tool_args),

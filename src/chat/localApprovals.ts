@@ -96,7 +96,7 @@ export function approvalsOfSnapshot(
   const listed = Array.isArray(payload.approvals) ? payload.approvals : [];
   const approvals: ApprovalRaised[] = [];
   for (const raw of listed.map(record)) {
-    const id = text(raw.id);
+    const id = text(raw.uid);
     const toolName = text(raw.tool_name);
     const status = text(raw.status) || "pending";
     const agent = text(raw.agent_id) || agentId;

@@ -220,7 +220,7 @@ if (args[0] === "run") {
       };
       sessions.push(session);
       approvals.push({
-        id: `approval-${uid}`,
+        uid: `approval-${uid}`,
         agent_id: "default",
         tool_name: "Run git push",
         tool_call_id: `call-${uid}`,
@@ -296,7 +296,7 @@ if (args[0] === "run") {
           typeof message.approved === "boolean"
         ) {
           const approval = approvals.find(
-            (candidate) => candidate.id === message.approvalId,
+            (candidate) => candidate.uid === message.approvalId,
           );
           if (approval && approval.status === "pending") {
             approval.status = message.approved ? "approved" : "rejected";
