@@ -74,6 +74,12 @@ export function documentRoomUserOf(
   return signedIn.uid ? roomUser(signedIn.uid, signedIn) : undefined;
 }
 
+/** A listening that can be stopped. */
+export interface RoomListening {
+  /** Stops the listening. */
+  dispose(): void;
+}
+
 /** What the rooms read of the sign-in. */
 export interface DocumentRoomSignIn {
   /**
@@ -95,7 +101,7 @@ export interface DocumentRoomSignIn {
    *
    * @returns What stops the listening.
    */
-  onAuthStateChanged(listener: () => void): { dispose(): void };
+  onAuthStateChanged(listener: () => void): RoomListening;
 }
 
 /**
@@ -144,7 +150,7 @@ export function documentRoomRequestOf(
 export function onDocumentRoomPersonChanged(
   changed: () => void,
   auth: DocumentRoomSignIn = getServiceContainer().authProvider,
-): { dispose(): void } {
+): RoomListening {
   return auth.onAuthStateChanged(
     documentRoomPersonWatch(() => signedInRoomUser(auth)?.id ?? "", changed),
   );
