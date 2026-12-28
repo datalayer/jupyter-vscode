@@ -119,6 +119,7 @@ import { InternalCommandsPlugin } from "./plugins/InternalCommandsPlugin";
 import { ContextMenuPlugin } from "./plugins/ContextMenuPlugin";
 import type { OutlineUpdateMessage } from "../types/messages";
 import { vsCodeAPI } from "../services/messageHandler";
+import { SHARE_MESSAGE, ShareButton } from "../components/ShareButton";
 
 /**
  * Debug plugin to trace slash command (ComponentPickerMenuPlugin) behavior.
@@ -840,18 +841,26 @@ function LexicalEditorInner({
   return (
     <EditorCollaborationContext.Provider value={state}>
       {collaborative && (
-        // Where the people in the room and its access are drawn.
+        // The document's header: the people in the room and its access,
+        // then Share at the right edge.
         <div
           className="editor-collaboration"
-          ref={setHeader}
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
+            gap: 8,
             minHeight: 28,
             padding: "4px 8px",
           }}
-        />
+        >
+          <div
+            ref={setHeader}
+            data-testid="document-room-people"
+            style={{ display: "flex", alignItems: "center" }}
+          />
+          <ShareButton onShare={() => vsCodeAPI.postMessage(SHARE_MESSAGE)} />
+        </div>
       )}
       {(showToolbar || collaborative) && (
         <div

@@ -6,7 +6,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ### Added
 
-- **Share…** on a space or an artifact of the Home view, in the title bar of an open artifact, and in the bar of a deck or a spreadsheet: the web app's sharing panel (people, teams, organizations, invitations by email, links). The extension signs its requests: the panel's page holds no token
+- **Share…** on a space or an artifact of the Home view, in the title bar of an open artifact, and at the right of the header of a notebook, a document, a deck or a spreadsheet, after the faces of the others who have it open: the web app's sharing panel (people, teams, organizations, invitations by email, links). The extension signs its requests: the panel's page holds no token
 
 ### Changed
 

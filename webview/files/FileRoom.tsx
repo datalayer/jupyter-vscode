@@ -24,10 +24,10 @@
 
 // React stays in scope: the webviews compile JSX with the classic runtime.
 import React from "react";
-import { Button } from "@primer/react";
 import { Box, CenteredSpinner, Notice } from "@datalayer/primer-addons";
-import { AlertIcon, ShareAndroidIcon } from "@primer/octicons-react";
+import { AlertIcon } from "@primer/octicons-react";
 
+import { SHARE_MESSAGE, ShareButton } from "../components/ShareButton";
 import {
   type DocumentRoomDoor,
   useDocumentRoomOptions,
@@ -117,21 +117,11 @@ export function FileRoomNotice({
 }
 
 /**
- * The Share button of an editor's bar: asks the extension for the item's
- * Share panel. It asks the service nothing itself, so the editor opens no
- * slower for having it.
+ * The Share button of a file editor's bar (`components/ShareButton`),
+ * posting through the file page's own way to the extension.
  *
  * @returns The button.
  */
 export function ShareFileButton(): React.JSX.Element {
-  return (
-    <Button
-      size="small"
-      leadingVisual={ShareAndroidIcon}
-      onClick={() => postToHost({ type: "share" })}
-      data-testid="share-button"
-    >
-      Share
-    </Button>
-  );
+  return <ShareButton onShare={() => postToHost(SHARE_MESSAGE)} />;
 }

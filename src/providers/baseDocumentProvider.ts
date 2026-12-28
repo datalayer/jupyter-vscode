@@ -357,6 +357,14 @@ export abstract class BaseDocumentProvider<
       },
     );
 
+    // The Share button of an editor's header: the item's Share panel.
+    this._messageRouter.registerHandler("share", async (_message, context) => {
+      await vscode.commands.executeCommand(
+        "datalayer.shareItem",
+        vscode.Uri.parse(context.documentUri),
+      );
+    });
+
     // Register outline-update handler
     this._messageRouter.registerHandler("outline-update", async (message) => {
       const outlineProvider = getOutlineTreeProvider();

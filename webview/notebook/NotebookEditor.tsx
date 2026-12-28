@@ -1240,6 +1240,7 @@ function NotebookEditorCore({
       <NotebookToolbar
         notebookId={documentId || notebookId}
         isDatalayerNotebook={isDatalayerNotebook}
+        inRoom={Boolean(collaborationProvider)}
         selectedRuntime={selectedRuntime}
         kernelInitializing={kernelInitializing}
       />

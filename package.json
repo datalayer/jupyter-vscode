@@ -1998,7 +1998,7 @@
           "insert"
         ],
         "toolReferenceName": "insertCell",
-        "modelDescription": "Insert cells into Jupyter notebooks (.ipynb files ONLY). For Lexical documents (.docs), use insertBlock with type=\"jupyter-cell\" instead. IMPORTANT: Call readAllCells first to see the current notebook structure and determine the correct insertion point. Then, insert a code or markdown cell into a Jupyter notebook at a specified position or at the end **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Insert cells into Jupyter notebooks (.ipynb files ONLY). For Datalayer documents (.docs), use insertBlock with type=\"jupyter-cell\" instead. IMPORTANT: Call readAllCells first to see the current notebook structure and determine the correct insertion point. Then, insert a code or markdown cell into a Jupyter notebook at a specified position or at the end **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
