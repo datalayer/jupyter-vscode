@@ -35,7 +35,7 @@ try {
 }
 
 // ws (WebSocket library) pulls in prebuild-install
-// Imported by websocketKernelClient.ts and loroWebSocketAdapter.ts
+// Imported by websocketKernelClient.ts and lexicalCollaboration.ts
 try {
   require("ws");
 } catch (_e) {

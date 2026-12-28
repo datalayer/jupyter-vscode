@@ -19,6 +19,8 @@ import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 import type { StoreApi, UseBoundStore } from "zustand";
 import { create } from "zustand";
 
+import type { DocumentRoomRequest } from "../../src/services/collaboration/documentRoomProtocol";
+
 /**
  * Extended interface for runtime with credits information
  */
@@ -42,10 +44,8 @@ export interface NotebookState {
   documentId?: string;
   /** VS Code document URI for outline tracking and identification */
   documentUri: string;
-  /** Datalayer server URL for API communication */
-  serverUrl?: string;
-  /** Authentication token for API requests */
-  token?: string;
+  /** The room a notebook of a space is edited in with others, as the extension said it */
+  room?: DocumentRoomRequest;
   /** Notebook identifier, defaults to "local-notebook" */
   notebookId: string;
   /** Whether the notebook has been initialized with required data */
@@ -68,10 +68,8 @@ export interface NotebookState {
   setDocumentId: (id: string) => void;
   /** Updates the VS Code document URI */
   setDocumentUri: (uri: string) => void;
-  /** Updates the Datalayer server URL */
-  setServerUrl: (url: string) => void;
-  /** Updates the authentication token */
-  setToken: (token: string) => void;
+  /** Says the room a notebook of a space is edited in, or that it has none */
+  setRoom: (room: DocumentRoomRequest | undefined) => void;
   /** Updates the notebook identifier */
   setNotebookId: (id: string) => void;
   /** Updates the initialization state */
@@ -92,8 +90,7 @@ const initialState = {
   isDatalayerNotebook: false,
   documentId: undefined,
   documentUri: "", // Will be set from init message
-  serverUrl: undefined,
-  token: undefined,
+  room: undefined,
   notebookId: "local-notebook",
   isInitialized: false,
   selectedRuntime: undefined,
@@ -113,8 +110,7 @@ export const createNotebookStore = (): UseBoundStore<StoreApi<NotebookState>> =>
       set({ isDatalayerNotebook: isDatalayer }),
     setDocumentId: (id) => set({ documentId: id }),
     setDocumentUri: (uri) => set({ documentUri: uri }),
-    setServerUrl: (url) => set({ serverUrl: url }),
-    setToken: (token) => set({ token }),
+    setRoom: (room) => set({ room }),
     setNotebookId: (id) => set({ notebookId: id }),
     setIsInitialized: (initialized) => set({ isInitialized: initialized }),
     setRuntime: (runtime) => set({ selectedRuntime: runtime }),

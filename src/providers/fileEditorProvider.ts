@@ -15,6 +15,14 @@
  * rewritten on disk by an agent or by `git` — and sends the whole text back
  * at each edit (`ui/files/fileEditorProtocol`).
  *
+ * A deck or a spreadsheet of a Datalayer space (a `datalayer:` address) is
+ * edited with whoever else has it open: the page is told which room
+ * (`load.room`), and this side asks the room's door and holds its
+ * websocket (`services/collaboration/documentRoomRelay`), one per editor.
+ * The text document then follows the room: it takes the deck or the
+ * workbook as text at each change the person makes, and saving it writes
+ * the copy the space keeps for its readers.
+ *
  * A file opened empty (a new, untitled one) is given the kind's starter
  * content, as an edit: the new file is marked unsaved, and saving it asks
  * where.
@@ -24,6 +32,17 @@
 
 import * as vscode from "vscode";
 
+import {
+  createDocumentRoomRelay,
+  documentRoomRequestOf,
+  onDocumentRoomPersonChanged,
+} from "../services/collaboration/documentRoomHost";
+import {
+  type DocumentRoomRequest,
+  isDocumentRoomMessage,
+} from "../services/collaboration/documentRoomProtocol";
+import type { DocumentRoomRelay } from "../services/collaboration/documentRoomRelay";
+import { spaceFileRoomOf } from "../services/documents/spaceFiles";
 import { fileEditorHtml } from "../ui/files/fileEditorHtml";
 import {
   CELLS_EDITOR_PAGE,
@@ -62,6 +81,19 @@ function colorModeOf(): "light" | "dark" {
     kind === vscode.ColorThemeKind.HighContrast
     ? "dark"
     : "light";
+}
+
+/**
+ * The room a file is edited in: the one of the deck or the spreadsheet of
+ * a space its address names, for the person signed in now.
+ *
+ * @param uri - The file's address.
+ *
+ * @returns The room, or undefined for a file of the workspace or with nobody signed in.
+ */
+export function roomOfFile(uri: vscode.Uri): DocumentRoomRequest | undefined {
+  const room = spaceFileRoomOf(uri.scheme, uri.path);
+  return room ? documentRoomRequestOf(room.kind, room.uid) : undefined;
 }
 
 /** The custom text editor of one kind of file. */
@@ -123,6 +155,42 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
     const post = (message: FileEditorHostMessage): void => {
       void webview.postMessage(message);
     };
+    // The room of a space's item: said with each load, its relay made once
+    // (a page that says it is ready again finds the same one), and made
+    // again for another person.
+    let relay: { key: string; relay: DocumentRoomRelay } | undefined;
+    const roomNow = (): DocumentRoomRequest | undefined => {
+      const room = roomOfFile(document.uri);
+      const key = room
+        ? `${room.kind}\n${room.documentId}\n${room.user.id}`
+        : "";
+      if (relay && relay.key !== key) {
+        relay.relay.dispose();
+        relay = undefined;
+      }
+      if (room && !relay) {
+        relay = {
+          key,
+          relay: createDocumentRoomRelay(
+            room.kind,
+            room.documentId,
+            (message) => {
+              void webview.postMessage(message);
+            },
+          ),
+        };
+      }
+      return room;
+    };
+    const loaded = (
+      load: Extract<FileEditorHostMessage, { type: "load" }>,
+    ): FileEditorHostMessage => {
+      const room = roomNow();
+      return room ? { ...load, room } : load;
+    };
+
+    // Whether the page listens: it is sent nothing before it said so.
+    let listening = false;
 
     // The page's edits enter the document one at a time, in the order made.
     let applying: Promise<void> = Promise.resolve();
@@ -160,16 +228,21 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
           fileNameOf(document),
         );
         if (load) {
-          post(load);
+          post(loaded(load));
         }
       }),
       vscode.window.onDidChangeActiveColorTheme(() => {
         post({ type: "theme-changed", theme: colorModeOf() });
       }),
       webview.onDidReceiveMessage(async (raw: unknown) => {
+        if (isDocumentRoomMessage(raw)) {
+          relay?.relay.handle(raw);
+          return;
+        }
         const message = fileEditorPageMessageOf(raw);
         switch (message?.type) {
           case "ready":
+            listening = true;
             post({ type: "theme-changed", theme: colorModeOf() });
             if (document.getText() === "") {
               // A new file: the starter, as an edit the person may undo or
@@ -180,7 +253,7 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
                 break;
               }
             }
-            post(sync.load(document.getText(), fileNameOf(document)));
+            post(loaded(sync.load(document.getText(), fileNameOf(document))));
             break;
           case "edit": {
             const decision = sync.pageEdited(message.text, document.getText());
@@ -192,6 +265,12 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
           case "save":
             await applying;
             await document.save();
+            break;
+          case "share":
+            await vscode.commands.executeCommand(
+              "datalayer.shareItem",
+              document.uri,
+            );
             break;
           case "open-as-text":
             await vscode.commands.executeCommand(
@@ -212,7 +291,24 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
         }
       }),
     ];
+    if (spaceFileRoomOf(document.uri.scheme, document.uri.path)) {
+      // An item of a space: when the signed-in person is another one, or
+      // nobody, the room is left and the page is sent the file with the
+      // room of the person signed in now, or with none.
+      subscriptions.push(
+        onDocumentRoomPersonChanged(() => {
+          relay?.relay.leave();
+          if (listening) {
+            post(loaded(sync.load(document.getText(), fileNameOf(document))));
+          } else {
+            roomNow();
+          }
+        }),
+      );
+    }
     webviewPanel.onDidDispose(() => {
+      relay?.relay.dispose();
+      relay = undefined;
       for (const subscription of subscriptions) {
         subscription.dispose();
       }

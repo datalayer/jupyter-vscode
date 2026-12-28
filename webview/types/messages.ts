@@ -18,6 +18,7 @@
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 import type { InlineCompletionConfig } from "@datalayer/docs";
 
+import type { DocumentRoomRequest } from "../../src/services/collaboration/documentRoomProtocol";
 import type { CollaborationConfig } from "../stores/lexicalStore";
 
 /**
@@ -38,10 +39,8 @@ export interface InitMessage {
     isDatalayerNotebook?: boolean;
     /** Datalayer cloud document ID */
     documentId?: string;
-    /** Jupyter server URL */
-    serverUrl?: string;
-    /** Authentication token for Jupyter server */
-    token?: string;
+    /** The room a notebook of a space is edited in with others; no token comes with it */
+    room?: DocumentRoomRequest;
     /** Datalayer cloud notebook ID (also used for webview reuse detection) */
     notebookId?: string;
     /** VS Code theme */
@@ -49,6 +48,25 @@ export interface InitMessage {
     /** Document URI for logging */
     documentUri?: string;
   };
+}
+
+/** The signed-in person changed: the room of a notebook of a space, again */
+export interface RoomChangedMessage {
+  /** Message type discriminator */
+  type: "room-changed";
+  /** Room change payload */
+  body: {
+    /** The room for the person signed in now; absent when nobody is */
+    room?: DocumentRoomRequest;
+  };
+}
+
+/** The signed-in person changed: the room of a document, again */
+export interface CollaborationChangedMessage {
+  /** Message type discriminator */
+  type: "collaboration-changed";
+  /** The room for the person signed in now; not enabled when nobody is */
+  collaboration: CollaborationConfig;
 }
 
 /** Theme changed in VS Code */
@@ -372,6 +390,8 @@ export interface GetNotebookInfoResponseMessage {
  */
 export type ExtensionToWebviewMessage =
   | InitMessage
+  | RoomChangedMessage
+  | CollaborationChangedMessage
   | ThemeChangeMessage
   | RuntimeSelectedMessage
   | KernelSelectedMessage

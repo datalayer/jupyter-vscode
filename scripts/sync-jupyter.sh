@@ -24,10 +24,10 @@ CORE_ROOT="$( cd "$VSCODE_ROOT/../core" && pwd )"
 JUPYTER_UI_ROOT="$( cd "$VSCODE_ROOT/../jupyter-ui" && pwd )"
 DOCS_ROOT="$( cd "$VSCODE_ROOT/../docs" && pwd )"
 
-# Check if lexical-loro exists (optional)
-LEXICAL_LORO_ROOT=""
-if [ -d "$VSCODE_ROOT/../lexical-loro" ]; then
-  LEXICAL_LORO_ROOT="$( cd "$VSCODE_ROOT/../lexical-loro" && pwd )"
+# Check if loro-sync exists (optional)
+LORO_SYNC_ROOT=""
+if [ -d "$VSCODE_ROOT/../loro-sync" ]; then
+  LORO_SYNC_ROOT="$( cd "$VSCODE_ROOT/../loro-sync" && pwd )"
 fi
 
 # Check if agent-runtimes exists (optional)
@@ -57,12 +57,12 @@ sync_packages() {
   cd "$JUPYTER_UI_ROOT/packages/react"
   npm run build:lib
 
-  # Skip building lexical-loro (has TypeScript compilation issues with Yjs server files)
+  # Skip building loro-sync (has TypeScript compilation issues with Yjs server files)
   # The lib directory already exists with the Loro collaboration files we need
-  if [ -n "$LEXICAL_LORO_ROOT" ]; then
-    echo -e "${BLUE}📦 Skipping @datalayer/lexical-loro build (using existing lib/)...${NC}"
+  if [ -n "$LORO_SYNC_ROOT" ]; then
+    echo -e "${BLUE}📦 Skipping @datalayer/loro-sync build (using existing lib/)...${NC}"
   else
-    echo -e "${YELLOW}⏭️  Skipping @datalayer/lexical-loro (directory not found, using npm version)${NC}"
+    echo -e "${YELLOW}⏭️  Skipping @datalayer/loro-sync (directory not found, using npm version)${NC}"
   fi
 
   # Build agent-runtimes (if directory exists)
@@ -104,11 +104,11 @@ sync_packages() {
   fi
   cp "$JUPYTER_UI_ROOT/packages/react/package.json" node_modules/@datalayer/jupyter-react/
 
-  # Copy lexical-loro: lib/, package.json (if directory exists)
-  if [ -n "$LEXICAL_LORO_ROOT" ]; then
-    mkdir -p node_modules/@datalayer/lexical-loro
-    cp -r "$LEXICAL_LORO_ROOT/lib" node_modules/@datalayer/lexical-loro/
-    cp "$LEXICAL_LORO_ROOT/package.json" node_modules/@datalayer/lexical-loro/
+  # Copy loro-sync: lib/, package.json (if directory exists)
+  if [ -n "$LORO_SYNC_ROOT" ]; then
+    mkdir -p node_modules/@datalayer/loro-sync
+    cp -r "$LORO_SYNC_ROOT/lib" node_modules/@datalayer/loro-sync/
+    cp "$LORO_SYNC_ROOT/package.json" node_modules/@datalayer/loro-sync/
   fi
 
   # Copy agent-runtimes: lib/, style/, package.json (if directory exists)
@@ -143,8 +143,8 @@ if [[ "$1" == "--watch" ]]; then
   echo -e "${YELLOW}   - $CORE_ROOT/src${NC}"
   echo -e "${YELLOW}   - $DOCS_ROOT/src${NC}"
   echo -e "${YELLOW}   - $JUPYTER_UI_ROOT/packages/react/src${NC}"
-  if [ -n "$LEXICAL_LORO_ROOT" ]; then
-    echo -e "${YELLOW}   - $LEXICAL_LORO_ROOT/src${NC}"
+  if [ -n "$LORO_SYNC_ROOT" ]; then
+    echo -e "${YELLOW}   - $LORO_SYNC_ROOT/src${NC}"
   fi
   if [ -n "$AGENT_RUNTIMES_ROOT" ]; then
     echo -e "${YELLOW}   - $AGENT_RUNTIMES_ROOT/src${NC}"
@@ -161,8 +161,8 @@ if [[ "$1" == "--watch" ]]; then
     "$DOCS_ROOT/src"
     "$JUPYTER_UI_ROOT/packages/react/src"
   )
-  if [ -n "$LEXICAL_LORO_ROOT" ]; then
-    WATCH_PATHS+=("$LEXICAL_LORO_ROOT/src")
+  if [ -n "$LORO_SYNC_ROOT" ]; then
+    WATCH_PATHS+=("$LORO_SYNC_ROOT/src")
   fi
   if [ -n "$AGENT_RUNTIMES_ROOT" ]; then
     WATCH_PATHS+=("$AGENT_RUNTIMES_ROOT/src")

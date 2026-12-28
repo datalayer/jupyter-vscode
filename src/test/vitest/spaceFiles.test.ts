@@ -24,6 +24,7 @@ import {
   spaceFileOfPath,
   spaceFilePathOf,
   type SpaceFileRequestOptions,
+  spaceFileRoomOf,
   SpaceFiles,
   SPREADSHEET_ITEM_TYPE,
 } from "../../services/documents/spaceFiles";
@@ -122,6 +123,31 @@ describe("a space file's name and path", () => {
     ]) {
       expect(spaceFileOfPath(path), path).toBeUndefined();
     }
+  });
+});
+
+describe("the room of a space file", () => {
+  it("is the deck's or the spreadsheet's, by the item's uid", () => {
+    expect(
+      spaceFileRoomOf("datalayer", "/My Space/01DECK/Roadmap.deck"),
+    ).toEqual({ kind: "deck", uid: "01DECK" });
+    expect(spaceFileRoomOf("datalayer", "/01CELLS/Budget.cells")).toEqual({
+      kind: "spreadsheet",
+      uid: "01CELLS",
+    });
+  });
+
+  it("is none for a file of the workspace, a notebook or a document", () => {
+    expect(
+      spaceFileRoomOf("file", "/My Space/01DECK/Roadmap.deck"),
+    ).toBeUndefined();
+    expect(spaceFileRoomOf("untitled", "/Roadmap.deck")).toBeUndefined();
+    expect(
+      spaceFileRoomOf("datalayer", "/My Space/01NB/a.ipynb"),
+    ).toBeUndefined();
+    expect(
+      spaceFileRoomOf("datalayer", "/My Space/01DOC/n.docs"),
+    ).toBeUndefined();
   });
 });
 

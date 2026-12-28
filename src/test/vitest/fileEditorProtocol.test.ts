@@ -149,21 +149,31 @@ describe("the editor's page", () => {
 
   it("admits a spreadsheet's own scripts only", () => {
     const policy = fileEditorPolicy({ ...input, page: CELLS_EDITOR_PAGE });
-    expect(policy).toContain("script-src https://*.vscode-cdn.net");
-    expect(policy.join(";")).not.toContain("unsafe-eval");
-    expect(policy.join(";")).not.toContain(
-      "script-src https://*.vscode-cdn.net '",
+    // Its scripts, and the WebAssembly of a room's CRDT: no inline script, no eval.
+    expect(policy).toContain(
+      "script-src https://*.vscode-cdn.net 'wasm-unsafe-eval'",
     );
+    expect(policy.join(";")).not.toContain("'unsafe-eval'");
+    expect(policy.join(";")).not.toContain("'unsafe-inline' 'wasm");
   });
 
   it("admits a deck's inline scripts, which its sandboxed component frames inherit", () => {
     const policy = fileEditorPolicy({ ...input, page: DECK_EDITOR_PAGE });
     expect(policy).toContain(
-      "script-src https://*.vscode-cdn.net 'unsafe-inline'",
+      "script-src https://*.vscode-cdn.net 'unsafe-inline' 'wasm-unsafe-eval'",
     );
     expect(policy).toContain("worker-src blob:");
-    expect(policy.join(";")).not.toContain("unsafe-eval");
-    expect(policy.some((line) => line.startsWith("connect-src"))).toBe(false);
+    expect(policy.join(";")).not.toContain("'unsafe-eval'");
+  });
+
+  it("connects to the extension's own files only: a room's traffic goes through the extension", () => {
+    for (const page of [CELLS_EDITOR_PAGE, DECK_EDITOR_PAGE]) {
+      const policy = fileEditorPolicy({ ...input, page });
+      expect(policy).toContain("connect-src https://*.vscode-cdn.net");
+      expect(policy.join(";")).not.toMatch(
+        /connect-src[^;]*(https:|wss:)(\s|;|$)/,
+      );
+    }
   });
 
   it("escapes what it writes", () => {

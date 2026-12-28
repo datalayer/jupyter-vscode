@@ -28,6 +28,16 @@ import {
 } from "../extension";
 import { NotebookDocument, NotebookEdit } from "../models/notebookDocument";
 import { AutoConnectService } from "../services/autoConnect/autoConnectService";
+import {
+  createDocumentRoomRelay,
+  documentRoomRequestOf,
+  onDocumentRoomPersonChanged,
+} from "../services/collaboration/documentRoomHost";
+import {
+  type DocumentRoomRequest,
+  isDocumentRoomMessage,
+} from "../services/collaboration/documentRoomProtocol";
+import type { DocumentRoomRelay } from "../services/collaboration/documentRoomRelay";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
 import { selectDatalayerRuntime } from "../ui/dialogs/runtimeSelector";
@@ -197,6 +207,27 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
    * Auto-connect service for automatically connecting to runtimes
    */
   private readonly autoConnectService = new AutoConnectService();
+
+  /**
+   * The relays of the rooms of the space notebooks open, by editor: each
+   * asks its room's door with the person's token and holds its websocket.
+   */
+  private readonly roomRelays = new Map<
+    string,
+    { key: string; relay: DocumentRoomRelay }
+  >();
+
+  /**
+   * The open editors of the notebooks of a space, by editor: each is told
+   * its room again when the signed-in person changes.
+   */
+  private readonly roomEditors = new Map<
+    string,
+    { documentId: string; webviewPanel: vscode.WebviewPanel }
+  >();
+
+  /** Follows who is signed in, from the first notebook of a space opened. */
+  private roomPerson: { dispose(): void } | undefined;
 
   /**
    * Maps document URIs to NotebookDocument instances.
@@ -437,6 +468,8 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
 
     webviewPanel.onDidDispose(() => {
       themeChangeDisposable.dispose();
+      this.roomEditors.delete(document.uri.toString());
+      this.followRoom(document.uri.toString(), undefined, webviewPanel);
       // Unregister from kernel bridge
       getServiceContainer().kernelBridge.unregisterWebview(document.uri);
       // WebviewCollection automatically removes the entry when disposed
@@ -444,7 +477,9 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
 
     // Wait for the webview to be properly ready before we init
     webviewPanel.webview.onDidReceiveMessage(async (e) => {
-      if (e.type === "response") {
+      if (isDocumentRoomMessage(e)) {
+        this.roomRelays.get(document.uri.toString())?.relay.handle(e);
+      } else if (e.type === "response") {
         this.handleResponseMessage(e);
       } else if (e.type === "llm-completion-request") {
         await this.handleLLMCompletionRequest(e, webviewPanel);
@@ -460,6 +495,58 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
         await this.handleReadyMessage(document, webviewPanel);
       }
     });
+  }
+
+  /**
+   * Keeps the relay of an editor's room in step with the room the editor
+   * is told: made when there is none for it, made again for another room
+   * or person, disposed when the editor has no room or is gone.
+   *
+   * @param key - The editor's document address.
+   * @param room - The room the webview is told, or none.
+   * @param webviewPanel - The editor's panel, told what the relay says.
+   */
+  private followRoom(
+    key: string,
+    room: DocumentRoomRequest | undefined,
+    webviewPanel: vscode.WebviewPanel,
+  ): void {
+    const wanted = room ? `${room.documentId}\n${room.user.id}` : "";
+    const held = this.roomRelays.get(key);
+    if (held && held.key !== wanted) {
+      held.relay.dispose();
+      this.roomRelays.delete(key);
+    }
+    if (room && !this.roomRelays.has(key)) {
+      this.roomRelays.set(key, {
+        key: wanted,
+        relay: createDocumentRoomRelay(
+          room.kind,
+          room.documentId,
+          (message) => {
+            try {
+              void webviewPanel.webview.postMessage(message);
+            } catch {
+              // The editor is closed: nobody to tell.
+            }
+          },
+        ),
+      });
+    }
+  }
+
+  /**
+   * The signed-in person is another one, or nobody: every room is left,
+   * and each open notebook of a space is told its room for the person
+   * signed in now, or that it has none.
+   */
+  private roomPersonChanged(): void {
+    for (const [key, { documentId, webviewPanel }] of this.roomEditors) {
+      this.roomRelays.get(key)?.relay.leave();
+      const room = documentRoomRequestOf("notebook", documentId);
+      this.followRoom(key, room, webviewPanel);
+      this.postMessage(webviewPanel, "room-changed", { room });
+    }
   }
 
   /**
@@ -607,19 +694,26 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
     const isDatalayerNotebook = document.uri.scheme === "datalayer";
 
     let documentId: string | undefined;
-    let serverUrl: string | undefined;
-    let token: string | undefined;
-
     if (isDatalayerNotebook) {
-      serverUrl = getValidatedSettingsGroup("services").spacerUrl;
-
-      const authService = getServiceContainer().authProvider;
-      const authToken = authService.getToken();
-      if (authToken) {
-        token = authToken;
-      }
-
       documentId = await this.extractDatalayerDocumentId(document.uri);
+    }
+    // A notebook of a space is edited in its room: the webview is told
+    // which one and who the person is, never a token. The relay that asks
+    // the room's door and holds its websocket is made before the webview
+    // is told, once per editor (the webview may say it is ready again),
+    // and again for another person.
+    const room = documentId
+      ? documentRoomRequestOf("notebook", documentId)
+      : undefined;
+    this.followRoom(document.uri.toString(), room, webviewPanel);
+    if (documentId) {
+      this.roomEditors.set(document.uri.toString(), {
+        documentId,
+        webviewPanel,
+      });
+      this.roomPerson ??= onDocumentRoomPersonChanged(() =>
+        this.roomPersonChanged(),
+      );
     }
 
     const notebookId = documentId || document.uri.toString();
@@ -637,8 +731,7 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
       isDatalayerNotebook,
       theme,
       documentId,
-      serverUrl,
-      token,
+      room,
       notebookId,
       documentUri: document.uri.toString(),
     });

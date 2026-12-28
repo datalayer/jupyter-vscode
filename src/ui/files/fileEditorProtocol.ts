@@ -12,11 +12,18 @@
  * edit. `TextFileSync` keeps the two from answering each other for ever:
  * an edit that came from the page is not sent back to it.
  *
+ * A deck or a spreadsheet of a Datalayer space is also edited with others,
+ * in its room: the `load` then says which room (`room`), the page joins it
+ * through the extension (`services/collaboration/documentRoomProtocol`),
+ * and what the page sends back is the room's deck or workbook, as text, at
+ * each change the person makes — the copy *Save* writes to the space.
+ *
  * Pure: no `vscode`, no React — the page imports it too.
  *
  * @module ui/files/fileEditorProtocol
  */
 
+import type { DocumentRoomRequest } from "../../services/collaboration/documentRoomProtocol";
 import type { FileKind } from "./fileKinds";
 
 /** From the extension to the page. */
@@ -30,6 +37,8 @@ export type FileEditorHostMessage =
       fileName: string;
       /** Counts the loads: a page keys its editor on it to rebuild it. */
       revision: number;
+      /** The room the item is edited in with others: a deck or a spreadsheet of a space, for somebody signed in. */
+      room?: DocumentRoomRequest;
     }
   | {
       /** VS Code's color theme changed. */
@@ -57,6 +66,10 @@ export type FileEditorPageMessage =
       type: "open-as-text";
     }
   | {
+      /** Show who the item of a space is shared with (the page's Share button). */
+      type: "share";
+    }
+  | {
       /** Something to tell the person. */
       type: "notice";
       message: string;
@@ -80,6 +93,7 @@ export function fileEditorPageMessageOf(
   switch (message.type) {
     case "ready":
     case "save":
+    case "share":
     case "open-as-text":
       return { type: message.type };
     case "edit":

@@ -9,6 +9,12 @@ import {
   type RuntimeWithCredits,
 } from "../stores/notebookStore";
 
+const ROOM = {
+  kind: "notebook" as const,
+  documentId: "01NB",
+  user: { id: "u1", name: "Ada" },
+};
+
 describe("createNotebookStore", () => {
   it("creates isolated store instances", () => {
     const storeA = createNotebookStore();
@@ -25,8 +31,10 @@ describe("createNotebookStore", () => {
       expect(state.isDatalayerNotebook).toBe(false);
       expect(state.documentId).toBeUndefined();
       expect(state.documentUri).toBe("");
-      expect(state.serverUrl).toBeUndefined();
-      expect(state.token).toBeUndefined();
+      expect(state.room).toBeUndefined();
+      // The page holds no token and no service address: the extension does.
+      expect(state).not.toHaveProperty("token");
+      expect(state).not.toHaveProperty("serverUrl");
       expect(state.notebookId).toBe("local-notebook");
       expect(state.isInitialized).toBe(false);
       expect(state.selectedRuntime).toBeUndefined();
@@ -60,16 +68,12 @@ describe("createNotebookStore", () => {
       expect(store.getState().documentUri).toBe("file:///test.ipynb");
     });
 
-    it("setServerUrl updates serverUrl", () => {
+    it("setRoom says the room of a space's notebook, and that there is none", () => {
       const store = createNotebookStore();
-      store.getState().setServerUrl("https://example.com");
-      expect(store.getState().serverUrl).toBe("https://example.com");
-    });
-
-    it("setToken updates token", () => {
-      const store = createNotebookStore();
-      store.getState().setToken("jwt-token-abc");
-      expect(store.getState().token).toBe("jwt-token-abc");
+      store.getState().setRoom(ROOM);
+      expect(store.getState().room).toEqual(ROOM);
+      store.getState().setRoom(undefined);
+      expect(store.getState().room).toBeUndefined();
     });
 
     it("setNotebookId updates notebookId", () => {
@@ -117,8 +121,7 @@ describe("createNotebookStore", () => {
       state.setIsDatalayerNotebook(true);
       state.setDocumentId("doc-1");
       state.setDocumentUri("file:///changed.ipynb");
-      state.setServerUrl("https://changed.com");
-      state.setToken("changed-token");
+      state.setRoom(ROOM);
       state.setNotebookId("changed-nb");
       state.setIsInitialized(true);
       state.setRuntime({ name: "rt" } as RuntimeWithCredits);
@@ -131,8 +134,7 @@ describe("createNotebookStore", () => {
       expect(resetState.isDatalayerNotebook).toBe(false);
       expect(resetState.documentId).toBeUndefined();
       expect(resetState.documentUri).toBe("");
-      expect(resetState.serverUrl).toBeUndefined();
-      expect(resetState.token).toBeUndefined();
+      expect(resetState.room).toBeUndefined();
       expect(resetState.notebookId).toBe("local-notebook");
       expect(resetState.isInitialized).toBe(false);
       expect(resetState.selectedRuntime).toBeUndefined();

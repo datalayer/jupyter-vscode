@@ -31,10 +31,15 @@ import {
 import { LexicalDocument } from "../models/lexicalDocument";
 import { AutoConnectService } from "../services/autoConnect/autoConnectService";
 import {
+  createDocumentRoomRelay,
+  onDocumentRoomPersonChanged,
+} from "../services/collaboration/documentRoomHost";
+import { isDocumentRoomMessage } from "../services/collaboration/documentRoomProtocol";
+import type { DocumentRoomRelay } from "../services/collaboration/documentRoomRelay";
+import {
   LexicalCollaborationConfig,
   LexicalCollaborationService,
 } from "../services/collaboration/lexicalCollaboration";
-import { LoroWebSocketAdapter } from "../services/collaboration/loroWebSocketAdapter";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
 import type { DiskChange } from "../ui/files/docsFileData";
@@ -274,10 +279,15 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
   }
 
   /**
-   * Refreshes collaboration config for all active webviews.
-   * Called when auth state changes (login/logout) to update usernames.
+   * The signed-in person is another one, or nobody: every room is left at
+   * once, then each open Datalayer document is told its room for the
+   * person signed in now, or that it has none.
    */
   public async refreshCollaborationConfigs(): Promise<void> {
+    // Left before anything is awaited: no socket outlives its person.
+    for (const relay of this.roomRelays.values()) {
+      relay.leave();
+    }
     for (const [uriString, entry] of this.webviews.entries()) {
       try {
         const uri = vscode.Uri.parse(uriString);
@@ -296,18 +306,20 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
           continue;
         }
 
-        // Get updated collaboration config with new username
         const collaborationService = LexicalCollaborationService.getInstance();
         const collaborationConfig =
           await collaborationService.setupCollaboration(document);
-
-        // Send updated config to webview
-        if (collaborationConfig) {
-          await entry.webviewPanel.webview.postMessage({
-            type: "update",
-            collaboration: collaborationConfig,
-          });
+        if (this.webviews.get(uriString) !== entry) {
+          // Closed while its room was read.
+          continue;
         }
+
+        // The relay before the webview is told, so the room finds its door.
+        this.followRoom(uriString, collaborationConfig, entry.webviewPanel);
+        await entry.webviewPanel.webview.postMessage({
+          type: "collaboration-changed",
+          collaboration: collaborationConfig ?? { enabled: false },
+        });
       } catch (error) {
         console.error(
           `[LexicalProvider] Failed to refresh collaboration config for ${uriString}:`,
@@ -389,12 +401,11 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
   private readonly documents = new Map<string, LexicalDocument>();
 
   /**
-   * Map of Loro WebSocket adapters keyed by adapter ID.
+   * The relay of each open Datalayer document's room, keyed by document
+   * URI: it asks the room's door and holds the room's websocket, so that
+   * no token reaches the webview.
    */
-  private readonly loroAdapters = new Map<string, LoroWebSocketAdapter>();
-  private readonly adapterCreationTimes = new Map<string, number>();
-  private readonly adapterConnectionTimes = new Map<string, number>();
-  private readonly adapterToWebview = new Map<string, string>(); // adapterId -> document URI
+  private readonly roomRelays = new Map<string, DocumentRoomRelay>();
 
   /**
    * Auto-connect service for automatically connecting to runtimes
@@ -421,6 +432,55 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
     authProvider.onAuthStateChanged(() => {
       this.updateUserInfoInAllWebviews(authProvider);
     });
+    // The rooms are one person's: left and told again when the person is
+    // another one, or nobody. A token renewed for the same person does nothing.
+    onDocumentRoomPersonChanged(() => {
+      this.refreshCollaborationConfigs().catch((error) => {
+        console.error(
+          "[LexicalProvider] Failed to refresh the documents' rooms:",
+          error,
+        );
+      });
+    }, authProvider);
+  }
+
+  /**
+   * Keeps the relay of an editor's room in step with the room the editor
+   * is told: made when there is none for its document, disposed when the
+   * editor has no room. One relay per editor: the webview may say it is
+   * ready more than once, and the relay of the same document stays, its
+   * room with it.
+   *
+   * @param docUri - The editor's document address.
+   * @param collaborationConfig - The room the webview is told, or none.
+   * @param webviewPanel - The editor's panel, told what the relay says.
+   */
+  private followRoom(
+    docUri: string,
+    collaborationConfig: LexicalCollaborationConfig | undefined,
+    webviewPanel: vscode.WebviewPanel,
+  ): void {
+    const relay = this.roomRelays.get(docUri);
+    if (relay && relay.documentId !== collaborationConfig?.documentId) {
+      relay.dispose();
+      this.roomRelays.delete(docUri);
+    }
+    if (collaborationConfig && !this.roomRelays.has(docUri)) {
+      this.roomRelays.set(
+        docUri,
+        createDocumentRoomRelay(
+          "document",
+          collaborationConfig.documentId,
+          (message) => {
+            try {
+              void webviewPanel.webview.postMessage(message);
+            } catch {
+              // The editor is closed: nobody to tell.
+            }
+          },
+        ),
+      );
+    }
   }
 
   /**
@@ -451,23 +511,6 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
         userInfo,
       });
     }
-  }
-
-  /**
-   * Finds the document URI for a given webview panel.
-   * @param panel - Webview panel to find the associated document URI for.
-   *
-   * @returns Document URI string or undefined if not found.
-   */
-  private getDocumentUriForPanel(
-    panel: vscode.WebviewPanel,
-  ): string | undefined {
-    for (const [uri, entry] of this.webviews.entries()) {
-      if (entry.webviewPanel === panel) {
-        return uri;
-      }
-    }
-    return undefined;
   }
 
   /**
@@ -704,13 +747,9 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
             `Failed to initialize Lexical editor: ${error.message}`,
           );
         });
-      } else if (
-        e.type === "connect" ||
-        e.type === "disconnect" ||
-        e.type === "message"
-      ) {
-        // Handle Loro collaboration messages
-        this.handleLoroMessage(e, webviewPanel);
+      } else if (isDocumentRoomMessage(e)) {
+        // The document's room: its door and its websocket are the host's.
+        this.roomRelays.get(document.uri.toString())?.handle(e);
       } else {
         void this.onMessage(webviewPanel, document, e);
       }
@@ -736,23 +775,10 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
       kernelBridge.unregisterWebview(document.uri);
       themeChangeDisposable.dispose();
 
-      // Clean up any Loro adapters for this document
+      // The room's websocket goes with the editor.
       const docUri = document.uri.toString();
-      for (const [
-        adapterId,
-        adapterDocUri,
-      ] of this.adapterToWebview.entries()) {
-        if (adapterDocUri === docUri) {
-          const adapter = this.loroAdapters.get(adapterId);
-          if (adapter) {
-            adapter.dispose();
-            this.loroAdapters.delete(adapterId);
-            this.adapterCreationTimes.delete(adapterId);
-            this.adapterConnectionTimes.delete(adapterId);
-            this.adapterToWebview.delete(adapterId);
-          }
-        }
-      }
+      this.roomRelays.get(docUri)?.dispose();
+      this.roomRelays.delete(docUri);
     });
 
     // Function to send initial content
@@ -799,6 +825,14 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
           // Don't block editor loading if collaboration fails
         }
       }
+
+      // The relay is made before the webview is told, so the room it
+      // joins finds its door.
+      this.followRoom(
+        document.uri.toString(),
+        collaborationConfig,
+        webviewPanel,
+      );
 
       // Create a unique document ID that combines URI with Datalayer document ID if available
       // This ensures uniqueness even when two documents have the same name
@@ -1052,8 +1086,8 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
         - style-src: Allow styles from extension and inline styles (required for Lexical editor)
         - font-src: Allow fonts from extension and external sources (Excalidraw)
         - script-src: Require nonce for scripts, allow WASM execution (loro-crdt CRDT library)
-        - connect-src: Allow secure connections for collaboration (WebSocket) and API calls
-        - worker-src: Allow web workers from extension and blob URLs (required for Y.js collaboration)
+        - connect-src: Allow secure connections for API calls (a document's room is not reached from here: the extension host holds its websocket)
+        - worker-src: Allow web workers from extension and blob URLs
         - frame-src: Allow YouTube embeds (required for YouTubeNode)
 
         Note: 'wasm-unsafe-eval' is required for loro-crdt WASM CRDT library
@@ -1190,122 +1224,6 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
    */
   protected override getDocumentUri(document: LexicalDocument): vscode.Uri {
     return document.uri;
-  }
-
-  /**
-   * Handles Loro collaboration messages from the webview.
-   * Creates and manages WebSocket adapters and forwards messages.
-   *
-   * @param message - Message from webview containing type, adapterId, and data.
-   * @param message.type - The Loro message type such as connect or disconnect.
-   * @param message.adapterId - Unique identifier for the collaboration adapter.
-   * @param message.data - Optional payload with connection details.
-   * @param message.data.websocketUrl - WebSocket URL for Loro CRDT sync.
-   * @param webviewPanel - The webview panel to send status messages to.
-   */
-  private handleLoroMessage(
-    message: {
-      type: string;
-      adapterId: string;
-      data?: { websocketUrl?: string; [key: string]: unknown };
-    },
-    webviewPanel: vscode.WebviewPanel,
-  ): void {
-    const { type, adapterId, data } = message;
-
-    if (!adapterId) {
-      console.error("[LexicalProvider] Loro message missing adapterId");
-      return;
-    }
-
-    if (type === "connect") {
-      // Get WebSocket URL from data
-      const websocketUrl = data?.websocketUrl;
-      if (!websocketUrl) {
-        console.error(
-          "[LexicalProvider] Loro connect message missing websocketUrl",
-        );
-        webviewPanel.webview.postMessage({
-          type: "error",
-          adapterId,
-          data: { message: "Missing websocketUrl in connect message" },
-        });
-        return;
-      }
-
-      // Check if adapter already exists
-      const existingAdapter = this.loroAdapters.get(adapterId);
-      if (existingAdapter) {
-        // Adapter already exists - this happens due to React StrictMode double-mounting
-        // Only send "connected" status if the adapter is actually connected
-        // Otherwise the webview will try to send messages to a non-connected websocket
-        if (existingAdapter.isConnected()) {
-          webviewPanel.webview.postMessage({
-            type: "status",
-            adapterId,
-            data: { status: "connected" },
-          });
-        } else {
-          // Still connecting, send "connecting" status
-          webviewPanel.webview.postMessage({
-            type: "status",
-            adapterId,
-            data: { status: "connecting" },
-          });
-        }
-        return;
-      }
-
-      const adapter = new LoroWebSocketAdapter(
-        adapterId,
-        websocketUrl,
-        webviewPanel.webview,
-      );
-
-      this.loroAdapters.set(adapterId, adapter);
-      this.adapterCreationTimes.set(adapterId, Date.now());
-
-      // Track which webview owns this adapter for proper cleanup
-      const documentUri = this.getDocumentUriForPanel(webviewPanel);
-      if (documentUri) {
-        this.adapterToWebview.set(adapterId, documentUri);
-      }
-
-      adapter.connect();
-    } else if (type === "disconnect") {
-      // Disconnect and remove adapter
-      const adapter = this.loroAdapters.get(adapterId);
-      if (adapter) {
-        const creationTime = this.adapterCreationTimes.get(adapterId);
-        const timeSinceCreation = creationTime
-          ? Date.now() - creationTime
-          : Infinity;
-
-        // Check if this is a React StrictMode disconnect
-        // These happen either:
-        // 1. Before the WebSocket connects (within first few ms)
-        // 2. Immediately after connection (within 100ms of creation)
-        if (!adapter.isConnected() || timeSinceCreation < 1000) {
-          return;
-        }
-
-        adapter.disconnect();
-        this.loroAdapters.delete(adapterId);
-        this.adapterCreationTimes.delete(adapterId);
-        this.adapterConnectionTimes.delete(adapterId);
-        this.adapterToWebview.delete(adapterId);
-      }
-    } else if (type === "message") {
-      // Forward message to adapter
-      const adapter = this.loroAdapters.get(adapterId);
-      if (adapter) {
-        adapter.handleMessage({
-          type: "message",
-          adapterId,
-          data,
-        });
-      }
-    }
   }
 
   /**

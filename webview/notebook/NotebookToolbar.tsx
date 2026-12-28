@@ -17,7 +17,8 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { notebookStore } from "@datalayer/jupyter-react";
+import { NotebookCollaborators, notebookStore } from "@datalayer/jupyter-react";
+import { Box } from "@datalayer/primer-addons";
 import { MessageHandlerContext } from "../services/messageHandler";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 
@@ -28,6 +29,7 @@ import {
   KernelSelector,
 } from "../components/toolbar";
 import type { ToolbarAction } from "../components/toolbar";
+import { SHARE_MESSAGE, ShareButton } from "../components/ShareButton";
 
 /**
  * Props for the NotebookToolbar component
@@ -37,6 +39,12 @@ export interface NotebookToolbarProps {
   notebookId: string;
   /** Whether this is a Datalayer cloud notebook */
   isDatalayerNotebook?: boolean;
+  /**
+   * Whether the notebook is edited in its room (one of a space, opened by
+   * somebody signed in): the others in it and the Share button are then at
+   * the right edge.
+   */
+  inRoom?: boolean;
   /** Selected runtime information for Datalayer notebooks */
   selectedRuntime?: RuntimeJSON;
   /** Whether kernel is currently initializing (before it's created) */
@@ -50,6 +58,7 @@ export interface NotebookToolbarProps {
 export const NotebookToolbar: React.FC<NotebookToolbarProps> = ({
   notebookId,
   isDatalayerNotebook = false,
+  inRoom = false,
   selectedRuntime,
   kernelInitializing = false,
 }) => {
@@ -379,7 +388,10 @@ export const NotebookToolbar: React.FC<NotebookToolbarProps> = ({
   // Calculate reserved right width for overflow calculation
   const reservedForCollaborative = isDatalayerNotebook ? 180 : 0;
   const reservedForKernel = 200;
-  const reservedRightWidth = reservedForKernel + reservedForCollaborative;
+  // The people (five faces and their "+N" at most) and the Share button.
+  const reservedForRoom = inRoom ? 240 : 0;
+  const reservedRightWidth =
+    reservedForKernel + reservedForCollaborative + reservedForRoom;
 
   // Debug: Log every render
   console.log("[NotebookToolbar] RENDER", {
@@ -454,6 +466,29 @@ export const NotebookToolbar: React.FC<NotebookToolbarProps> = ({
               onClick={handleSelectRuntime}
               disabled={false}
             />
+
+            {/* Who else is in the notebook's room, then Share: read from the
+                room's own presence, so nothing is asked for them. */}
+            {inRoom && (
+              <Box
+                data-testid="notebook-room-people"
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 2,
+                  paddingRight: 2,
+                }}
+              >
+                <NotebookCollaborators
+                  notebookId={notebookId}
+                  size={20}
+                  max={5}
+                />
+                <ShareButton
+                  onShare={() => messageHandler?.send(SHARE_MESSAGE)}
+                />
+              </Box>
+            )}
           </>
         }
       />

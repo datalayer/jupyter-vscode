@@ -132,7 +132,7 @@ describe("what the extension ships for the ring", () => {
   };
 
   it("depends on the package the drawing comes from", () => {
-    expect(manifest.dependencies["@datalayer/design"]).toBe("^1.0.18");
+    expect(manifest.dependencies["@datalayer/design"]).toBe("^1.0.19");
   });
 
   it("shows the static ring in the walkthrough, one file per kind of theme", () => {

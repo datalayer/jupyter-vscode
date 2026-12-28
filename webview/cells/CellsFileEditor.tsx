@@ -14,6 +14,14 @@
  * file is saved, saved as and opened as any file of VS Code is, and Ctrl+S
  * in the grid asks for that.
  *
+ * A spreadsheet of a Datalayer space is edited in its room
+ * (`files/FileRoom`): the grid joins it (`collaboration`), the people who
+ * are there are at the end of its toolbar, their cells on the grid, and
+ * the grid says itself when it is view only. The file's text then follows
+ * the room: it takes the workbook at each change the person makes (not at
+ * those of the others), and the file changed under the page does not
+ * replace the room's workbook.
+ *
  * @module webview/cells/CellsFileEditor
  */
 
@@ -35,6 +43,13 @@ import { Box, CenteredSpinner } from "@datalayer/primer-addons";
 
 import { stemOf } from "../../src/ui/files/fileKinds";
 import { EditOutbox } from "../files/editOutbox";
+import {
+  FileRoomNotice,
+  followsRoom,
+  giveRoomBack,
+  ShareFileButton,
+  useFileRoom,
+} from "../files/FileRoom";
 import { NotThisFile } from "../files/NotThisFile";
 import { postToHost, useTextFile } from "../files/useTextFile";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
@@ -75,6 +90,12 @@ export function CellsFileEditor(): React.JSX.Element {
   // The workbook the editor was built from: the first one that read. Later
   // loads replace the model's data in place, so the grid keeps its place.
   const [first, setFirst] = useState<Workbook | undefined>();
+  // The spreadsheet's room, for one of a space: read by the callbacks below
+  // as it is when they run.
+  const room = useFileRoom(file);
+  const roomNow = useRef(room);
+  roomNow.current = room;
+  const leaveModel = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     if (!read || !("workbook" in read)) {
       outbox.cancel();
@@ -84,6 +105,15 @@ export function CellsFileEditor(): React.JSX.Element {
     if (!first || !handle) {
       setFirst(read.workbook);
       outbox.loaded(serializeCellsFile(read.workbook));
+      return;
+    }
+    if (roomNow.current) {
+      // The workbook is the room's: the file is given it again.
+      if (followsRoom(roomNow.current)) {
+        giveRoomBack(outbox, serializeCellsFile(read.workbook), () =>
+          serializeCellsFile(handle.model().toJSON()),
+        );
+      }
       return;
     }
     handle.model().replaceData(read.workbook);
@@ -99,8 +129,26 @@ export function CellsFileEditor(): React.JSX.Element {
   const mounted = useCallback(
     (handle: SpreadsheetEditorHandle | null) => {
       editor.current = handle;
-      if (handle) {
-        outbox.loaded(serializeCellsFile(handle.model().toJSON()));
+      leaveModel.current?.();
+      leaveModel.current = undefined;
+      if (!handle) {
+        return;
+      }
+      const model = handle.model();
+      outbox.loaded(serializeCellsFile(model.toJSON()));
+      if (roomNow.current) {
+        // In a room the person's own changes are the file's edits: what
+        // the room brings (its workbook at first, the others' changes) and
+        // what it says of the access are not.
+        leaveModel.current = model.subscribe((change) => {
+          if (
+            change.label !== "access" &&
+            change.origin !== "remote" &&
+            followsRoom(roomNow.current)
+          ) {
+            outbox.changed(() => serializeCellsFile(model.toJSON()));
+          }
+        });
       }
     },
     [outbox],
@@ -130,15 +178,27 @@ export function CellsFileEditor(): React.JSX.Element {
     );
   } else if (!first) {
     body = <CenteredSpinner message="Reading the spreadsheet…" />;
+  } else if (room && !room.collaboration) {
+    // No grid outside the room: an edit made there would be one nobody else sees.
+    body = <FileRoomNotice noun="spreadsheet" room={room} />;
   } else {
     body = (
       <Box sx={{ height: "100vh" }}>
         <SpreadsheetEditor
+          // A spreadsheet that leaves its room (the person signed out) is
+          // drawn again from the file, without the room's people.
+          key={room?.collaboration ? "room" : "file"}
           ref={mounted}
           defaultValue={first}
-          onChange={(model) =>
-            outbox.changed(() => serializeCellsFile(model.toJSON()))
-          }
+          {...(room?.collaboration
+            ? {
+                collaboration: room.collaboration,
+                actions: <ShareFileButton />,
+              }
+            : {
+                onChange: (model) =>
+                  outbox.changed(() => serializeCellsFile(model.toJSON())),
+              })}
           onSave={() => {
             outbox.flush();
             postToHost({ type: "save" });

@@ -10,9 +10,9 @@ const path = require('path');
 // External dependencies that need to be copied
 // These match the externals in webpack.config.js
 //
-// NOTE: @datalayer/core and @datalayer/lexical-loro are NOT listed here because:
+// NOTE: @datalayer/core and @datalayer/loro-sync are NOT listed here because:
 // - @datalayer/core is BUNDLED by webpack (not an external) - all imports are resolved at build time
-// - @datalayer/lexical-loro is BUNDLED into the lexical webview by webpack
+// - @datalayer/loro-sync is BUNDLED into the lexical webview by webpack
 //
 // @datalayer/jupyter-react and @datalayer/docs are also NOT listed as
 // full package copies. Only their /tools subpaths are webpack externals, so we

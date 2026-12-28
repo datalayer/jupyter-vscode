@@ -108,6 +108,14 @@ Jupyter notebooks and Datalayer documents, run on cloud CPUs or GPUs, local Pyth
 
 [More about notebooks, documents and runtimes →](guides/notebooks-and-documents.md)
 
+## Work together, and share
+
+A notebook, document, deck or spreadsheet of a space is edited with the others who have it open, in VS Code or in any Datalayer app: what they change shows as they change it, and an artifact shared with you to view only takes no typing. One you may not open says why in place of its content.
+
+**Share…** (on a space or an artifact in the **Home** view, in the editor's title bar, and at the right of the header of a notebook, a document, a deck or a spreadsheet, after the faces of the others who have it open) opens the same panel as the web app: give people, teams or organizations a role, invite someone by email, or make a link.
+
+The extension holds the connection and signs the requests: your token never reaches an editor's page. Each open artifact has one connection, and nothing is asked again while it is open.
+
 ## Get started
 
 1. Install from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=datalayer.datalayer-jupyter-vscode), or a `.vsix` from the [releases](https://github.com/datalayer/vscode/releases) (**Extensions: Install from VSIX…**).

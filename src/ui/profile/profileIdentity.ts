@@ -31,7 +31,6 @@ import { STUDIO_ORIGIN } from "../../chat/sessionVerbs";
  */
 export interface ProfileUserLike {
   uid?: string;
-  id?: string;
   handle?: string;
   firstName?: string;
   lastName?: string;
@@ -82,7 +81,8 @@ export function identityOf(user: ProfileUserLike): UserIdentityProfile {
     display_name: display,
     initials: namesAsInitials(first, last) || nameAsInitials(display),
   };
-  const id = user.uid || user.id;
+  // The identity keeps an `id` of its own, fed from the user's uid.
+  const id = user.uid;
   if (id) {
     identity.id = id;
   }

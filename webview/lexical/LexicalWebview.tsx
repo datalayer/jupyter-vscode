@@ -15,11 +15,19 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import "../styles/collapsible-vscode.css";
 import "../styles/vscode-primer-overrides.css";
 
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 import ReactDOM from "react-dom/client";
 import { ServiceManager } from "@jupyterlab/services";
 import { LexicalEditor } from "./LexicalEditor";
 import { vsCodeAPI } from "../services/messageHandler";
+import { webviewDocumentRoomHost } from "../services/documentRoom";
+import { useDocumentRoom } from "../hooks/useDocumentRoom";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 import { useRuntimeManager } from "../hooks/useRuntimeManager";
 import {
@@ -53,6 +61,11 @@ import "./LexicalEditor.css";
  * VS Code API singleton - imported from messageHandler to avoid double acquisition
  */
 const vscode = vsCodeAPI;
+
+/** The way to the extension host for the document's room: made once. */
+const documentRoomHost = webviewDocumentRoomHost((message) =>
+  vscode.postMessage(message),
+);
 
 /**
  * Message interface for communication with VS Code extension
@@ -195,6 +208,15 @@ function LexicalWebviewInner({
           if (message.theme) {
             store.getState().setTheme(message.theme);
           }
+          break;
+        }
+        case "collaboration-changed": {
+          // Another person signed in, or nobody: their room, or none.
+          store
+            .getState()
+            .setCollaborationConfig(
+              message.collaboration ?? { enabled: false },
+            );
           break;
         }
         case "user-info-update": {
@@ -436,6 +458,24 @@ function LexicalWebviewInner({
   const contentRevision = store((state) => state.contentRevision);
   const isEditable = store((state) => state.isEditable);
   const collaborationConfig = store((state) => state.collaborationConfig);
+  // The room of a Datalayer document: the door is asked once when the
+  // document opens, through the extension host. A file has none.
+  const collaborationDocumentId = collaborationConfig.documentId;
+  const collaborationUser = collaborationConfig.user;
+  const roomRequest = useMemo(
+    () =>
+      collaborationConfig.enabled &&
+      collaborationDocumentId &&
+      collaborationUser
+        ? {
+            kind: "document" as const,
+            documentId: collaborationDocumentId,
+            user: collaborationUser,
+          }
+        : undefined,
+    [collaborationConfig.enabled, collaborationDocumentId, collaborationUser],
+  );
+  const collaboration = useDocumentRoom(documentRoomHost, roomRequest);
   const userInfo = store((state) => state.userInfo);
   const theme = store((state) => state.theme);
   const documentUri = store((state) => state.documentUri);
@@ -476,7 +516,7 @@ function LexicalWebviewInner({
                     onContentChange={handleContentChange}
                     showToolbar={true}
                     editable={isEditable}
-                    collaboration={collaborationConfig}
+                    collaboration={collaboration}
                     userInfo={userInfo}
                     selectedRuntime={selectedRuntime}
                     showRuntimeSelector={true}

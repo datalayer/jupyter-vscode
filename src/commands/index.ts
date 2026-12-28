@@ -74,6 +74,7 @@ import { registerPyodideCommands } from "./pyodide";
 import { registerRuntimeCommands } from "./runtimes";
 import { registerSecretsCommands } from "./secrets";
 import { registerSessionsCommands } from "./sessions";
+import { registerShareCommands } from "./share";
 import { registerSnapshotCommands } from "./snapshots";
 import { registerStartHereCommands } from "./startHere";
 import { registerThemeCommands } from "./theme";
@@ -176,6 +177,7 @@ export function registerAllCommands(
 
   // The Profile page: the signed-in user, from the Home view's *Profile* row
   registerProfileCommands(context, services.authProvider);
+  registerShareCommands(context, services.authProvider);
 
   // *Datalayer: Home*: an overview of the three products (the score today
   // beside the score with an agent server, the steps to get set up, a card

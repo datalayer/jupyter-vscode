@@ -399,7 +399,7 @@ describe("approvals", () => {
     const body = {
       approvals: [
         {
-          id: "b",
+          uid: "b",
           agent_id: "agent-1",
           tool_name: "send_mail",
           tool_args: { to: "x" },
@@ -407,15 +407,15 @@ describe("approvals", () => {
           created_at: "2026-10-07T10:01:00Z",
         },
         {
-          id: "a",
+          uid: "a",
           agent_id: "agent-1",
           tool_name: "delete_row",
           note: "Deletes a row",
           status: "pending",
           created_at: "2026-10-07T10:00:00Z",
         },
-        { id: "c", agent_id: "agent-2", status: "pending" },
-        { id: "d", agent_id: "agent-1", status: "approved" },
+        { uid: "c", agent_id: "agent-2", status: "pending" },
+        { uid: "d", agent_id: "agent-1", status: "approved" },
       ],
     };
     expect(pendingApprovalsOf(body, "agent-1")).toEqual([
