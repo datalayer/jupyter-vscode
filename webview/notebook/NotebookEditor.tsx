@@ -1309,14 +1309,16 @@ function NotebookEditor(): JSX.Element {
   );
 }
 
-// Initialize the React app
-document.addEventListener("DOMContentLoaded", () => {
-  const root = createRoot(
-    document.getElementById("notebook-editor") ?? document.body,
-  );
-  root.render(
-    <ErrorBoundary editorName="Notebook Editor">
-      <NotebookEditor />
-    </ErrorBoundary>,
-  );
-});
+// The notebook is drawn as soon as this module runs: its script is the last
+// of the page's body, so its container is there. Never on `DOMContentLoaded`:
+// the bundle waits for the CRDT's WebAssembly (the notebook model's) before
+// it runs, and by then that event has been fired.
+const container = document.getElementById("notebook-editor");
+if (!container) {
+  throw new Error("Notebook container not found");
+}
+createRoot(container).render(
+  <ErrorBoundary editorName="Notebook Editor">
+    <NotebookEditor />
+  </ErrorBoundary>,
+);
