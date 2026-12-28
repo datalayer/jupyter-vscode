@@ -27,6 +27,12 @@
  *
  * So neither the person's token nor the room's reaches the webview.
  *
+ * A room is one person's. When the person signs out, or another one signs
+ * in, the host leaves the room: the door's answer is forgotten and each
+ * socket is told closed with 4003, the close of a token that is not known.
+ * The editor is then told its room again, for the person signed in now,
+ * or that it has none.
+ *
  * Messages, all carrying the `room.` prefix:
  *
  *   webview → host : { type: "room.door", requestId }
@@ -138,6 +144,30 @@ export function isDocumentRoomMessage(
     typeof (message as { type?: unknown }).type === "string" &&
     (message as { type: string }).type.startsWith(ROOM_MESSAGE_PREFIX)
   );
+}
+
+/**
+ * Follows who is signed in, for the rooms: told at each change of the
+ * sign-in, it says so only when the person is another one, or nobody.
+ * A token renewed for the same person says nothing.
+ *
+ * @param person - The uid of the person signed in now, empty for nobody.
+ * @param changed - Told when the person is not the one of the last call.
+ *
+ * @returns What to call at each change of the sign-in.
+ */
+export function documentRoomPersonWatch(
+  person: () => string,
+  changed: () => void,
+): () => void {
+  let last = person();
+  return () => {
+    const now = person();
+    if (now !== last) {
+      last = now;
+      changed();
+    }
+  };
 }
 
 /**

@@ -206,6 +206,9 @@ function DeckFile(): React.JSX.Element {
         <EditorColorMode.Provider value={colorMode}>
           <DecksHostProvider host={DECKS_HOST}>
             <DeckEditor
+              // A deck that leaves its room (the person signed out) is drawn
+              // again from the file, without the room's people.
+              key={room?.collaboration ? "room" : "file"}
               ref={editor}
               {...(room?.collaboration
                 ? {
@@ -218,8 +221,9 @@ function DeckFile(): React.JSX.Element {
                     value: spec,
                     savedValue: loaded.current,
                     onChange,
-                    onSave,
                   })}
+              // In a room too: the save shortcut sends what waits and saves the file.
+              onSave={onSave}
               hideSave
               // A file's tab is narrow: the slide takes the width (no thumbnails
               // until asked for) and the buttons show their mark alone.

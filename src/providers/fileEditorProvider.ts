@@ -35,6 +35,7 @@ import * as vscode from "vscode";
 import {
   createDocumentRoomRelay,
   documentRoomRequestOf,
+  onDocumentRoomPersonChanged,
 } from "../services/collaboration/documentRoomHost";
 import {
   type DocumentRoomRequest,
@@ -188,6 +189,9 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
       return room ? { ...load, room } : load;
     };
 
+    // Whether the page listens: it is sent nothing before it said so.
+    let listening = false;
+
     // The page's edits enter the document one at a time, in the order made.
     let applying: Promise<void> = Promise.resolve();
     const apply = (text: string): void => {
@@ -238,6 +242,7 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
         const message = fileEditorPageMessageOf(raw);
         switch (message?.type) {
           case "ready":
+            listening = true;
             post({ type: "theme-changed", theme: colorModeOf() });
             if (document.getText() === "") {
               // A new file: the starter, as an edit the person may undo or
@@ -286,6 +291,21 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
         }
       }),
     ];
+    if (spaceFileRoomOf(document.uri.scheme, document.uri.path)) {
+      // An item of a space: when the signed-in person is another one, or
+      // nobody, the room is left and the page is sent the file with the
+      // room of the person signed in now, or with none.
+      subscriptions.push(
+        onDocumentRoomPersonChanged(() => {
+          relay?.relay.leave();
+          if (listening) {
+            post(loaded(sync.load(document.getText(), fileNameOf(document))));
+          } else {
+            roomNow();
+          }
+        }),
+      );
+    }
     webviewPanel.onDidDispose(() => {
       relay?.relay.dispose();
       relay = undefined;

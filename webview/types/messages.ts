@@ -50,6 +50,25 @@ export interface InitMessage {
   };
 }
 
+/** The signed-in person changed: the room of a notebook of a space, again */
+export interface RoomChangedMessage {
+  /** Message type discriminator */
+  type: "room-changed";
+  /** Room change payload */
+  body: {
+    /** The room for the person signed in now; absent when nobody is */
+    room?: DocumentRoomRequest;
+  };
+}
+
+/** The signed-in person changed: the room of a document, again */
+export interface CollaborationChangedMessage {
+  /** Message type discriminator */
+  type: "collaboration-changed";
+  /** The room for the person signed in now; not enabled when nobody is */
+  collaboration: CollaborationConfig;
+}
+
 /** Theme changed in VS Code */
 export interface ThemeChangeMessage {
   /** Message type discriminator */
@@ -371,6 +390,8 @@ export interface GetNotebookInfoResponseMessage {
  */
 export type ExtensionToWebviewMessage =
   | InitMessage
+  | RoomChangedMessage
+  | CollaborationChangedMessage
   | ThemeChangeMessage
   | RuntimeSelectedMessage
   | KernelSelectedMessage

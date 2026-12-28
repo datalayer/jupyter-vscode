@@ -22,10 +22,11 @@ import { WebSocket } from "ws";
 
 import { getServiceContainer } from "../../extension";
 import { getValidatedSettingsGroup } from "../config/settingsValidator";
-import type {
-  DocumentRoomHostMessage,
-  DocumentRoomKind,
-  DocumentRoomRequest,
+import {
+  type DocumentRoomHostMessage,
+  type DocumentRoomKind,
+  documentRoomPersonWatch,
+  type DocumentRoomRequest,
 } from "./documentRoomProtocol";
 import { DocumentRoomRelay, type RelaySocket } from "./documentRoomRelay";
 
@@ -68,8 +69,49 @@ function roomUser(
 export function documentRoomUserOf(
   person: object | null | undefined,
 ): DocumentRoomRequest["user"] | undefined {
-  const { uid: id, ...rest } = (person ?? {}) as SignedInPerson;
-  return id ? roomUser(id, rest) : undefined;
+  // The person as given: an account read through getters has no own fields to spread.
+  const signedIn = (person ?? {}) as SignedInPerson;
+  return signedIn.uid ? roomUser(signedIn.uid, signedIn) : undefined;
+}
+
+/** What the rooms read of the sign-in. */
+export interface DocumentRoomSignIn {
+  /**
+   * Says where the sign-in stands.
+   *
+   * @returns Whether somebody is signed in, and who.
+   */
+  getAuthState(): { isAuthenticated: boolean; user?: object | null };
+  /**
+   * Says the person's token.
+   *
+   * @returns The token, or nothing when nobody is signed in.
+   */
+  getToken(): string | null | undefined;
+  /**
+   * Listens for a change of the sign-in.
+   *
+   * @param listener - Told at each change.
+   *
+   * @returns What stops the listening.
+   */
+  onAuthStateChanged(listener: () => void): { dispose(): void };
+}
+
+/**
+ * Who a room is joined as now.
+ *
+ * @param auth - The sign-in.
+ *
+ * @returns The room's user, or undefined when nobody is signed in.
+ */
+function signedInRoomUser(
+  auth: DocumentRoomSignIn,
+): DocumentRoomRequest["user"] | undefined {
+  const state = auth.getAuthState();
+  return state.isAuthenticated && auth.getToken()
+    ? documentRoomUserOf(state.user)
+    : undefined;
 }
 
 /**
@@ -85,12 +127,27 @@ export function documentRoomRequestOf(
   kind: DocumentRoomKind,
   documentId: string,
 ): DocumentRoomRequest | undefined {
-  const auth = getServiceContainer().authProvider;
-  if (!auth.getAuthState().isAuthenticated || !auth.getToken()) {
-    return undefined;
-  }
-  const user = documentRoomUserOf(auth.getAuthState().user);
+  const user = signedInRoomUser(getServiceContainer().authProvider);
   return user ? { kind, documentId, user } : undefined;
+}
+
+/**
+ * Tells when the person the rooms are joined as is another one, or nobody:
+ * a sign-out, or another person signed in. Any other change of the sign-in
+ * tells nothing.
+ *
+ * @param changed - Told once per change of person: the rooms are left then, and the editors told theirs again.
+ * @param auth - The sign-in to follow: the extension's own unless given.
+ *
+ * @returns What stops the telling.
+ */
+export function onDocumentRoomPersonChanged(
+  changed: () => void,
+  auth: DocumentRoomSignIn = getServiceContainer().authProvider,
+): { dispose(): void } {
+  return auth.onAuthStateChanged(
+    documentRoomPersonWatch(() => signedInRoomUser(auth)?.id ?? "", changed),
+  );
 }
 
 /**

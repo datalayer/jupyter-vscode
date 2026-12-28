@@ -158,9 +158,14 @@ class SharePanel implements vscode.Disposable {
     this.panel = panel;
     panel.iconPath = new vscode.ThemeIcon("share");
     // The page's requests, signed here for Spacer and IAM and for nothing else.
-    const network = new AgentChatNetworkBridge((url) =>
+    // The item shown now: a request for another item's sharing is not signed.
+    const network = new AgentChatNetworkBridge((url, method) =>
       this.authProvider.isAuthenticated() &&
-      hostSigns(url, getValidatedSettingsGroup("services"))
+      hostSigns(
+        { url, method },
+        getValidatedSettingsGroup("services"),
+        this.target,
+      )
         ? this.authProvider.getToken() || undefined
         : undefined,
     );

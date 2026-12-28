@@ -520,6 +520,11 @@ function NotebookEditorCore({
           break;
         }
 
+        case "room-changed":
+          // Another person signed in, or nobody: their room, or none.
+          store.getState().setRoom(message.body.room);
+          break;
+
         case "theme-change": {
           const { body } = message;
           if (body.theme && body.theme !== theme) {
@@ -1254,7 +1259,9 @@ function NotebookEditorCore({
           <Notebook
             // Use stable key - MutableServiceManager handles runtime switching internally
             // Remounting would lose notebook state and cause race conditions
-            key={documentId || notebookId || "notebook"}
+            // A notebook that leaves its room (the person signed out) is drawn
+            // again, without the room's people.
+            key={`${documentId || notebookId || "notebook"}${collaborationProvider ? "\nroom" : ""}`}
             // @ts-ignore - Type mismatch between different @jupyterlab versions
             nbformat={nbformat || {}}
             id={documentId || notebookId}

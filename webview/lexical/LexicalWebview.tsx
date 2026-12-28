@@ -210,6 +210,15 @@ function LexicalWebviewInner({
           }
           break;
         }
+        case "collaboration-changed": {
+          // Another person signed in, or nobody: their room, or none.
+          store
+            .getState()
+            .setCollaborationConfig(
+              message.collaboration ?? { enabled: false },
+            );
+          break;
+        }
         case "user-info-update": {
           // Handle real-time userInfo updates (login/logout events)
           if (message.userInfo) {

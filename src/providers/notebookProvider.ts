@@ -31,6 +31,7 @@ import { AutoConnectService } from "../services/autoConnect/autoConnectService";
 import {
   createDocumentRoomRelay,
   documentRoomRequestOf,
+  onDocumentRoomPersonChanged,
 } from "../services/collaboration/documentRoomHost";
 import {
   type DocumentRoomRequest,
@@ -215,6 +216,18 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
     string,
     { key: string; relay: DocumentRoomRelay }
   >();
+
+  /**
+   * The open editors of the notebooks of a space, by editor: each is told
+   * its room again when the signed-in person changes.
+   */
+  private readonly roomEditors = new Map<
+    string,
+    { documentId: string; webviewPanel: vscode.WebviewPanel }
+  >();
+
+  /** Follows who is signed in, from the first notebook of a space opened. */
+  private roomPerson: { dispose(): void } | undefined;
 
   /**
    * Maps document URIs to NotebookDocument instances.
@@ -455,6 +468,7 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
 
     webviewPanel.onDidDispose(() => {
       themeChangeDisposable.dispose();
+      this.roomEditors.delete(document.uri.toString());
       this.followRoom(document.uri.toString(), undefined, webviewPanel);
       // Unregister from kernel bridge
       getServiceContainer().kernelBridge.unregisterWebview(document.uri);
@@ -518,6 +532,20 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
           },
         ),
       });
+    }
+  }
+
+  /**
+   * The signed-in person is another one, or nobody: every room is left,
+   * and each open notebook of a space is told its room for the person
+   * signed in now, or that it has none.
+   */
+  private roomPersonChanged(): void {
+    for (const [key, { documentId, webviewPanel }] of this.roomEditors) {
+      this.roomRelays.get(key)?.relay.leave();
+      const room = documentRoomRequestOf("notebook", documentId);
+      this.followRoom(key, room, webviewPanel);
+      this.postMessage(webviewPanel, "room-changed", { room });
     }
   }
 
@@ -678,6 +706,15 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
       ? documentRoomRequestOf("notebook", documentId)
       : undefined;
     this.followRoom(document.uri.toString(), room, webviewPanel);
+    if (documentId) {
+      this.roomEditors.set(document.uri.toString(), {
+        documentId,
+        webviewPanel,
+      });
+      this.roomPerson ??= onDocumentRoomPersonChanged(() =>
+        this.roomPersonChanged(),
+      );
+    }
 
     const notebookId = documentId || document.uri.toString();
 

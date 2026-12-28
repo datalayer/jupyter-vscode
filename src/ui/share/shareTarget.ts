@@ -62,6 +62,13 @@ export const SHARE_WORDS = {
   signedOut: "Sign in to Datalayer to see who this is shared with.",
   nothing:
     "Open a notebook, a document, a deck or a spreadsheet of a Datalayer space, or pick one in the Spaces view, to share it.",
+  /**
+   * The title of the sharing panel of an item.
+   *
+   * @param name - What the item is called.
+   *
+   * @returns The panel's title.
+   */
   title: (name: string) => `Share ${name}`,
 } as const;
 
@@ -163,52 +170,81 @@ export function shareTargetOfRow(row: unknown): ShareTarget | undefined {
  */
 export const HOST_SIGNED_TOKEN = "signed-by-the-extension";
 
-/** The sharing of one item on Spacer: itself, its invites, its links. */
-const SPACER_SHARING =
-  /^\/api\/spacer\/v1\/(notebooks|lexicals|decks|spaces)\/[^/]+\/sharing(\/(invites|links)(\/[^/]+)?)?$/;
+/** Under an item's sharing address: itself, its invites, its links. */
+const SHARING_REST = /^(\/(invites|links)(\/[^/]+)?)?$/;
 
-/** What the panel reads of IAM: who the person is, and who can be named. */
-const IAM_READS =
-  /^\/api\/iam\/v1\/(whoami|principals\/shareable|principals\/search|users\/bulk|teams\/[^/]+)$/;
+/** How the panel reads and changes the sharing of the item it shows. */
+const SHARING_METHODS: readonly string[] = [
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+];
+
+/**
+ * What the panel reads of IAM, each with the method it is read by: who the
+ * person is, and who can be named. No other method of these routes.
+ */
+const IAM_READS: readonly (readonly [string, RegExp])[] = [
+  ["GET", /^\/api\/iam\/v1\/whoami$/],
+  ["GET", /^\/api\/iam\/v1\/principals\/shareable$/],
+  ["POST", /^\/api\/iam\/v1\/principals\/search$/],
+  ["POST", /^\/api\/iam\/v1\/users\/bulk$/],
+  ["GET", /^\/api\/iam\/v1\/teams\/[^/]+$/],
+];
 
 /**
  * Whether the extension signs a request of the Share page with the
- * person's token: over HTTPS, the sharing of one item on Spacer or one of
- * the panel's reads of IAM, and nothing else of either service.
+ * person's token: over HTTPS, the sharing of the item the panel shows on
+ * Spacer (and of no other item) or one of the panel's reads of IAM by its
+ * own method, and nothing else of either service.
  *
- * @param url - Where the request goes.
+ * @param request - The request of the page.
+ * @param request.url - Where it goes.
+ * @param request.method - Its HTTP method.
  * @param services - Spacer's and IAM's addresses.
  * @param services.spacerUrl - Spacer's address.
  * @param services.iamUrl - IAM's address.
+ * @param target - What the panel shows the sharing of, or nothing.
  *
  * @returns Whether the request is signed.
  */
 export function hostSigns(
-  url: string,
+  request: { url: string; method: string },
   services: { spacerUrl: string; iamUrl: string },
+  target: Pick<ShareTarget, "kind" | "uid"> | undefined,
 ): boolean {
   let asked: URL;
+  let spacer: URL;
+  let iam: URL;
   try {
-    asked = new URL(url);
+    asked = new URL(request.url);
+    spacer = new URL(services.spacerUrl);
+    iam = new URL(services.iamUrl);
   } catch {
     return false;
   }
   if (asked.protocol !== "https:") {
     return false;
   }
-  const signed: [string, RegExp][] = [
-    [services.spacerUrl, SPACER_SHARING],
-    [services.iamUrl, IAM_READS],
-  ];
-  return signed.some(([service, routes]) => {
-    try {
-      return (
-        new URL(service).origin === asked.origin && routes.test(asked.pathname)
-      );
-    } catch {
-      return false;
+  const method = request.method.toUpperCase();
+  if (target && asked.origin === spacer.origin) {
+    const sharing = new URL(shareRequestUrl(spacer.origin, target)).pathname;
+    if (
+      SHARING_METHODS.includes(method) &&
+      asked.pathname.startsWith(sharing) &&
+      SHARING_REST.test(asked.pathname.slice(sharing.length))
+    ) {
+      return true;
     }
-  });
+  }
+  return (
+    asked.origin === iam.origin &&
+    IAM_READS.some(
+      ([read, route]) => read === method && route.test(asked.pathname),
+    )
+  );
 }
 
 /**

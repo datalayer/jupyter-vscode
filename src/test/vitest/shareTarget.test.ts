@@ -107,49 +107,94 @@ describe("what a row of the Spaces view shares", () => {
 });
 
 describe("the requests the extension signs", () => {
-  it("are those to Spacer and to IAM, over HTTPS", () => {
+  const DECK = { kind: "deck", uid: "01X" } as const;
+  const signs = (
+    method: string,
+    url: string,
+    target = DECK as undefined | typeof DECK,
+  ) => hostSigns({ url, method }, SERVICES, target);
+  const SHARING = "https://spacer.example/api/spacer/v1/decks/01X/sharing";
+
+  it("are the sharing of the item shown, read and changed, over HTTPS", () => {
+    expect(signs("GET", SHARING)).toBe(true);
+    expect(signs("put", SHARING)).toBe(true);
+    expect(signs("POST", `${SHARING}/links`)).toBe(true);
+    expect(signs("DELETE", `${SHARING}/invites/01INVITE`)).toBe(true);
+  });
+
+  it("are not the sharing of another item, nor of any item when none is shown", () => {
     expect(
-      hostSigns(
-        "https://spacer.example/api/spacer/v1/decks/01X/sharing/links",
-        SERVICES,
+      signs("GET", "https://spacer.example/api/spacer/v1/decks/01Y/sharing"),
+    ).toBe(false);
+    expect(
+      signs(
+        "PUT",
+        "https://spacer.example/api/spacer/v1/notebooks/01X/sharing",
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
-      hostSigns("https://iam.example/api/iam/v1/principals/search", SERVICES),
-    ).toBe(true);
+      signs("GET", "https://spacer.example/api/spacer/v1/decks/01XX/sharing"),
+    ).toBe(false);
+    expect(signs("GET", `${SHARING}s`)).toBe(false);
+    expect(signs("GET", `${SHARING}/links/a/b`)).toBe(false);
+    // Asked directly: an undefined argument would take the helper's default.
+    expect(
+      hostSigns({ url: SHARING, method: "GET" }, SERVICES, undefined),
+    ).toBe(false);
+  });
+
+  it("are the panel's reads of IAM, each by its own method", () => {
+    const iam = "https://iam.example/api/iam/v1";
+    expect(signs("GET", `${iam}/whoami`)).toBe(true);
+    expect(signs("GET", `${iam}/principals/shareable`)).toBe(true);
+    expect(signs("POST", `${iam}/principals/search`)).toBe(true);
+    expect(signs("POST", `${iam}/users/bulk`)).toBe(true);
+    expect(signs("GET", `${iam}/teams/01TEAM`)).toBe(true);
+    // Read without an item shown too: who the person is.
+    expect(signs("GET", `${iam}/whoami`, undefined)).toBe(true);
+  });
+
+  it("are no change of IAM: a read's route by another method is not signed", () => {
+    const iam = "https://iam.example/api/iam/v1";
+    for (const method of ["DELETE", "PATCH", "PUT", "POST"]) {
+      expect(signs(method, `${iam}/teams/01TEAM`)).toBe(false);
+      expect(signs(method, `${iam}/whoami`)).toBe(false);
+    }
+    expect(signs("DELETE", `${iam}/users/bulk`)).toBe(false);
+    expect(signs("GET", `${iam}/principals/search`)).toBe(false);
   });
 
   it("are no other: another host, another service's routes, plain HTTP", () => {
     expect(
-      hostSigns(
-        "https://evil.example/api/spacer/v1/decks/01X/sharing",
-        SERVICES,
-      ),
+      signs("GET", "https://evil.example/api/spacer/v1/decks/01X/sharing"),
     ).toBe(false);
     expect(
-      hostSigns("https://spacer.example.evil.io/api/spacer/v1/x", SERVICES),
+      signs(
+        "GET",
+        "https://spacer.example.evil.io/api/spacer/v1/decks/01X/sharing",
+      ),
     ).toBe(false);
-    expect(hostSigns("https://spacer.example/elsewhere", SERVICES)).toBe(false);
+    expect(signs("GET", "https://spacer.example/elsewhere")).toBe(false);
     // Spacer's and IAM's other routes: the page has no use of them.
-    expect(
-      hostSigns("https://spacer.example/api/spacer/v1/spaces/01X", SERVICES),
-    ).toBe(false);
-    expect(
-      hostSigns("https://spacer.example/api/spacer/v1/decks/01X", SERVICES),
-    ).toBe(false);
-    expect(hostSigns("https://iam.example/api/iam/v1/api-keys", SERVICES)).toBe(
+    expect(signs("GET", "https://spacer.example/api/spacer/v1/decks/01X")).toBe(
       false,
     );
-    expect(hostSigns("https://iam.example/api/iam/v1/whoami/x", SERVICES)).toBe(
+    expect(signs("GET", "https://iam.example/api/iam/v1/api-keys")).toBe(false);
+    expect(signs("GET", "https://iam.example/api/iam/v1/whoami/x")).toBe(false);
+    expect(
+      signs("GET", "https://iam.example/api/iam/v1/teams/01T/members/01U"),
+    ).toBe(false);
+    // The sharing route asked of IAM's host, IAM's read asked of Spacer's.
+    expect(
+      signs("GET", "https://iam.example/api/spacer/v1/decks/01X/sharing"),
+    ).toBe(false);
+    expect(signs("GET", "https://spacer.example/api/iam/v1/whoami")).toBe(
       false,
     );
     expect(
-      hostSigns(
-        "http://spacer.example/api/spacer/v1/decks/01X/sharing",
-        SERVICES,
-      ),
+      signs("GET", "http://spacer.example/api/spacer/v1/decks/01X/sharing"),
     ).toBe(false);
-    expect(hostSigns("not an address", SERVICES)).toBe(false);
+    expect(signs("GET", "not an address")).toBe(false);
   });
 });
 

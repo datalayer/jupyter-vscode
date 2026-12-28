@@ -309,7 +309,8 @@ export class AgentChatNetworkBridge {
   /**
    * Constructs the bridge.
    *
-   * @param authorize - Answers the bearer token a fetch is signed with, or
+   * @param authorize - Answers the bearer token a fetch (its URL and its
+   *   method) is signed with, or
    *   `undefined` to send it as the webview built it. The view of a deployed
    *   application never holds the person's token: the host
    *   lends it to the requests the provider says it may sign.
@@ -319,8 +320,10 @@ export class AgentChatNetworkBridge {
    *   that the webview never holds it either.
    */
   constructor(
-    private readonly authorize: (url: string) => string | undefined = () =>
-      undefined,
+    private readonly authorize: (
+      url: string,
+      method: string,
+    ) => string | undefined = () => undefined,
     private readonly rewriteBody: (
       url: string,
       method: string,
@@ -467,7 +470,7 @@ export class AgentChatNetworkBridge {
 
     // The person's token, lent to the requests the provider signs:
     // set only where the webview sent none, or an empty bearer.
-    const token = this.authorize(validated.href);
+    const token = this.authorize(validated.href, method);
     const sent = Object.keys(headers).find(
       (key) => key.toLowerCase() === "authorization",
     );

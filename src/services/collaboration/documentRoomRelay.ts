@@ -38,19 +38,27 @@ import {
 
 /** The part of a `ws` socket the relay uses. */
 export interface RelaySocket {
+  /** The socket's state: `ws`'s, `1` once open. */
   readyState: number;
+  /** Listens for the socket having opened. */
   on(event: "open", listener: () => void): unknown;
+  /** Listens for a frame of the room. */
   on(
     event: "message",
     listener: (data: unknown, isBinary: boolean) => void,
   ): unknown;
+  /** Listens for the socket having closed, with the code and the reason given. */
   on(
     event: "close",
     listener: (code: number, reason: { toString(): string }) => void,
   ): unknown;
+  /** Listens for a failure of the socket. */
   on(event: "error", listener: (error: Error) => void): unknown;
+  /** Sends a frame to the room. */
   send(data: Uint8Array): void;
+  /** Closes the socket, with a code when one is given. */
   close(code?: number): void;
+  /** Drops the socket at once, without the closing handshake. */
   terminate?(): void;
 }
 
@@ -64,6 +72,7 @@ export interface DocumentRoomRelayDeps {
   spacerUrl: () => string;
   /** The person's token, or nothing when nobody is signed in. */
   token: () => string | undefined;
+  /** Asks the room's door: the platform's `fetch`. */
   fetch: typeof fetch;
   /** Opens a websocket: `ws`'s. */
   connect: (url: string) => RelaySocket;
@@ -78,6 +87,9 @@ const OPEN = 1;
 
 /** A close the relay itself tells: the connection never was, or was lost. */
 const ABNORMAL = 1006;
+
+/** The close of a ticket or a token that is not known: the room asks the door again. */
+const REFUSED = 4003;
 
 /**
  * A frame as bytes of its own, for the webview.
@@ -120,12 +132,31 @@ function frameOf(data: unknown): Uint8Array | undefined {
   return undefined;
 }
 
+/**
+ * Drops a socket the relay holds no more.
+ *
+ * @param socket - What is terminated, or closed when it cannot be.
+ */
+function drop(socket: RelaySocket): void {
+  try {
+    if (socket.terminate) {
+      socket.terminate();
+    } else {
+      socket.close(1000);
+    }
+  } catch {
+    // Already closed.
+  }
+}
+
 /** The relay of one editor's document room. */
 export class DocumentRoomRelay {
   /** The room the last door answer opens: its ticket, its address. */
   private admitted: { ticket: string; url: string } | undefined;
   private readonly sockets = new Map<string, RelaySocket>();
   private disposed = false;
+  /** Counts the times the room was left: a door asked before is not this person's. */
+  private left = 0;
 
   constructor(private readonly deps: DocumentRoomRelayDeps) {}
 
@@ -197,18 +228,35 @@ export class DocumentRoomRelay {
   dispose(): void {
     this.disposed = true;
     this.admitted = undefined;
-    for (const socket of this.sockets.values()) {
-      try {
-        if (socket.terminate) {
-          socket.terminate();
-        } else {
-          socket.close(1000);
-        }
-      } catch {
-        // Already closed.
-      }
-    }
+    const held = [...this.sockets.values()];
     this.sockets.clear();
+    held.forEach(drop);
+  }
+
+  /**
+   * Leaves the room: the person signed out, or another one signed in. The
+   * door's answer is forgotten, one on its way with it, every socket is
+   * dropped, and the webview is told each one closed as the server closes
+   * on a token it does not know (4003). The relay stays: the door asked
+   * again is asked as the person signed in then.
+   */
+  leave(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.left += 1;
+    this.admitted = undefined;
+    const held = [...this.sockets];
+    this.sockets.clear();
+    for (const [socketId, socket] of held) {
+      this.deps.post({
+        type: "room.ws.closed",
+        socketId,
+        code: REFUSED,
+        reason: "The room was left: its person signed out or changed.",
+      });
+      drop(socket);
+    }
   }
 
   /**
@@ -231,12 +279,16 @@ export class DocumentRoomRelay {
    * @returns What the webview is told. Never throws.
    */
   private async ask(requestId: string): Promise<DocumentRoomDoorAnswer> {
+    const left = this.left;
     const refused = (
       status: number,
       message: string,
     ): DocumentRoomDoorAnswer => {
-      // The answer that was good is not any more.
-      this.admitted = undefined;
+      // The answer that was good is not any more; one given since the room
+      // was left is another person's, and stays.
+      if (left === this.left) {
+        this.admitted = undefined;
+      }
       return {
         type: "room.door.answer",
         requestId,
@@ -306,6 +358,13 @@ export class DocumentRoomRelay {
         `The door of this ${kind} did not answer a ${kind}'s room.`,
       );
     }
+    if (left !== this.left) {
+      // Asked for the person who has left since: their room is not opened.
+      return refused(
+        0,
+        `The room of this ${kind} was left while its door was asked.`,
+      );
+    }
     const ticket = this.deps.ticket();
     this.admitted = {
       ticket,
@@ -337,7 +396,7 @@ export class DocumentRoomRelay {
       post({
         type: "room.ws.closed",
         socketId,
-        code: 4003,
+        code: REFUSED,
         reason: "The room's ticket is not known here.",
       });
       return;
@@ -355,18 +414,13 @@ export class DocumentRoomRelay {
       return;
     }
     this.sockets.set(socketId, socket);
-    let told = false;
     const closed = (code: number, reason: string) => {
-      if (told) {
+      // Told once: a socket the relay holds no more was said closed.
+      if (this.sockets.get(socketId) !== socket) {
         return;
       }
-      told = true;
-      if (this.sockets.get(socketId) === socket) {
-        this.sockets.delete(socketId);
-      }
-      if (!this.disposed) {
-        post({ type: "room.ws.closed", socketId, code, reason });
-      }
+      this.sockets.delete(socketId);
+      post({ type: "room.ws.closed", socketId, code, reason });
     };
     socket.on("open", () => {
       if (!this.disposed) {

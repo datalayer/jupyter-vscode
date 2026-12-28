@@ -19,6 +19,7 @@ import {
   documentRoomEndpoint,
   type DocumentRoomHostMessage,
   type DocumentRoomKind,
+  documentRoomPersonWatch,
   documentRoomRefusalWords,
   documentRoomUrl,
   isDocumentRoomMessage,
@@ -337,6 +338,152 @@ describe("the room's websocket, held by the extension host", () => {
   });
 });
 
+describe("the room left, when its person signs out or changes", () => {
+  it("drops its sockets, tells the webview each one closed with 4003, and tells no close again", async () => {
+    const { relay, posted, socket, door } = world();
+    await door();
+    relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
+    relay.handle({ type: "room.ws.open", socketId: "s2", ticket: "ticket-1" });
+    socket(0).readyState = 1;
+    const before = posted.length;
+
+    relay.leave();
+
+    expect(socket(0).terminate).toHaveBeenCalledTimes(1);
+    expect(socket(1).terminate).toHaveBeenCalledTimes(1);
+    expect(posted.slice(before)).toEqual([
+      {
+        type: "room.ws.closed",
+        socketId: "s1",
+        code: 4003,
+        reason: "The room was left: its person signed out or changed.",
+      },
+      {
+        type: "room.ws.closed",
+        socketId: "s2",
+        code: 4003,
+        reason: "The room was left: its person signed out or changed.",
+      },
+    ]);
+
+    // The sockets' own closes and frames are the old person's: not told, not sent.
+    socket(0).emit("close", 1006, Buffer.from(""));
+    socket(0).emit("error", new Error("socket hang up"));
+    relay.handle({
+      type: "room.ws.send",
+      socketId: "s1",
+      data: new Uint8Array([1]).buffer,
+    });
+    expect(posted).toHaveLength(before + 2);
+    expect(socket(0).sent).toEqual([]);
+  });
+
+  it("forgets the door's answer: the old ticket is refused, signed out or not", async () => {
+    const { relay, sockets, last, door } = world();
+    await door();
+    relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
+
+    relay.leave();
+    relay.handle({ type: "room.ws.open", socketId: "s2", ticket: "ticket-1" });
+
+    expect(sockets).toHaveLength(1);
+    expect(last()).toEqual({
+      type: "room.ws.closed",
+      socketId: "s2",
+      code: 4003,
+      reason: "The room's ticket is not known here.",
+    });
+  });
+
+  it("asks the door again as the person signed in then, and opens their room only", async () => {
+    let person = "first-token";
+    const posted: DocumentRoomHostMessage[] = [];
+    const urls: string[] = [];
+    const fetched = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const asked = (init?.headers as Record<string, string>).Authorization;
+      return Response.json({
+        ...DOOR,
+        token: asked === "Bearer first-token" ? "first-room" : "second-room",
+      });
+    });
+    let tickets = 0;
+    const relay = new DocumentRoomRelay({
+      kind: "document",
+      documentId: "d1",
+      spacerUrl: () => "https://spacer.example/",
+      token: () => person,
+      fetch: fetched as unknown as typeof fetch,
+      connect: (url) => {
+        urls.push(url);
+        return new FakeSocket(url) as unknown as RelaySocket;
+      },
+      post: (message) => posted.push(message),
+      ticket: () => `ticket-${++tickets}`,
+    });
+    const answered = (requestId: string) =>
+      vi.waitFor(() =>
+        expect(
+          posted.some(
+            (m) => m.type === "room.door.answer" && m.requestId === requestId,
+          ),
+        ).toBe(true),
+      );
+    relay.handle({ type: "room.door", requestId: "q1" });
+    await answered("q1");
+    relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
+
+    person = "second-token";
+    relay.leave();
+    relay.handle({ type: "room.door", requestId: "q2" });
+    await answered("q2");
+    relay.handle({ type: "room.ws.open", socketId: "s2", ticket: "ticket-1" });
+    relay.handle({ type: "room.ws.open", socketId: "s3", ticket: "ticket-2" });
+
+    expect(urls).toEqual([
+      "wss://spacer.example/api/spacer/v1/sync/document/d1?token=first-room",
+      "wss://spacer.example/api/spacer/v1/sync/document/d1?token=second-room",
+    ]);
+  });
+
+  it("opens no room for a door asked before the room was left and answered after", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const { relay, posted, sockets, fetched } = world({
+      respond: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    relay.handle({ type: "room.door", requestId: "q1" });
+    expect(fetched).toHaveBeenCalledTimes(1);
+
+    relay.leave();
+    answer(Response.json(DOOR));
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+
+    expect(posted[0]).toEqual({
+      type: "room.door.answer",
+      requestId: "q1",
+      ok: false,
+      status: 0,
+      message: "The room of this document was left while its door was asked.",
+    });
+    relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
+    expect(sockets).toHaveLength(0);
+  });
+
+  it("tells nothing once disposed", async () => {
+    const { relay, posted, door } = world();
+    await door();
+    relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
+    relay.dispose();
+    const before = posted.length;
+
+    relay.leave();
+
+    expect(posted).toHaveLength(before);
+  });
+});
+
 describe("the rooms of the other kinds of item", () => {
   it.each(DOCUMENT_ROOM_KINDS)(
     "asks the door of a %s and opens its room, one request and one socket",
@@ -399,6 +546,30 @@ describe("the words of the protocol", () => {
     expect(isDocumentRoomMessage({ type: "room.door" })).toBe(true);
     expect(isDocumentRoomMessage({ type: "ready" })).toBe(false);
     expect(isDocumentRoomMessage(null)).toBe(false);
+  });
+
+  it("says the person changed only when it is another one, or nobody", () => {
+    let person = "u1";
+    const changed = vi.fn();
+    const told = documentRoomPersonWatch(() => person, changed);
+
+    // The same person: a token renewed, a profile read again.
+    told();
+    told();
+    expect(changed).not.toHaveBeenCalled();
+
+    person = "";
+    told();
+    told();
+    expect(changed).toHaveBeenCalledTimes(1);
+
+    person = "u2";
+    told();
+    expect(changed).toHaveBeenCalledTimes(2);
+
+    person = "u1";
+    told();
+    expect(changed).toHaveBeenCalledTimes(3);
   });
 
   it("resolves the rooms' endpoint against the door's host", () => {

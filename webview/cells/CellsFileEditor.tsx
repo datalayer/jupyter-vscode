@@ -185,6 +185,9 @@ export function CellsFileEditor(): React.JSX.Element {
     body = (
       <Box sx={{ height: "100vh" }}>
         <SpreadsheetEditor
+          // A spreadsheet that leaves its room (the person signed out) is
+          // drawn again from the file, without the room's people.
+          key={room?.collaboration ? "room" : "file"}
           ref={mounted}
           defaultValue={first}
           {...(room?.collaboration

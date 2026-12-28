@@ -30,7 +30,10 @@ import {
 } from "../extension";
 import { LexicalDocument } from "../models/lexicalDocument";
 import { AutoConnectService } from "../services/autoConnect/autoConnectService";
-import { createDocumentRoomRelay } from "../services/collaboration/documentRoomHost";
+import {
+  createDocumentRoomRelay,
+  onDocumentRoomPersonChanged,
+} from "../services/collaboration/documentRoomHost";
 import { isDocumentRoomMessage } from "../services/collaboration/documentRoomProtocol";
 import type { DocumentRoomRelay } from "../services/collaboration/documentRoomRelay";
 import {
@@ -276,10 +279,15 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
   }
 
   /**
-   * Refreshes collaboration config for all active webviews.
-   * Called when auth state changes (login/logout) to update usernames.
+   * The signed-in person is another one, or nobody: every room is left at
+   * once, then each open Datalayer document is told its room for the
+   * person signed in now, or that it has none.
    */
   public async refreshCollaborationConfigs(): Promise<void> {
+    // Left before anything is awaited: no socket outlives its person.
+    for (const relay of this.roomRelays.values()) {
+      relay.leave();
+    }
     for (const [uriString, entry] of this.webviews.entries()) {
       try {
         const uri = vscode.Uri.parse(uriString);
@@ -298,18 +306,20 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
           continue;
         }
 
-        // Get updated collaboration config with new username
         const collaborationService = LexicalCollaborationService.getInstance();
         const collaborationConfig =
           await collaborationService.setupCollaboration(document);
-
-        // Send updated config to webview
-        if (collaborationConfig) {
-          await entry.webviewPanel.webview.postMessage({
-            type: "update",
-            collaboration: collaborationConfig,
-          });
+        if (this.webviews.get(uriString) !== entry) {
+          // Closed while its room was read.
+          continue;
         }
+
+        // The relay before the webview is told, so the room finds its door.
+        this.followRoom(uriString, collaborationConfig, entry.webviewPanel);
+        await entry.webviewPanel.webview.postMessage({
+          type: "collaboration-changed",
+          collaboration: collaborationConfig ?? { enabled: false },
+        });
       } catch (error) {
         console.error(
           `[LexicalProvider] Failed to refresh collaboration config for ${uriString}:`,
@@ -422,6 +432,55 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
     authProvider.onAuthStateChanged(() => {
       this.updateUserInfoInAllWebviews(authProvider);
     });
+    // The rooms are one person's: left and told again when the person is
+    // another one, or nobody. A token renewed for the same person does nothing.
+    onDocumentRoomPersonChanged(() => {
+      this.refreshCollaborationConfigs().catch((error) => {
+        console.error(
+          "[LexicalProvider] Failed to refresh the documents' rooms:",
+          error,
+        );
+      });
+    }, authProvider);
+  }
+
+  /**
+   * Keeps the relay of an editor's room in step with the room the editor
+   * is told: made when there is none for its document, disposed when the
+   * editor has no room. One relay per editor: the webview may say it is
+   * ready more than once, and the relay of the same document stays, its
+   * room with it.
+   *
+   * @param docUri - The editor's document address.
+   * @param collaborationConfig - The room the webview is told, or none.
+   * @param webviewPanel - The editor's panel, told what the relay says.
+   */
+  private followRoom(
+    docUri: string,
+    collaborationConfig: LexicalCollaborationConfig | undefined,
+    webviewPanel: vscode.WebviewPanel,
+  ): void {
+    const relay = this.roomRelays.get(docUri);
+    if (relay && relay.documentId !== collaborationConfig?.documentId) {
+      relay.dispose();
+      this.roomRelays.delete(docUri);
+    }
+    if (collaborationConfig && !this.roomRelays.has(docUri)) {
+      this.roomRelays.set(
+        docUri,
+        createDocumentRoomRelay(
+          "document",
+          collaborationConfig.documentId,
+          (message) => {
+            try {
+              void webviewPanel.webview.postMessage(message);
+            } catch {
+              // The editor is closed: nobody to tell.
+            }
+          },
+        ),
+      );
+    }
   }
 
   /**
@@ -767,32 +826,13 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
         }
       }
 
-      // One relay per editor, for its document: made before the webview
-      // is told, so the room it joins finds its door. The webview may say
-      // it is ready more than once: the relay of the same document stays,
-      // and its room with it.
-      const docUri = document.uri.toString();
-      const relay = this.roomRelays.get(docUri);
-      if (relay && relay.documentId !== collaborationConfig?.documentId) {
-        relay.dispose();
-        this.roomRelays.delete(docUri);
-      }
-      if (collaborationConfig && !this.roomRelays.has(docUri)) {
-        this.roomRelays.set(
-          docUri,
-          createDocumentRoomRelay(
-            "document",
-            collaborationConfig.documentId,
-            (message) => {
-              try {
-                void webviewPanel.webview.postMessage(message);
-              } catch {
-                // The editor is closed: nobody to tell.
-              }
-            },
-          ),
-        );
-      }
+      // The relay is made before the webview is told, so the room it
+      // joins finds its door.
+      this.followRoom(
+        document.uri.toString(),
+        collaborationConfig,
+        webviewPanel,
+      );
 
       // Create a unique document ID that combines URI with Datalayer document ID if available
       // This ensures uniqueness even when two documents have the same name
