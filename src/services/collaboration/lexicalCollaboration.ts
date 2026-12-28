@@ -11,20 +11,16 @@
  * `@datalayer/loro-sync`. The editor's webview is told which document it
  * is and who the person is; it holds the room. The extension host holds
  * the person's token, asks the room's door with it and holds the room's
- * websocket (`DocumentRoomRelay`): no token reaches the webview.
+ * websocket (`documentRoomHost`, `DocumentRoomRelay`): no token reaches
+ * the webview.
  *
  * @module services/lexicalCollaboration
  */
 
-import { randomUUID } from "crypto";
-import { WebSocket } from "ws";
-
 import { getServiceContainer } from "../../extension";
 import { LexicalDocument } from "../../models/lexicalDocument";
 import { DocumentBridge } from "../bridges/documentBridge";
-import { getValidatedSettingsGroup } from "../config/settingsValidator";
-import type { DocumentRoomHostMessage } from "./documentRoomProtocol";
-import { DocumentRoomRelay, type RelaySocket } from "./documentRoomRelay";
+import { documentRoomUserOf } from "./documentRoomHost";
 
 /**
  * What the webview is told about a document edited with others.
@@ -125,54 +121,15 @@ export class LexicalCollaborationService {
         return undefined;
       }
 
-      const user = authState.user as unknown as {
-        uid?: string;
-        displayName?: string;
-        handle?: string;
-        email?: string;
-        avatarUrl?: string;
-      } | null;
-      const userId = user?.uid;
-      if (!userId) {
+      const user = documentRoomUserOf(authState.user);
+      if (!user) {
         return undefined;
       }
 
-      return {
-        enabled: true,
-        documentId,
-        user: {
-          id: userId,
-          name: user?.displayName || user?.handle || user?.email || "Someone",
-          ...(user?.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
-        },
-      };
+      return { enabled: true, documentId, user };
     } catch (_error) {
       // Failed to setup collaboration - return undefined
       return undefined;
     }
-  }
-
-  /**
-   * The relay of one editor's document room: it asks the door with the
-   * person's token and holds the room's websocket.
-   *
-   * @param documentId - The document's uid: the only room the relay opens.
-   * @param post - Tells the editor's webview.
-   *
-   * @returns The relay, to dispose with the editor.
-   */
-  createRoomRelay(
-    documentId: string,
-    post: (message: DocumentRoomHostMessage) => void,
-  ): DocumentRoomRelay {
-    return new DocumentRoomRelay({
-      documentId,
-      spacerUrl: () => getValidatedSettingsGroup("services").spacerUrl,
-      token: () => getServiceContainer().authProvider.getToken() || undefined,
-      fetch: (input, init) => fetch(input, init),
-      connect: (url) => new WebSocket(url) as unknown as RelaySocket,
-      post,
-      ticket: () => randomUUID(),
-    });
   }
 }

@@ -14,8 +14,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  DOCUMENT_ROOM_KINDS,
+  documentRoomDoorUrl,
   documentRoomEndpoint,
   type DocumentRoomHostMessage,
+  type DocumentRoomKind,
+  documentRoomRefusalWords,
+  documentRoomUrl,
   isDocumentRoomMessage,
 } from "../../services/collaboration/documentRoomProtocol";
 import {
@@ -63,6 +68,7 @@ function world(
   options: {
     respond?: () => Response | Promise<Response>;
     token?: string | undefined;
+    kind?: DocumentRoomKind;
   } = {},
 ) {
   const posted: DocumentRoomHostMessage[] = [];
@@ -71,6 +77,7 @@ function world(
   const fetched = vi.fn(async (_url: unknown, _init?: unknown) => respond());
   let tickets = 0;
   const relay = new DocumentRoomRelay({
+    kind: options.kind ?? "document",
     documentId: "d1",
     spacerUrl: () => "https://spacer.example/",
     token: () => ("token" in options ? options.token : "person-token"),
@@ -95,7 +102,18 @@ function world(
       ).toBe(true),
     );
   };
-  return { relay, posted, sockets, fetched, door };
+  /** The nth socket the relay opened. */
+  const socket = (index: number): FakeSocket => {
+    const found = sockets[index];
+    if (!found) {
+      throw new Error(`No socket ${index} was opened.`);
+    }
+    return found;
+  };
+  /** What the webview was last told. */
+  const last = (): DocumentRoomHostMessage | undefined =>
+    posted[posted.length - 1];
+  return { relay, posted, sockets, socket, last, fetched, door };
 }
 
 describe("the door, asked by the extension host", () => {
@@ -191,23 +209,23 @@ describe("the door, asked by the extension host", () => {
 
 describe("the room's websocket, held by the extension host", () => {
   it("opens with the room's token for the ticket, and relays frames both ways", async () => {
-    const { relay, posted, sockets, door } = world();
+    const { relay, sockets, socket, last, door } = world();
     await door();
     relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
 
     expect(sockets).toHaveLength(1);
-    expect(sockets[0].url).toBe(
+    expect(socket(0).url).toBe(
       "wss://spacer.example/api/spacer/v1/sync/document/d1?token=room-token",
     );
 
-    sockets[0].readyState = 1;
-    sockets[0].emit("open");
-    expect(posted.at(-1)).toEqual({ type: "room.ws.opened", socketId: "s1" });
+    socket(0).readyState = 1;
+    socket(0).emit("open");
+    expect(last()).toEqual({ type: "room.ws.opened", socketId: "s1" });
 
     // A WELCOME frame: a type byte, then JSON. Relayed as bytes, unread.
     const welcome = Buffer.from([0x0a, ...Buffer.from('{"access":"update"}')]);
-    sockets[0].emit("message", welcome, true);
-    const relayed = posted.at(-1) as { data: ArrayBuffer };
+    socket(0).emit("message", welcome, true);
+    const relayed = last() as { data: ArrayBuffer };
     expect(relayed).toMatchObject({ type: "room.ws.message", socketId: "s1" });
     expect(relayed.data).toBeInstanceOf(ArrayBuffer);
     expect([...new Uint8Array(relayed.data)]).toEqual([...welcome]);
@@ -217,11 +235,11 @@ describe("the room's websocket, held by the extension host", () => {
       socketId: "s1",
       data: new Uint8Array([1, 2, 3]).buffer,
     });
-    expect([...sockets[0].sent[0]]).toEqual([1, 2, 3]);
+    expect([...(socket(0).sent[0] ?? [])]).toEqual([1, 2, 3]);
   });
 
   it("drops text frames and what is sent before the socket is open", async () => {
-    const { relay, posted, sockets, door } = world();
+    const { relay, posted, socket, door } = world();
     await door();
     relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
     const before = posted.length;
@@ -231,19 +249,19 @@ describe("the room's websocket, held by the extension host", () => {
       socketId: "s1",
       data: new Uint8Array([1]).buffer,
     });
-    sockets[0].emit("message", Buffer.from("hello"), false);
+    socket(0).emit("message", Buffer.from("hello"), false);
 
-    expect(sockets[0].sent).toEqual([]);
+    expect(socket(0).sent).toEqual([]);
     expect(posted).toHaveLength(before);
   });
 
   it("tells the close code as it came, once", async () => {
-    const { relay, posted, sockets, door } = world();
+    const { relay, posted, socket, door } = world();
     await door();
     relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
 
-    sockets[0].emit("close", 4009, Buffer.from("open elsewhere"));
-    sockets[0].emit("close", 1006, Buffer.from(""));
+    socket(0).emit("close", 4009, Buffer.from("open elsewhere"));
+    socket(0).emit("close", 1006, Buffer.from(""));
 
     expect(posted.filter((m) => m.type === "room.ws.closed")).toEqual([
       {
@@ -263,15 +281,15 @@ describe("the room's websocket, held by the extension host", () => {
 
     expect(sockets).toHaveLength(0);
     expect(
-      posted.filter((m) => m.type === "room.ws.closed").map((m) => m.code),
+      posted.flatMap((m) => (m.type === "room.ws.closed" ? [m.code] : [])),
     ).toEqual([4003, 4003]);
   });
 
   it("opens a reconnection with the same ticket without asking the door, and a renewal with the new one", async () => {
-    const { relay, sockets, fetched, door } = world();
+    const { relay, sockets, socket, fetched, door } = world();
     await door();
     relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
-    sockets[0].emit("close", 1012, Buffer.from("restart"));
+    socket(0).emit("close", 1012, Buffer.from("restart"));
     relay.handle({ type: "room.ws.open", socketId: "s2", ticket: "ticket-1" });
 
     expect(sockets).toHaveLength(2);
@@ -286,11 +304,11 @@ describe("the room's websocket, held by the extension host", () => {
   });
 
   it("says a socket that failed before it opened, and closes on request", async () => {
-    const { relay, posted, sockets, door } = world();
+    const { relay, socket, last, door } = world();
     await door();
     relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
-    sockets[0].emit("error", new Error("ECONNREFUSED"));
-    expect(posted.at(-1)).toEqual({
+    socket(0).emit("error", new Error("ECONNREFUSED"));
+    expect(last()).toEqual({
       type: "room.ws.closed",
       socketId: "s1",
       code: 1006,
@@ -299,23 +317,80 @@ describe("the room's websocket, held by the extension host", () => {
 
     relay.handle({ type: "room.ws.open", socketId: "s2", ticket: "ticket-1" });
     relay.handle({ type: "room.ws.close", socketId: "s2", code: 1000 });
-    expect(sockets[1].closedWith).toBe(1000);
+    expect(socket(1).closedWith).toBe(1000);
   });
 
   it("closes its sockets and tells nothing more once disposed", async () => {
-    const { relay, posted, sockets, door } = world();
+    const { relay, posted, sockets, socket, door } = world();
     await door();
     relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
     const before = posted.length;
 
     relay.dispose();
-    sockets[0].emit("close", 1006, Buffer.from(""));
+    socket(0).emit("close", 1006, Buffer.from(""));
     relay.handle({ type: "room.door", requestId: "q9" });
     relay.handle({ type: "room.ws.open", socketId: "s2", ticket: "ticket-1" });
 
-    expect(sockets[0].terminate).toHaveBeenCalledTimes(1);
+    expect(socket(0).terminate).toHaveBeenCalledTimes(1);
     expect(sockets).toHaveLength(1);
     expect(posted).toHaveLength(before);
+  });
+});
+
+describe("the rooms of the other kinds of item", () => {
+  it.each(DOCUMENT_ROOM_KINDS)(
+    "asks the door of a %s and opens its room, one request and one socket",
+    async (kind) => {
+      const { relay, posted, sockets, socket, fetched, door } = world({
+        kind,
+        respond: () => Response.json({ ...DOOR, kind }),
+      });
+      await door();
+      relay.handle({
+        type: "room.ws.open",
+        socketId: "s1",
+        ticket: "ticket-1",
+      });
+
+      expect(relay.kind).toBe(kind);
+      expect(fetched).toHaveBeenCalledTimes(1);
+      expect(fetched.mock.calls[0]?.[0]).toBe(
+        `https://spacer.example/api/spacer/v1/sync/${kind}/d1`,
+      );
+      expect(posted[0]).toMatchObject({ ok: true, access: "update" });
+      expect(sockets).toHaveLength(1);
+      expect(socket(0).url).toBe(
+        `wss://spacer.example/api/spacer/v1/sync/${kind}/d1?token=room-token`,
+      );
+    },
+  );
+
+  it("refuses a door that opens another kind than the editor's", async () => {
+    const { posted, sockets, relay, door } = world({ kind: "spreadsheet" });
+    await door();
+    relay.handle({ type: "room.ws.open", socketId: "s1", ticket: "ticket-1" });
+
+    expect(posted[0]).toMatchObject({
+      ok: false,
+      message:
+        "The door of this spreadsheet did not answer a spreadsheet's room.",
+    });
+    expect(sockets).toHaveLength(0);
+  });
+
+  it("names the kind in its addresses and in its refusals", () => {
+    expect(documentRoomDoorUrl("https://s.example//", "deck", "a b")).toBe(
+      "https://s.example/api/spacer/v1/sync/deck/a%20b",
+    );
+    expect(
+      documentRoomUrl("wss://s.example/sync/", "notebook", "n1", "t&1"),
+    ).toBe("wss://s.example/sync/notebook/n1?token=t%261");
+    expect(documentRoomRefusalWords(403, "notebook")).toBe(
+      "You do not have access to this notebook.",
+    );
+    expect(documentRoomRefusalWords(404, "deck")).toBe(
+      "This deck does not exist any more, or cannot be edited with others.",
+    );
   });
 });
 

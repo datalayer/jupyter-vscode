@@ -7,8 +7,8 @@
 /**
  * Build every webpack config in its own child process.
  *
- * Why this exists: `webpack.config.js` exports an array of ten configs
- * (extension + nine webviews). Webpack's MultiCompiler keeps *every* config's
+ * Why this exists: `webpack.config.js` exports an array of configs
+ * (the extension and one per webview). Webpack's MultiCompiler keeps *every* config's
  * compilation — module graphs, emitted assets and (in production) their
  * `hidden-source-map` files — resident in memory until the whole array
  * finishes. Since the `agentChat` webview now bundles `@datalayer/agent-runtimes`
@@ -18,7 +18,7 @@
  *
  * Running each config as a separate `webpack --config-name <name>` process
  * means the OS reclaims all memory between configs, so peak usage is bounded
- * by the single largest bundle instead of the sum of all ten.
+ * by the single largest bundle instead of the sum of all of them.
  *
  * Any CLI flags passed to this script (e.g. `--mode production
  * --devtool hidden-source-map`) are forwarded to every webpack invocation.
@@ -39,6 +39,7 @@ const CONFIG_NAMES = [
   "home",
   "snapshot",
   "profile",
+  "share",
   "deckEditor",
   "cellsEditor",
   "datasource",
@@ -62,7 +63,9 @@ const webpackCli = require.resolve("webpack-cli/bin/cli.js");
 
 for (const name of CONFIG_NAMES) {
   const args = [webpackCli, "--config-name", name, ...passthroughArgs];
-  console.log(`\n> webpack --config-name ${name} ${passthroughArgs.join(" ")}\n`);
+  console.log(
+    `\n> webpack --config-name ${name} ${passthroughArgs.join(" ")}\n`,
+  );
 
   // Strip any inherited `--max-old-space-size` (the dev shell commonly exports
   // one, e.g. 8192) so our per-process heap wins — otherwise the inherited
@@ -84,7 +87,9 @@ for (const name of CONFIG_NAMES) {
 
   if (result.status !== 0) {
     const reason =
-      result.signal != null ? `signal ${result.signal}` : `exit ${result.status}`;
+      result.signal != null
+        ? `signal ${result.signal}`
+        : `exit ${result.status}`;
     console.error(`\nwebpack config "${name}" failed (${reason}).`);
     process.exit(result.status || 1);
   }

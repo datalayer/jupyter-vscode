@@ -458,7 +458,11 @@ function LexicalWebviewInner({
       collaborationConfig.enabled &&
       collaborationDocumentId &&
       collaborationUser
-        ? { documentId: collaborationDocumentId, user: collaborationUser }
+        ? {
+            kind: "document" as const,
+            documentId: collaborationDocumentId,
+            user: collaborationUser,
+          }
         : undefined,
     [collaborationConfig.enabled, collaborationDocumentId, collaborationUser],
   );

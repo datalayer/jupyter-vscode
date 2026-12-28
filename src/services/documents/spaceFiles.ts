@@ -149,6 +149,32 @@ export function spaceFileOfPath(
 }
 
 /**
+ * The room a space file is edited in with others: the `deck` or the
+ * `spreadsheet` room of the item a `datalayer:` address names.
+ *
+ * @param scheme - The scheme of the file's URI.
+ * @param path - Its path.
+ *
+ * @returns The room's kind and the item's uid, or undefined for a file of
+ * the workspace and for anything that is not a deck or a spreadsheet.
+ */
+export function spaceFileRoomOf(
+  scheme: string,
+  path: string,
+): { kind: "deck" | "spreadsheet"; uid: string } | undefined {
+  if (scheme !== "datalayer") {
+    return undefined;
+  }
+  const file = spaceFileOfPath(path);
+  return file
+    ? {
+        kind: file.info.kind === "deck" ? "deck" : "spreadsheet",
+        uid: file.uid,
+      }
+    : undefined;
+}
+
+/**
  * The path an open space file moves to when its item is renamed: the same
  * space and uid, under the new name. The path carries the name (it is the
  * tab's title), so a tab open on the old path is reopened on this one.

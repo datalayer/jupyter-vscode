@@ -18,6 +18,10 @@ import type {
   FileEditorHostMessage,
   FileEditorPageMessage,
 } from "../../src/ui/files/fileEditorProtocol";
+import {
+  type DocumentRoomHost,
+  webviewDocumentRoomHost,
+} from "../services/documentRoom";
 
 declare function acquireVsCodeApi(): {
   postMessage: (message: unknown) => void;
@@ -34,6 +38,17 @@ export function postToHost(message: FileEditorPageMessage): void {
   api ??= acquireVsCodeApi();
   api.postMessage(message);
 }
+
+/**
+ * The way to the extension for the room of the page's file: the same VS
+ * Code API as the page's own messages, one object for the page's life.
+ */
+export const fileRoomHost: DocumentRoomHost = webviewDocumentRoomHost(
+  (message) => {
+    api ??= acquireVsCodeApi();
+    api.postMessage(message);
+  },
+);
 
 /** The file, as the extension last sent it. */
 export type LoadedFile = Extract<FileEditorHostMessage, { type: "load" }>;

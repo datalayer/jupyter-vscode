@@ -570,21 +570,24 @@ describe("the spaces, moved from Agent Studio to Home", () => {
       "datalayer.newRemoteSpreadsheetPrompt",
       "datalayer.openDocument",
       "datalayer.renameItem",
+      "datalayer.shareItem",
     ]);
     // No row of a space's file is left with the menu of two kinds only.
     expect(
       rows.filter((entry) =>
         /viewItem == (notebook|document)\b/.test(entry.when ?? ""),
       ),
-    ).toHaveLength(8);
+    ).toHaveLength(9);
     expect([...new Set(inHome("viewItem == space"))]).toEqual([
       "datalayer.newRemoteDatalayerNotebookPrompt",
       "datalayer.newRemoteDeckPrompt",
       "datalayer.newRemoteLexicalDocumentPrompt",
       "datalayer.newRemoteSpreadsheetPrompt",
+      "datalayer.shareItem",
     ]);
-    // Each of the four, in line on the row and in its menu.
-    expect(inHome("viewItem == space")).toHaveLength(8);
+    // Each of the four that create, in line on the row and in its menu;
+    // Share in the menu.
+    expect(inHome("viewItem == space")).toHaveLength(9);
     expect(
       rows
         .filter((entry) =>
@@ -819,5 +822,24 @@ describe("the products' settings", () => {
       type: "boolean",
       default: true,
     });
+  });
+});
+
+describe("Share", () => {
+  const menus = contributes.menus;
+
+  it("is a command, offered on the editor of a Datalayer item to somebody signed in", () => {
+    const inTitle = (menus["editor/title"] ?? []).filter(
+      (entry) => entry.command === "datalayer.shareItem",
+    );
+    expect(inTitle).toHaveLength(1);
+    expect(inTitle[0]?.when).toBe(
+      "resourceScheme == datalayer && datalayer.authenticated",
+    );
+    expect(
+      contributes.commands.some(
+        (command) => command.command === "datalayer.shareItem",
+      ),
+    ).toBe(true);
   });
 });

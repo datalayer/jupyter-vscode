@@ -17,6 +17,7 @@ import {
   type DocumentRoomHost,
   DocumentRoomRefusal,
   documentRoomSocket,
+  notebookRoomAddress,
   openDocumentRoom,
 } from "../services/documentRoom";
 
@@ -69,7 +70,7 @@ beforeEach(() => {
 
 describe("the room of a document, from the webview", () => {
   it("asks the host for the door once and answers the room with a ticket for token", async () => {
-    const room = await openDocumentRoom(world.host, "d1", USER);
+    const room = await openDocumentRoom(world.host, "document", "d1", USER);
 
     expect(world.doors()).toHaveLength(1);
     expect(room.url).toBe("wss://spacer.example/api/spacer/v1/sync");
@@ -86,7 +87,7 @@ describe("the room of a document, from the webview", () => {
   });
 
   it("asks the door again when the room renews its token", async () => {
-    const room = await openDocumentRoom(world.host, "d1", USER);
+    const room = await openDocumentRoom(world.host, "document", "d1", USER);
     const token = room.token as () => Promise<string>;
     await token();
 
@@ -112,9 +113,9 @@ describe("the room of a document, from the webview", () => {
       ticket: "ticket-1",
     }));
 
-    expect((await openDocumentRoom(world.host, "d1", USER)).readOnly).toBe(
-      true,
-    );
+    expect(
+      (await openDocumentRoom(world.host, "document", "d1", USER)).readOnly,
+    ).toBe(true);
   });
 
   it("says a refusal as the door said it", async () => {
@@ -127,7 +128,7 @@ describe("the room of a document, from the webview", () => {
     }));
 
     await expect(
-      openDocumentRoom(world.host, "d1", USER),
+      openDocumentRoom(world.host, "document", "d1", USER),
     ).rejects.toMatchObject({
       name: "DocumentRoomRefusal",
       status: 403,
@@ -137,7 +138,7 @@ describe("the room of a document, from the webview", () => {
 
   it("leaves alone a door that refused for good at a renewal, and tells it once", async () => {
     const onRefused = vi.fn();
-    const room = await openDocumentRoom(world.host, "d1", USER, {
+    const room = await openDocumentRoom(world.host, "document", "d1", USER, {
       onRefused,
     });
     const token = room.token as () => Promise<string>;
@@ -155,6 +156,59 @@ describe("the room of a document, from the webview", () => {
 
     expect(world.doors()).toHaveLength(2);
     expect(onRefused).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the room of a deck, a spreadsheet or a notebook, from the webview", () => {
+  it.each(["deck", "spreadsheet", "notebook"] as const)(
+    "answers what the %s's package joins with: one question, a ticket, the host's socket",
+    async (kind) => {
+      const room = await openDocumentRoom(world.host, kind, "i1", USER);
+
+      expect(world.doors()).toHaveLength(1);
+      expect(Object.keys(room).sort()).toEqual(
+        ["WebSocket", "id", "readOnly", "token", "url", "user"].sort(),
+      );
+      expect(room.id).toBe("i1");
+      expect(await (room.token as () => Promise<string>)()).toBe("ticket-1");
+    },
+  );
+
+  it("refuses an answer that is not a room, naming the kind", async () => {
+    world.answerWith((requestId) => ({
+      type: "room.door.answer",
+      requestId,
+      ok: true,
+      endpoint: "/api/spacer/v1/sync",
+      access: "update",
+      ticket: "ticket-1",
+    }));
+
+    await expect(
+      openDocumentRoom(world.host, "deck", "i1", USER),
+    ).rejects.toThrow("The extension did not answer a room for this deck.");
+  });
+});
+
+describe("the room of a notebook, for its provider", () => {
+  it("is the room's address, its token the host's ticket", async () => {
+    const room = await openDocumentRoom(world.host, "notebook", "n1", USER);
+    const address = notebookRoomAddress(room, "n1");
+
+    expect(address).toEqual({
+      url: "wss://spacer.example/api/spacer/v1/sync",
+      id: "n1",
+      token: room.token,
+      readOnly: false,
+    });
+  });
+
+  it("is refused to a provider that opens another notebook", async () => {
+    const room = await openDocumentRoom(world.host, "notebook", "n1", USER);
+
+    expect(() => notebookRoomAddress(room, "n2")).toThrow(
+      "The room of the notebook n1 was asked for the notebook n2.",
+    );
   });
 });
 

@@ -10,8 +10,9 @@
  * and relays the frames to the editor's webview. See
  * `documentRoomProtocol` for what is said and why.
  *
- * One relay per editor, for one document: a webview cannot ask it for
- * another document's room, and a ticket is good in its own editor only.
+ * One relay per editor, for one item (a document, a deck, a spreadsheet or
+ * a notebook): a webview cannot ask it for another item's room, and a
+ * ticket is good in its own editor only.
  *
  * What it costs: one door request each time the webview asks (when the
  * document opens, and when its room renews a token), one websocket per
@@ -30,6 +31,7 @@ import {
   documentRoomDoorUrl,
   documentRoomEndpoint,
   type DocumentRoomHostMessage,
+  type DocumentRoomKind,
   documentRoomRefusalWords,
   documentRoomUrl,
 } from "./documentRoomProtocol";
@@ -54,7 +56,9 @@ export interface RelaySocket {
 
 /** What the relay needs of the world. */
 export interface DocumentRoomRelayDeps {
-  /** The document's uid: the only room this relay opens. */
+  /** The kind of the item: the kind of the only room this relay opens. */
+  kind: DocumentRoomKind;
+  /** The item's uid: the only room this relay opens. */
   documentId: string;
   /** Spacer's address. */
   spacerUrl: () => string;
@@ -132,6 +136,15 @@ export class DocumentRoomRelay {
    */
   get documentId(): string {
     return this.deps.documentId;
+  }
+
+  /**
+   * The kind of the room this relay opens.
+   *
+   * @returns The kind of the item.
+   */
+  get kind(): DocumentRoomKind {
+    return this.deps.kind;
   }
 
   /**
@@ -232,12 +245,14 @@ export class DocumentRoomRelay {
         message,
       };
     };
+    const { kind } = this.deps;
     const token = this.deps.token();
     if (!token) {
-      return refused(401, documentRoomRefusalWords(401));
+      return refused(401, documentRoomRefusalWords(401, kind));
     }
     const doorUrl = documentRoomDoorUrl(
       this.deps.spacerUrl(),
+      kind,
       this.deps.documentId,
     );
     let response: Response;
@@ -252,7 +267,7 @@ export class DocumentRoomRelay {
     } catch (error) {
       return refused(
         0,
-        `The room of this document cannot be reached: ${
+        `The room of this ${kind} cannot be reached: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -267,7 +282,7 @@ export class DocumentRoomRelay {
       }
       return refused(
         response.status,
-        detail || documentRoomRefusalWords(response.status),
+        detail || documentRoomRefusalWords(response.status, kind),
       );
     }
     let door: Record<string, unknown> | null = null;
@@ -281,20 +296,20 @@ export class DocumentRoomRelay {
     const access = door?.access;
     if (
       !endpoint ||
-      door?.kind !== "document" ||
+      door?.kind !== kind ||
       typeof roomToken !== "string" ||
       !roomToken ||
       (access !== "update" && access !== "view")
     ) {
       return refused(
         response.status,
-        "The door of this document did not answer a document's room.",
+        `The door of this ${kind} did not answer a ${kind}'s room.`,
       );
     }
     const ticket = this.deps.ticket();
     this.admitted = {
       ticket,
-      url: documentRoomUrl(endpoint, this.deps.documentId, roomToken),
+      url: documentRoomUrl(endpoint, kind, this.deps.documentId, roomToken),
     };
     return {
       type: "room.door.answer",

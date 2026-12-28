@@ -30,10 +30,10 @@ import React, {
   useState,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { Box } from "@primer/react";
+import { Box } from "@datalayer/primer-addons";
 import {
   Notebook,
-  type ICollaborationProvider,
+  createCollaborationProvider,
   useJupyterReactStore,
   CellSidebarExtension,
   notebookStore,
@@ -42,7 +42,6 @@ import {
   DefaultExecutor,
   useNotebookStore,
 } from "@datalayer/jupyter-react";
-import { DatalayerCollaborationProvider } from "@datalayer/agent-runtimes/lib/collaboration";
 import {
   MessageHandlerContext,
   type ExtensionMessage,
@@ -50,7 +49,11 @@ import {
 } from "../services/messageHandler";
 import { loadFromBytes } from "../utils";
 import { initializeRequireJSStub } from "../utils/requirejsStub";
-import { proxyFetch } from "../utils/httpProxy";
+import { useDocumentRoomOptions } from "../hooks/useDocumentRoom";
+import {
+  notebookRoomAddress,
+  webviewDocumentRoomHost,
+} from "../services/documentRoom";
 import { RuntimeProgressBar } from "../components/RuntimeProgressBar";
 
 // Initialize RequireJS stub for ClassicWidgetManager
@@ -79,6 +82,14 @@ import {
 } from "../services/runnerSetup";
 
 /**
+ * The way to the extension for the room of a notebook of a space: it asks
+ * the room's door and holds its websocket. One object for the page's life.
+ */
+const notebookRoomHost = webviewDocumentRoomHost((message) =>
+  vsCodeAPI.postMessage(message),
+);
+
+/**
  * Core notebook editor component using centralized state
  */
 function NotebookEditorCore({
@@ -100,8 +111,7 @@ function NotebookEditorCore({
   const documentId = store((state) => state.documentId);
   const documentUri = store((state) => state.documentUri);
   const notebookId = store((state) => state.notebookId);
-  const serverUrl = store((state) => state.serverUrl);
-  const token = store((state) => state.token);
+  const room = store((state) => state.room);
   const theme = store((state) => state.theme);
   const isInitialized = store((state) => state.isInitialized);
   const nbformat = store((state) => state.nbformat);
@@ -389,18 +399,32 @@ function NotebookEditorCore({
     };
   }, [notebookId, detectCellLanguage, messageHandler]);
 
-  // Create collaboration provider for Datalayer notebooks
-  const collaborationProvider = useMemo(() => {
-    if (isDatalayerNotebook && serverUrl && token && documentId) {
-      return new DatalayerCollaborationProvider({
-        spacerUrl: serverUrl,
-        token: token,
-        // Use proxy fetch to avoid CORS issues in VS Code webview
-        fetchFn: proxyFetch as unknown as typeof fetch,
-      }) as unknown as ICollaborationProvider;
-    }
-    return undefined;
-  }, [isDatalayerNotebook, serverUrl, token, documentId]);
+  // A notebook of a space is edited in its room: the door is asked once,
+  // through the extension (no token is here), and the provider is made
+  // once per room. A render, an edit or another runtime make no other.
+  const roomDoor = useDocumentRoomOptions(notebookRoomHost, room);
+  const collaboration = roomDoor?.collaboration;
+  const collaborationProvider = useMemo(
+    () =>
+      collaboration
+        ? createCollaborationProvider({
+            backend: "loro",
+            room: ({ documentId: asked }) =>
+              notebookRoomAddress(collaboration, asked),
+            user: collaboration.user,
+            // The room's socket goes through the extension.
+            join: { WebSocket: collaboration.WebSocket },
+          })
+        : undefined,
+    [collaboration],
+  );
+  useEffect(
+    () => () => {
+      // The room is left with the editor.
+      collaborationProvider?.disconnect();
+    },
+    [collaborationProvider],
+  );
 
   // Signal ready immediately when component mounts
   useEffect(() => {
@@ -470,16 +494,11 @@ function NotebookEditorCore({
             store.getState().setDocumentUri(body.documentUri);
           }
 
-          if (body.serverUrl) {
-            store.getState().setServerUrl(body.serverUrl);
-          }
+          // The room of a notebook of a space, or none: said at each init.
+          store.getState().setRoom(body.room);
 
           if (body.notebookId) {
             store.getState().setNotebookId(body.notebookId);
-          }
-
-          if (body.token) {
-            store.getState().setToken(body.token);
           }
 
           if (body.untitled) {
@@ -1158,6 +1177,32 @@ function NotebookEditorCore({
         }}
       >
         <div>Loading notebook...</div>
+      </Box>
+    );
+  }
+
+  // A notebook of a space is not drawn outside its room: an edit made
+  // there would be one nobody else sees. A door that refused is said.
+  if (roomDoor && !collaborationProvider) {
+    return (
+      <Box
+        style={{
+          height: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+          backgroundColor: "var(--vscode-editor-background)",
+          color: "var(--vscode-editor-foreground)",
+        }}
+        role={roomDoor.error === undefined ? "status" : "alert"}
+        data-testid="notebook-room"
+      >
+        <div>
+          {roomDoor.error === undefined
+            ? "Joining the notebook…"
+            : `This notebook's room cannot be joined: ${roomDoor.error}`}
+        </div>
       </Box>
     );
   }

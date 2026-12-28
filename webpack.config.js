@@ -890,6 +890,27 @@ const profileWebviewConfig = {
   ],
 };
 
+// Config for the Share panel (`datalayer.shareItem`): the home page's build
+// (Primer, core's sharing components), its page loaded after the network
+// bridge as a chunk beside the entry (`publicPath: "auto"`).
+const shareWebviewConfig = {
+  ...homeWebviewConfig,
+  name: "share",
+  entry: "./webview/share/index.tsx",
+  output: {
+    path: path.resolve(__dirname, "dist"),
+    filename: "share.js",
+    chunkFilename: "share.[name].chunk.js",
+    publicPath: "auto",
+  },
+  // Its own list: ANALYZE adds a plugin to each config's.
+  plugins: [
+    new webpack.ProvidePlugin({
+      process: "process/browser",
+    }),
+  ],
+};
+
 // Config shared by the editors of a `.deck` and of a `.cells` file
 // (`datalayer.deck-editor`, `datalayer.cells-editor`): the home page's build,
 // with the parts the engines load on demand (a deck's Mermaid, its component
@@ -904,6 +925,28 @@ const fileEditorWebviewConfig = (name) => ({
     filename: `${name}Editor.js`,
     chunkFilename: `${name}Editor.[name].chunk.js`,
     publicPath: "auto",
+    // The CRDT of a room (loro-crdt), loaded with the engine's
+    // collaboration when a deck or a spreadsheet of a space is opened.
+    webassemblyModuleFilename: "[hash].module.wasm",
+  },
+  experiments: {
+    asyncWebAssembly: true,
+  },
+  resolve: {
+    ...homeWebviewConfig.resolve,
+    extensions: [...homeWebviewConfig.resolve.extensions, ".wasm"],
+    alias: {
+      ...homeWebviewConfig.resolve.alias,
+      // The bundler build: its WASM loads as a module in a webview.
+      "loro-crdt": require.resolve("loro-crdt/bundler"),
+    },
+  },
+  module: {
+    ...homeWebviewConfig.module,
+    rules: [
+      ...homeWebviewConfig.module.rules,
+      { test: /\.wasm$/, type: "webassembly/async" },
+    ],
   },
   // Its own list: ANALYZE adds a plugin to each config's.
   plugins: [
@@ -1000,6 +1043,7 @@ const configs = [
   homeWebviewConfig,
   snapshotWebviewConfig,
   profileWebviewConfig,
+  shareWebviewConfig,
   deckEditorWebviewConfig,
   cellsEditorWebviewConfig,
   datasourceDialogConfig,

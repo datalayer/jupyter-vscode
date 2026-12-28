@@ -18,6 +18,7 @@
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 import type { InlineCompletionConfig } from "@datalayer/docs";
 
+import type { DocumentRoomRequest } from "../../src/services/collaboration/documentRoomProtocol";
 import type { CollaborationConfig } from "../stores/lexicalStore";
 
 /**
@@ -38,10 +39,8 @@ export interface InitMessage {
     isDatalayerNotebook?: boolean;
     /** Datalayer cloud document ID */
     documentId?: string;
-    /** Jupyter server URL */
-    serverUrl?: string;
-    /** Authentication token for Jupyter server */
-    token?: string;
+    /** The room a notebook of a space is edited in with others; no token comes with it */
+    room?: DocumentRoomRequest;
     /** Datalayer cloud notebook ID (also used for webview reuse detection) */
     notebookId?: string;
     /** VS Code theme */

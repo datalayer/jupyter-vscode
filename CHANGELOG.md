@@ -2,10 +2,15 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
-## [Unreleased]
+## [0.1.17] - 2026-12-28
+
+### Added
+
+- **Share…** on a space or an artifact of the Home view, in the title bar of an open artifact, and in the bar of a deck or a spreadsheet: the web app's sharing panel (people, teams, organizations, invitations by email, links). The extension signs its requests: the panel's page holds no token
 
 ### Changed
 
+- **Notebooks, decks and spreadsheets of a space are edited with the others who have them open**, as documents are: each asks its room from the extension, which holds the one connection. A notebook's page no longer receives a token. `@datalayer/loro-sync` 2.2.0
 - **A document of a space is edited with the others who have it open**, in any Datalayer app: their pictures are above the toolbar, their carets and selections are drawn in the text, and a document shared to view only says _View only_ and takes no typing. A document you may not open says why in place of its text. The extension holds the document's connection: no token reaches the editor's page. `@datalayer/loro-sync` 1.1.0
 
 ## [0.1.16] - 2026-12-26

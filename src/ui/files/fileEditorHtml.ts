@@ -48,15 +48,19 @@ export function fileEditorPolicy(input: FileEditorHtmlInput): string[] {
     `style-src ${cspSource} 'unsafe-inline'`,
     `img-src ${cspSource} https: data: blob:`,
     `font-src ${cspSource} data:`,
+    // The CRDT of a room is WebAssembly, fetched beside the page's scripts
+    // when a deck or a spreadsheet of a space is opened. The room's own
+    // traffic goes through the extension: nothing else is connected to.
+    `connect-src ${cspSource}`,
   ];
   if (input.page.kind === "deck") {
     policy.push(
-      `script-src ${cspSource} 'unsafe-inline'`,
+      `script-src ${cspSource} 'unsafe-inline' 'wasm-unsafe-eval'`,
       `media-src ${cspSource} https: data: blob:`,
       "worker-src blob:",
     );
   } else {
-    policy.push(`script-src ${cspSource}`);
+    policy.push(`script-src ${cspSource} 'wasm-unsafe-eval'`);
   }
   return policy;
 }

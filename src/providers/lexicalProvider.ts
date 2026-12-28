@@ -30,6 +30,7 @@ import {
 } from "../extension";
 import { LexicalDocument } from "../models/lexicalDocument";
 import { AutoConnectService } from "../services/autoConnect/autoConnectService";
+import { createDocumentRoomRelay } from "../services/collaboration/documentRoomHost";
 import { isDocumentRoomMessage } from "../services/collaboration/documentRoomProtocol";
 import type { DocumentRoomRelay } from "../services/collaboration/documentRoomRelay";
 import {
@@ -779,7 +780,8 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
       if (collaborationConfig && !this.roomRelays.has(docUri)) {
         this.roomRelays.set(
           docUri,
-          LexicalCollaborationService.getInstance().createRoomRelay(
+          createDocumentRoomRelay(
+            "document",
             collaborationConfig.documentId,
             (message) => {
               try {

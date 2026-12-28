@@ -8,11 +8,12 @@
  * The room of a Datalayer document, between the editor's webview and the
  * extension host.
  *
- * A document of a space is edited with others in a `document` room of
- * `@datalayer/loro-sync`. Its door is
- * `GET <spacer>/api/spacer/v1/sync/document/<uid>`, asked with the person's
- * token: it answers `{endpoint, kind, token, access}`, the token being the
- * room's own. The room is the websocket `<endpoint>/document/<uid>?token=`.
+ * A document, a deck, a spreadsheet and a notebook of a space are each
+ * edited with others in a room of `@datalayer/loro-sync`, of the kind of
+ * the item. Its door is `GET <spacer>/api/spacer/v1/sync/<kind>/<uid>`,
+ * asked with the person's token: it answers
+ * `{endpoint, kind, token, access}`, the token being the room's own. The
+ * room is the websocket `<endpoint>/<kind>/<uid>?token=`.
  *
  * The webview holds the room (the document, its binding to the editor, the
  * presence); the extension host holds every secret and the socket:
@@ -45,6 +46,27 @@
 
 /** The prefix of every message of a document's room. */
 export const ROOM_MESSAGE_PREFIX = "room.";
+
+/** The kinds of room Spacer has, one per kind of item. */
+export const DOCUMENT_ROOM_KINDS = [
+  "document",
+  "deck",
+  "spreadsheet",
+  "notebook",
+] as const;
+
+/** The kind of a room: the kind of the item edited in it. */
+export type DocumentRoomKind = (typeof DOCUMENT_ROOM_KINDS)[number];
+
+/** Which room an editor joins, as the extension host tells its webview. */
+export interface DocumentRoomRequest {
+  /** The kind of the item. */
+  kind: DocumentRoomKind;
+  /** The item's uid: the room's id. */
+  documentId: string;
+  /** Who the person is in the room; the webview gives them their colour. */
+  user: { id: string; name: string; avatarUrl?: string };
+}
 
 /** Who somebody is in a room: the same in every app and on every device. */
 export interface DocumentRoomUser {
@@ -122,12 +144,17 @@ export function isDocumentRoomMessage(
  * The door of a document's room.
  *
  * @param spacerUrl - Spacer's address.
- * @param uid - Which space document the room belongs to.
+ * @param kind - The kind of the item.
+ * @param uid - Which item of a space the room belongs to.
  *
  * @returns The address the door is asked at.
  */
-export function documentRoomDoorUrl(spacerUrl: string, uid: string): string {
-  return `${spacerUrl.replace(/\/+$/, "")}/api/spacer/v1/sync/document/${encodeURIComponent(uid)}`;
+export function documentRoomDoorUrl(
+  spacerUrl: string,
+  kind: DocumentRoomKind,
+  uid: string,
+): string {
+  return `${spacerUrl.replace(/\/+$/, "")}/api/spacer/v1/sync/${kind}/${encodeURIComponent(uid)}`;
 }
 
 /**
@@ -170,35 +197,41 @@ export function documentRoomEndpoint(
  * The websocket of a room.
  *
  * @param endpoint - The rooms' websocket base.
- * @param uid - Which space document the room belongs to.
+ * @param kind - The kind of the item.
+ * @param uid - Which item of a space the room belongs to.
  * @param token - What the door minted for this connection, sent in the query string.
  *
  * @returns The room's address.
  */
 export function documentRoomUrl(
   endpoint: string,
+  kind: DocumentRoomKind,
   uid: string,
   token: string,
 ): string {
-  return `${endpoint.replace(/\/+$/, "")}/document/${encodeURIComponent(uid)}?token=${encodeURIComponent(token)}`;
+  return `${endpoint.replace(/\/+$/, "")}/${kind}/${encodeURIComponent(uid)}?token=${encodeURIComponent(token)}`;
 }
 
 /**
  * A refusal's sentence, when the door gave none.
  *
  * @param status - The HTTP status.
+ * @param kind - The kind of the item.
  *
  * @returns The sentence.
  */
-export function documentRoomRefusalWords(status: number): string {
+export function documentRoomRefusalWords(
+  status: number,
+  kind: DocumentRoomKind,
+): string {
   switch (status) {
     case 401:
-      return "Sign in to Datalayer to open this document.";
+      return `Sign in to Datalayer to open this ${kind}.`;
     case 403:
-      return "You do not have access to this document.";
+      return `You do not have access to this ${kind}.`;
     case 404:
-      return "This document does not exist any more, or cannot be edited with others.";
+      return `This ${kind} does not exist any more, or cannot be edited with others.`;
     default:
-      return `The room of this document was refused (${status}).`;
+      return `The room of this ${kind} was refused (${status}).`;
   }
 }

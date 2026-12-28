@@ -7,9 +7,12 @@
 /**
  * The room of a Datalayer document, the webview's side.
  *
- * The room is a `document` room of `@datalayer/loro-sync`, joined with the
- * room construct of `@datalayer/docs` (`doorRoomOptions`,
- * `readDocRoomDoor`). What is this webview's own is how the room reaches
+ * The room is one of `@datalayer/loro-sync`, of the kind of the item (a
+ * document, a deck, a spreadsheet or a notebook), opened with the room
+ * construct of `@datalayer/docs` (`doorRoomOptions`). What comes out is
+ * what every editor package takes as its `collaboration`:
+ * `{url, id, user, readOnly, token, WebSocket}`. What is this webview's own
+ * is how the room reaches
  * its server: through the extension host, which asks the door with the
  * person's token and holds the websocket (see
  * `src/services/collaboration/documentRoomProtocol`). The webview is given
@@ -31,14 +34,26 @@ import {
   type DocRoomOptions,
   type DocRoomUser,
   doorRoomOptions,
-  readDocRoomDoor,
 } from "@datalayer/docs/lib/collaboration/room";
 
 import type {
   DocumentRoomDoorAnswer,
+  DocumentRoomDoorOpened,
+  DocumentRoomDoorRefused,
   DocumentRoomHostMessage,
+  DocumentRoomKind,
   DocumentRoomWebviewMessage,
 } from "../../src/services/collaboration/documentRoomProtocol";
+
+/**
+ * What it takes to join a room: the `collaboration` of `@datalayer/docs`,
+ * `@datalayer/cells` and `@datalayer/decks` alike, and the address a
+ * notebook's provider is given. Each package says the kind itself.
+ */
+export type DocumentRoomOptions = Pick<
+  DocRoomOptions,
+  "url" | "id" | "user" | "readOnly" | "token" | "WebSocket"
+>;
 
 /** How the webview talks to the extension host. */
 export interface DocumentRoomHost {
@@ -92,9 +107,10 @@ const nameOf = (prefix: string): string => {
 };
 
 /**
- * Asks the host for the door of the editor's document.
+ * Asks the host for the door of the editor's item.
  *
  * @param host - The way to the extension host.
+ * @param kind - The kind of the item: the kind of room the host opens for this editor.
  *
  * @returns The door, its token being the host's ticket.
  *
@@ -102,6 +118,7 @@ const nameOf = (prefix: string): string => {
  */
 export function askDocumentRoomDoor(
   host: DocumentRoomHost,
+  kind: DocumentRoomKind,
 ): Promise<DocRoomDoor> {
   return new Promise<DocRoomDoor>((resolve, reject) => {
     const requestId = nameOf("door");
@@ -111,7 +128,14 @@ export function askDocumentRoomDoor(
       work();
     };
     const stop = host.listen((message) => {
-      const answer = message as Partial<DocumentRoomDoorAnswer> | null;
+      const answer = message as
+        | {
+            [
+              field in
+                keyof DocumentRoomDoorOpened | keyof DocumentRoomDoorRefused
+            ]?: unknown;
+          }
+        | null;
       if (
         answer?.type !== "room.door.answer" ||
         answer.requestId !== requestId
@@ -123,25 +147,25 @@ export function askDocumentRoomDoor(
           reject(
             new DocumentRoomRefusal(
               Number(answer.status) || 0,
-              String(
-                answer.message ?? "The room of this document was refused.",
-              ),
+              String(answer.message ?? `The room of this ${kind} was refused.`),
             ),
           );
           return;
         }
-        try {
-          resolve(
-            readDocRoomDoor({
-              endpoint: answer.endpoint,
-              kind: "document",
-              token: answer.ticket,
-              access: answer.access,
-            }),
+        const { endpoint, ticket, access } = answer;
+        if (
+          typeof endpoint !== "string" ||
+          !/^wss?:\/\//.test(endpoint) ||
+          typeof ticket !== "string" ||
+          !ticket ||
+          (access !== "update" && access !== "view")
+        ) {
+          reject(
+            new Error(`The extension did not answer a room for this ${kind}.`),
           );
-        } catch (error) {
-          reject(error);
+          return;
         }
+        resolve({ endpoint, kind, token: ticket, access });
       });
     });
     const timer = setTimeout(
@@ -150,7 +174,7 @@ export function askDocumentRoomDoor(
           reject(
             new DocumentRoomRefusal(
               0,
-              "The room of this document cannot be reached: the extension did not answer.",
+              `The room of this ${kind} cannot be reached: the extension did not answer.`,
             ),
           ),
         ),
@@ -161,7 +185,7 @@ export function askDocumentRoomDoor(
 }
 
 /** The part of a WebSocket a room uses: `WebSocketLike` of loro-sync. */
-type RoomSocket = NonNullable<DocRoomOptions["WebSocket"]>;
+type RoomSocket = NonNullable<DocumentRoomOptions["WebSocket"]>;
 
 const CONNECTING = 0;
 const OPEN = 1;
@@ -280,12 +304,13 @@ export interface OpenDocumentRoomOptions {
 }
 
 /**
- * Asks the door of the editor's document once and answers what it takes
- * to join its room: the options of `joinRoom` less the kind, with the
- * socket that goes through the extension host.
+ * Asks the door of the editor's item once and answers what it takes to
+ * join its room: the options of `joinRoom` less the kind, with the socket
+ * that goes through the extension host.
  *
  * @param host - The way to the extension host.
- * @param id - The document's uid: the room's id.
+ * @param kind - The kind of the item.
+ * @param id - The item's uid: the room's id.
  * @param user - Who the person is in the room.
  * @param options - What to tell when the door refuses later.
  *
@@ -295,10 +320,11 @@ export interface OpenDocumentRoomOptions {
  */
 export async function openDocumentRoom(
   host: DocumentRoomHost,
+  kind: DocumentRoomKind,
   id: string,
   user: DocRoomUser,
   options: OpenDocumentRoomOptions = {},
-): Promise<DocRoomOptions> {
+): Promise<DocumentRoomOptions> {
   let refused: DocumentRoomRefusal | undefined;
   const door = async (): Promise<DocRoomDoor> => {
     // A door that refused for good is left alone.
@@ -306,7 +332,7 @@ export async function openDocumentRoom(
       throw refused;
     }
     try {
-      return await askDocumentRoomDoor(host);
+      return await askDocumentRoomDoor(host, kind);
     } catch (error) {
       if (error instanceof DocumentRoomRefusal && error.final) {
         refused = error;
@@ -317,6 +343,37 @@ export async function openDocumentRoom(
   };
   const room = await doorRoomOptions(door, id, user);
   return { ...room, WebSocket: documentRoomSocket(host) };
+}
+
+/** Where a notebook's room is, as the notebook's provider takes it. */
+export type NotebookRoomAddress = Pick<
+  DocumentRoomOptions,
+  "url" | "id" | "token" | "readOnly"
+>;
+
+/**
+ * The address of the room an editor was given, for the notebook its
+ * provider is opening. A provider that asks for another notebook than the
+ * room's is refused: a room is one notebook's.
+ *
+ * @param collaboration - What it takes to join the notebook's room.
+ * @param documentId - The notebook the provider opens.
+ *
+ * @returns Where the provider connects and the token it sends.
+ *
+ * @throws When the provider asks for another notebook than the room's.
+ */
+export function notebookRoomAddress(
+  collaboration: DocumentRoomOptions,
+  documentId: string,
+): NotebookRoomAddress {
+  if (documentId !== collaboration.id) {
+    throw new Error(
+      `The room of the notebook ${collaboration.id} was asked for the notebook ${documentId}.`,
+    );
+  }
+  const { url, id, token, readOnly } = collaboration;
+  return { url, id, token, readOnly };
 }
 
 /**

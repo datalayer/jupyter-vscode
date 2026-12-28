@@ -19,6 +19,12 @@
  * is saved as any file of VS Code is, and Ctrl+S in the editor asks for
  * that.
  *
+ * A deck of a Datalayer space is edited in its room (`files/FileRoom`):
+ * the editor joins it (`collaboration`), the deck is the room's, and the
+ * people on it are in the editor's header. The file's text then follows
+ * the room: it takes the deck at each change the person makes, and the
+ * file changed under the page does not replace the room's deck.
+ *
  * @module webview/deck/DeckFileEditor
  */
 
@@ -34,6 +40,7 @@ import React, {
 } from "react";
 import {
   DeckEditor,
+  type DeckEditorHandle,
   DecksHostProvider,
   type DecksTheme,
   type DeckSpec,
@@ -51,6 +58,13 @@ import { useReactor } from "@datalayer/reactor/react";
 import { Box, CenteredSpinner } from "@datalayer/primer-addons";
 
 import { EditOutbox } from "../files/editOutbox";
+import {
+  FileRoomNotice,
+  followsRoom,
+  giveRoomBack,
+  ShareFileButton,
+  useFileRoom,
+} from "../files/FileRoom";
 import { NotThisFile } from "../files/NotThisFile";
 import { postToHost, useTextFile } from "../files/useTextFile";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
@@ -108,8 +122,26 @@ function DeckFile(): React.JSX.Element {
   );
   const [spec, setSpec] = useState<DeckSpec | undefined>();
   const loaded = useRef<DeckSpec | undefined>(undefined);
+  // The deck's room, for one of a space, and the deck an empty room starts
+  // from: the first one the file gave.
+  const room = useFileRoom(file);
+  const roomNow = useRef(room);
+  roomNow.current = room;
+  const editor = useRef<DeckEditorHandle>(null);
+  const [seed, setSeed] = useState<DeckSpec | undefined>();
   useEffect(() => {
+    const shown = editor.current;
+    if (roomNow.current?.collaboration && shown && read && "spec" in read) {
+      // The deck is the room's: the file is given it again.
+      if (followsRoom(roomNow.current)) {
+        giveRoomBack(outbox, textOfDeck(read.spec), () =>
+          textOfDeck(shown.spec()),
+        );
+      }
+      return;
+    }
     if (read && "spec" in read) {
+      setSeed((current) => current ?? read.spec);
       loaded.current = read.spec;
       outbox.loaded(textOfDeck(read.spec));
       setSpec(read.spec);
@@ -138,6 +170,15 @@ function DeckFile(): React.JSX.Element {
     },
     [outbox],
   );
+  // In a room the editor tells the person's own changes: the file's edits.
+  const onRoomChange = useCallback(
+    (next: DeckSpec) => {
+      if (followsRoom(roomNow.current)) {
+        outbox.changed(() => textOfDeck(next));
+      }
+    },
+    [outbox],
+  );
   const onSave = useCallback(() => {
     outbox.flush();
     postToHost({ type: "save" });
@@ -156,16 +197,29 @@ function DeckFile(): React.JSX.Element {
     );
   } else if (!spec) {
     body = <CenteredSpinner message="Reading the deck…" />;
+  } else if (room && !room.collaboration) {
+    // No editor outside the room: an edit made there would be one nobody else sees.
+    body = <FileRoomNotice noun="deck" room={room} />;
   } else {
     body = (
       <Box sx={{ p: 3, minHeight: "100%" }}>
         <EditorColorMode.Provider value={colorMode}>
           <DecksHostProvider host={DECKS_HOST}>
             <DeckEditor
-              value={spec}
-              savedValue={loaded.current}
-              onChange={onChange}
-              onSave={onSave}
+              ref={editor}
+              {...(room?.collaboration
+                ? {
+                    collaboration: room.collaboration,
+                    defaultValue: seed ?? spec,
+                    onChange: onRoomChange,
+                    actions: <ShareFileButton />,
+                  }
+                : {
+                    value: spec,
+                    savedValue: loaded.current,
+                    onChange,
+                    onSave,
+                  })}
               hideSave
               // A file's tab is narrow: the slide takes the width (no thumbnails
               // until asked for) and the buttons show their mark alone.
