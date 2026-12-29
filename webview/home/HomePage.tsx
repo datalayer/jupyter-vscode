@@ -208,6 +208,7 @@ const ICONS: Record<string, Icon> = {
   shield: ShieldIcon,
   sparkle: SparkleFillIcon,
   // Agent Studio: one star, as on the web and the desktop.
+  "sparkle-filled": SparkleFillIcon,
   "star-full": StarFillIcon,
   graph: GraphIcon,
   "sign-in": SignInIcon,
