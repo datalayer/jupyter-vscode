@@ -44,6 +44,10 @@ vi.mock("@datalayer/decks/plugin", () => ({
   useContributedDeckComponents: () => undefined,
   useDeckToolbarItems: () => [],
 }));
+vi.mock("@datalayer/decks/collab", async () => {
+  const { createContext } = await import("react");
+  return { DeckSelfContext: createContext(null) };
+});
 vi.mock("@datalayer/decks/plugin/design-svg", () => ({
   DecksDesignSvgPlugin: {},
 }));

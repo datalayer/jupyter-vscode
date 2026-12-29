@@ -2,7 +2,13 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
-## [0.1.21] - Unreleased
+## [0.1.22] - Unreleased
+
+### Fixed
+
+- **Who is in an artifact, in its header**: the deck, spreadsheet, document and notebook editors of a space show the collaborators stack beside Share from the moment the item is joined, you first and then everyone else in it (people and agents, with their profile pictures, bright when present). It was drawn only once somebody else came in, so alone the header seemed to have none. Read from the item's room, with nothing more asked of the service
+
+## [0.1.21] - 2026-12-29
 
 ### Added
 

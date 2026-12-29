@@ -39,6 +39,7 @@ import {
   serializeCellsFile,
   SpreadsheetEditor,
 } from "@datalayer/cells/editor";
+import { CollaborationSelfContext } from "@datalayer/cells/chrome";
 import { Box, CenteredSpinner } from "@datalayer/primer-addons";
 
 import { stemOf } from "../../src/ui/files/fileKinds";
@@ -219,7 +220,13 @@ export function CellsFileEditor(): React.JSX.Element {
   }
   return (
     <PrimerVSCodeTheme colorMode={colorMode} style={{ height: "100%" }}>
-      {body}
+      {/* The people in the bar list the person too, first: the stack is
+          there from the moment the item is joined, the others beside. */}
+      <CollaborationSelfContext.Provider
+        value={room?.collaboration?.user ?? null}
+      >
+        {body}
+      </CollaborationSelfContext.Provider>
     </PrimerVSCodeTheme>
   );
 }
