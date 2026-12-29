@@ -812,17 +812,19 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
         console.error("[LexicalProvider] Failed to get user info:", error);
       }
 
-      // Setup collaboration for Datalayer documents (remote only)
+      // A document of a space is what its room holds: opened without its
+      // room it would show the local placeholder, and what is typed in it
+      // would go nowhere. Said, not opened.
       let collaborationConfig: LexicalCollaborationConfig | undefined;
       if (isFromDatalayer) {
-        try {
-          const collaborationService =
-            LexicalCollaborationService.getInstance();
-          collaborationConfig =
-            await collaborationService.setupCollaboration(document);
-        } catch (error) {
-          console.error("[LexicalProvider] Collaboration setup failed:", error);
-          // Don't block editor loading if collaboration fails
+        collaborationConfig =
+          await LexicalCollaborationService.getInstance().setupCollaboration(
+            document,
+          );
+        if (!collaborationConfig) {
+          throw new Error(
+            "This document of a space is edited in its room, which cannot be named: sign in to Datalayer, then open it again from its space.",
+          );
         }
       }
 

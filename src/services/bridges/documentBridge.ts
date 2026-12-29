@@ -422,9 +422,11 @@ export class DocumentBridge {
                   .trim()
               : null;
 
+            // The uid in the path, as when it was first opened: the editor
+            // reads the document's room from it.
             const virtualPath = sanitizedSpaceName
-              ? `${sanitizedSpaceName}/${cleanName}${extension}`
-              : `${cleanName}${extension}`;
+              ? `${sanitizedSpaceName}/${document.uid}/${cleanName}${extension}`
+              : `${document.uid}/${cleanName}${extension}`;
 
             const virtualUri = fileSystemProvider.registerMapping(
               virtualPath,

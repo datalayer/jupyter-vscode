@@ -27,67 +27,24 @@ import {
   $isRangeSelection,
   EditorState,
 } from "lexical";
-import { LexicalComposer } from "@lexical/react/LexicalComposer";
-import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
+import { LexicalExtensionComposer } from "@lexical/react/LexicalExtensionComposer";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
-import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
-import { AutoFocusPlugin } from "@lexical/react/LexicalAutoFocusPlugin";
-import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPlugin";
-import { TRANSFORMERS } from "@lexical/markdown";
-import { HeadingNode, QuoteNode } from "@lexical/rich-text";
-import { ListNode, ListItemNode } from "@lexical/list";
-import { CodeNode, CodeHighlightNode } from "@lexical/code";
-import { LinkNode, AutoLinkNode } from "@lexical/link";
-import { HashtagNode } from "@lexical/hashtag";
-import { MarkNode } from "@lexical/mark";
-import { OverflowNode } from "@lexical/overflow";
-import { HorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
-import { TableCellNode, TableNode, TableRowNode } from "@lexical/table";
-import { ListPlugin } from "@lexical/react/LexicalListPlugin";
-import { CheckListPlugin } from "@lexical/react/LexicalCheckListPlugin";
-import { LinkPlugin } from "@lexical/react/LexicalLinkPlugin";
 import { useJupyter } from "@datalayer/jupyter-react";
 import { ServiceManager } from "@jupyterlab/services";
 import {
-  JupyterInputNode,
-  JupyterInputHighlightNode,
-  JupyterOutputNode,
-  JupyterCellNode,
-  InlineCompletionNode,
-  CounterNode,
   ComponentPickerMenuPlugin,
-  JupyterCellPlugin,
   JupyterInputOutputPlugin,
   DraggableBlockPlugin,
   FloatingTextFormatToolbarPlugin,
-  CodeBlockHighlightPlugin,
   LexicalInlineCompletionPlugin,
-  EquationNode,
-  ImageNode,
-  YouTubeNode,
-  ImagesPlugin,
-  HorizontalRulePlugin,
-  EquationsPlugin,
-  YouTubePlugin,
-  AutoLinkPlugin,
   FloatingLinkEditorPlugin,
-  AutoEmbedPlugin,
   AutoIndentPlugin,
   LexicalConfigProvider,
   LexicalStatePlugin,
-  CommentThreadNode,
   CommentPlugin,
   EmbedHandlersContext,
-  CollapsibleContainerNode,
-  CollapsibleContentNode,
-  CollapsibleTitleNode,
-  CollapsiblePlugin,
-  ExcalidrawNode,
-  ExcalidrawPlugin,
-  TablePlugin,
   TableActionMenuPlugin,
   TableHoverActionsV2Plugin,
   TableScrollShadowPlugin,
@@ -97,8 +54,8 @@ import {
   LSPTabCompletionPlugin,
   LexicalLSPCompletionProvider,
   LSPDocumentSyncPlugin,
-  commentTheme,
 } from "@datalayer/docs";
+import { createVSCodeEditorExtension } from "./editorExtension";
 import { LexicalToolbar } from "./LexicalToolbar";
 import { RuntimeProgressBar } from "../components/RuntimeProgressBar";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
@@ -630,67 +587,13 @@ export function LexicalEditor({
     return () => clearTimeout(timer);
   }, []);
 
-  // DEBUG: Log all node types to find which one is undefined or wrong
-  const allNodes = [
-    HeadingNode,
-    QuoteNode,
-    ListNode,
-    ListItemNode,
-    CodeNode,
-    CodeHighlightNode,
-    LinkNode,
-    AutoLinkNode,
-    TableNode,
-    TableCellNode,
-    TableRowNode,
-    HashtagNode,
-    MarkNode,
-    OverflowNode,
-    HorizontalRuleNode,
-    CommentThreadNode,
-    CollapsibleContainerNode,
-    CollapsibleContentNode,
-    CollapsibleTitleNode,
-    EquationNode,
-    ExcalidrawNode,
-    ImageNode,
-    YouTubeNode,
-    CounterNode,
-    JupyterCellNode,
-    JupyterInputNode,
-    JupyterInputHighlightNode,
-    JupyterOutputNode,
-    InlineCompletionNode,
-  ];
-
-  // Validate nodes array
-  allNodes.forEach((node, index) => {
-    if (!node || typeof node.getType !== "function") {
-      console.error(`[LexicalEditor] Invalid node at index ${index}:`, node);
-    }
-  });
-
-  const editorConfig = {
-    namespace: "VSCodeLexicalEditor",
-    editable,
-    nodes: allNodes,
-    theme: {
-      ...commentTheme,
-      // VS Code-specific overrides
-      draggableBlockMenu: "vscode-draggable-block-menu",
-      draggableBlockTargetLine: "vscode-draggable-block-target-line",
-    },
-    onError(error: Error) {
-      console.error("[LexicalEditor] Error caught by onError handler:", error);
-      console.error("[LexicalEditor] Error stack:", error.stack);
-      console.error("[LexicalEditor] Error message:", error.message);
-      // Also log registered nodes for debugging
-      console.log(
-        "[LexicalEditor] Registered nodes:",
-        editorConfig.nodes.map((n) => (n.getType ? n.getType() : n.name)),
-      );
-    },
-  };
+  // The editor is rebuilt only when the document goes into or out of a
+  // room, or becomes read-only: nodes and behaviours are the bundle's.
+  const collaborative = collaboration !== undefined;
+  const extension = useMemo(
+    () => createVSCodeEditorExtension(collaborative, editable),
+    [collaborative, editable],
+  );
 
   // Track previous root content to detect actual content changes (not just cursor movements)
   const previousRootRef = useRef<string | null>(null);
@@ -740,7 +643,10 @@ export function LexicalEditor({
         <EmbedHandlersContext.Provider
           value={{ onYouTubeClick: handleYouTubeClick }}
         >
-          <LexicalComposer initialConfig={editorConfig}>
+          <LexicalExtensionComposer
+            extension={extension}
+            contentEditable={null}
+          >
             {/* CRITICAL: LexicalStatePlugin registers the adapter in the store */}
             <LexicalStatePlugin />
             <CommentsProvider>
@@ -771,7 +677,7 @@ export function LexicalEditor({
                 completionConfig={completionConfig}
               />
             </CommentsProvider>
-          </LexicalComposer>
+          </LexicalExtensionComposer>
         </EmbedHandlersContext.Provider>
       </LexicalConfigProvider>
     </div>
@@ -912,50 +818,21 @@ function LexicalEditorInner({
             />
           </Suspense>
         )}
-        <RichTextPlugin
-          contentEditable={
-            <ContentEditable
-              className="lexical-editor-content"
-              aria-label="Lexical Editor"
-            />
-          }
-          ErrorBoundary={LexicalErrorBoundary}
+        <ContentEditable
+          className="lexical-editor-content"
+          aria-label="Lexical Editor"
         />
         <OnChangePlugin onChange={handleChange} />
-        {/* Undo is the room's in a shared document: it undoes the person's own changes only */}
-        {!collaborative && <HistoryPlugin />}
-        <AutoFocusPlugin />
-        <ListPlugin />
-        <CheckListPlugin />
-        <TablePlugin />
         <TableCellResizerPlugin />
         <TableActionMenuPlugin />
         <TableHoverActionsV2Plugin />
         <TableScrollShadowPlugin />
-        <LinkPlugin
-          validateUrl={(url: string) => {
-            return /^(?:http(s)?:\/\/)?[\w.-]+(?:\.[\w\.-]+)+[\w\-\._~:/?#[\]@!\$&'\(\)\*\+,;=.]+$/.test(
-              url,
-            );
-          }}
-        />
-        <AutoLinkPlugin />
-        <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
         <SavePlugin onSave={editable ? onSave : undefined} />
         <LoadContentPlugin
           content={initialContent}
           revision={contentRevision}
           skipLoad={collaborative}
         />
-        <CodeBlockHighlightPlugin />
-        <ImagesPlugin captionsEnabled={false} />
-        <HorizontalRulePlugin />
-        <EquationsPlugin />
-        <YouTubePlugin />
-        <CollapsiblePlugin />
-        <ExcalidrawPlugin />
-        <AutoEmbedPlugin />
-        <JupyterCellPlugin />
         <AutoIndentPlugin defaultLanguage="python" debug={false} />
         {/* Debug plugin to trace slash command behavior */}
         <SlashCommandDebugPlugin />
