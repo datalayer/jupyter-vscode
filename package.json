@@ -97,7 +97,7 @@
     "@datalayer/docs": "^1.0.17",
     "@datalayer/jupyter-react": "^2.0.35",
     "@datalayer/loro-sync": "^2.3.0",
-    "@datalayer/primer-addons": "^1.0.68",
+    "@datalayer/primer-addons": "^1.0.69",
     "@datalayer/reactor": "^1.5.11",
     "@excalidraw/excalidraw": "^0.18.0",
     "@github/keytar": "^7.10.6",

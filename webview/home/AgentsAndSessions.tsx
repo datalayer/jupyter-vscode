@@ -828,7 +828,7 @@ export function AgentsAndSessions({
           menuLabel="Create another kind"
           options={NEW_OPTIONS}
           onRun={(artifact) => post({ type: "new", artifact })}
-          onChange={(artifact) => post({ type: "new", artifact })}
+          onPick={(artifact) => post({ type: "new", artifact })}
         />
         <IconButton
           icon={SyncIcon}
