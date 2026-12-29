@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SNAPSHOT_OPTIONS,
   HOME_ACTIONS,
+  HOME_ARTIFACTS,
   type HomeNode,
   iconOf,
   keyedBySection,
@@ -470,5 +471,22 @@ describe("the agents and sessions' messages", () => {
     });
     expect(pageMessageOf({ type: "decks", action: "new" })).toBeUndefined();
     expect(pageMessageOf({ type: "new-file", kind: "docs" })).toBeUndefined();
+  });
+
+  it("takes a new document, notebook, spreadsheet or deck, and no other", () => {
+    expect(HOME_ARTIFACTS.map((each) => each.artifact)).toEqual([
+      "document",
+      "notebook",
+      "spreadsheet",
+      "deck",
+    ]);
+    for (const { artifact } of HOME_ARTIFACTS) {
+      expect(pageMessageOf({ type: "new", artifact })).toEqual({
+        type: "new",
+        artifact,
+      });
+    }
+    expect(pageMessageOf({ type: "new", artifact: "video" })).toBeUndefined();
+    expect(pageMessageOf({ type: "new" })).toBeUndefined();
   });
 });

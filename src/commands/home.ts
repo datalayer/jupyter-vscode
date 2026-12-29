@@ -43,6 +43,7 @@ import type { DatalayerAuthProvider } from "../services/core/authProvider";
 import {
   countNodes,
   DEFAULT_SNAPSHOT_OPTIONS,
+  HOME_ARTIFACTS,
   type HomeHostMessage,
   type HomeNode,
   type HomeSection,
@@ -365,6 +366,15 @@ class HomePanel implements vscode.Disposable {
         );
         if (said) {
           await this.postAgents(said);
+        }
+        return;
+      }
+      case "new": {
+        const known = HOME_ARTIFACTS.find(
+          (each) => each.artifact === message.artifact,
+        );
+        if (known) {
+          await vscode.commands.executeCommand(known.command);
         }
         return;
       }
