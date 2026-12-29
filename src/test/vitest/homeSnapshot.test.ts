@@ -325,13 +325,13 @@ describe("the page's messages", () => {
       type: "sessions-all",
     });
     expect(
-      pageMessageOf({ type: "studio-app", uid: "01MAVTJ5", page: "plays" }),
-    ).toEqual({ type: "studio-app", uid: "01MAVTJ5", page: "plays" });
+      pageMessageOf({ type: "studio-app", uid: "01ABC0D5", page: "plays" }),
+    ).toEqual({ type: "studio-app", uid: "01ABC0D5", page: "plays" });
     expect(
-      pageMessageOf({ type: "studio-app", uid: "01MAVTJ5", page: "edit" }),
-    ).toEqual({ type: "studio-app", uid: "01MAVTJ5", page: "edit" });
+      pageMessageOf({ type: "studio-app", uid: "01ABC0D5", page: "edit" }),
+    ).toEqual({ type: "studio-app", uid: "01ABC0D5", page: "edit" });
     expect(
-      pageMessageOf({ type: "studio-app", uid: "01MAVTJ5", page: "delete" }),
+      pageMessageOf({ type: "studio-app", uid: "01ABC0D5", page: "delete" }),
     ).toBeUndefined();
     expect(
       pageMessageOf({ type: "studio-app", uid: "", page: "plays" }),

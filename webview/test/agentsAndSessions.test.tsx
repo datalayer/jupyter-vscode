@@ -9,7 +9,8 @@
  * counts beside the heading, By agent by default, each agent a header row
  * named as Agent Studio names it with its sessions under it, the row's Chat,
  * Plays and Pause sent to the host, Chat waiting while an action is under
- * way, See all sessions, the switch to Separate kept, a session listed by
+ * way, two runtimes of one agent two rows each with its own sessions and
+ * actions, See all sessions, the switch to Separate kept, a session listed by
  * two runtimes shown once there, and the sign-in asked for while signed
  * out.
  */
@@ -57,9 +58,9 @@ for (const root of [Document.prototype, ShadowRoot.prototype]) {
   }
 }
 
-const APP = "01MAVTJ536ESQ995ENYBKW7ENX";
-const SHARED = "01MSHARED00000000000000000";
-const RUNTIME = "01maz0trfmz7w8hb7nt395wqgq";
+const APP = "01ABC0DEF0GHJ0KMN0PQR0ST01";
+const SHARED = "01M0SHARED0000000000000000";
+const RUNTIME = "01abc0def0ghj0kmn0pqr0rt01";
 
 const session = (
   uid: string,
@@ -95,7 +96,7 @@ const STATE: AgentsHomeState = {
   agents: homeAgentsOf([
     {
       uid: RUNTIME,
-      given_name: "always-on-01MAVV09",
+      given_name: "always-on-01ABC009",
       kind: "agent",
       phase: "running",
       always_on: true,
@@ -104,7 +105,7 @@ const STATE: AgentsHomeState = {
   ]),
   // The shared agent runs on a runtime that is not the person's.
   sessions: [session("S1", APP), session("S2", SHARED, { runtimeUid: "" })],
-  apps: [{ uid: APP, name: "pharmaciens-bayart-elouges" }],
+  apps: [{ uid: APP, name: "reports-agent" }],
   appsRead: true,
   runtimeApps: { [RUNTIME]: APP },
   problems: [],
@@ -136,10 +137,10 @@ describe("AgentsAndSessions", () => {
     // The shared agent holds an open session: it is on too.
     expect(screen.getByText("2 agents on · 2 sessions open")).toBeTruthy();
     const table = screen.getByTestId("home-sessions-table");
-    expect(within(table).getByText("pharmaciens-bayart-elouges")).toBeTruthy();
+    expect(within(table).getByText("reports-agent")).toBeTruthy();
     expect(within(table).getByText("An agent shared with you")).toBeTruthy();
     // Never the runtime's technical name nor the agent's ULID.
-    expect(screen.queryByText("always-on-01MAVV09")).toBeNull();
+    expect(screen.queryByText("always-on-01ABC009")).toBeNull();
     expect(screen.queryByText(APP)).toBeNull();
     for (const column of [
       "Session",
@@ -162,7 +163,7 @@ describe("AgentsAndSessions", () => {
       action: "open",
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Plays pharmaciens-bayart-elouges" }),
+      screen.getByRole("button", { name: "Plays reports-agent" }),
     );
     expect(post).toHaveBeenLastCalledWith({
       type: "studio-app",
@@ -195,7 +196,7 @@ describe("AgentsAndSessions", () => {
   });
 
   it("lists an agent with no session, with its actions", () => {
-    const PAUSED = "01KPAUSED00000000000000000";
+    const PAUSED = "01K0PAUSED0000000000000000";
     const { post } = draw({
       ...STATE,
       agents: [
@@ -236,12 +237,78 @@ describe("AgentsAndSessions", () => {
       ]),
     });
     const group = document.querySelector(
-      `[data-home-group="${APP}"]`,
+      `[data-home-group="${APP}|${RUNTIME}"]`,
     ) as HTMLElement;
     const state = group.querySelector("[data-home-group-state]");
     expect(state?.getAttribute("data-home-group-state")).toBe("changing");
     expect(state?.textContent).toBe("Starting");
     expect(within(group).queryByText("Running")).toBeNull();
+  });
+
+  it("lists two runtimes of one agent as two rows, each with its own sessions and actions", () => {
+    const PAUSED = "01m0paused0runtime00000000";
+    const { post } = draw({
+      ...STATE,
+      agents: homeAgentsOf([
+        { uid: RUNTIME, kind: "agent", phase: "running", agent_uid: APP },
+        { uid: PAUSED, kind: "agent", phase: "paused", agent_uid: APP },
+      ]),
+      sessions: [
+        session("S1", APP),
+        session("S2", APP, {
+          runtimeUid: PAUSED.toUpperCase(),
+          state: "paused",
+          actions: ["open", "resume"],
+        }),
+      ],
+      runtimeApps: { [RUNTIME]: APP, [PAUSED]: APP },
+    });
+    const rows = [...document.querySelectorAll("[data-home-group]")];
+    expect(rows.map((row) => row.getAttribute("data-home-group"))).toEqual([
+      `${APP}|${RUNTIME}`,
+      `${APP}|${PAUSED}`,
+    ]);
+    const sessionsOf = (row: Element) =>
+      [...row.querySelectorAll("[data-home-session]")].map((one) =>
+        one.getAttribute("data-home-session"),
+      );
+    expect(rows.map(sessionsOf)).toEqual([["datalayer:S1"], ["datalayer:S2"]]);
+    // No empty header for either runtime.
+    expect(document.querySelector('[data-home-group^="runtime:"]')).toBeNull();
+    const [running, paused] = rows as HTMLElement[];
+    // The paused runtime's row resumes it; it never takes the running one's Pause.
+    expect(
+      within(paused!).queryByRole("button", {
+        name: "Pause reports-agent",
+      }),
+    ).toBeNull();
+    fireEvent.click(
+      within(paused!).getByRole("button", {
+        name: "Resume reports-agent",
+      }),
+    );
+    expect(post).toHaveBeenLastCalledWith({
+      type: "agents-act",
+      target: "agent",
+      uid: PAUSED,
+      action: "resume",
+    });
+    // The running runtime's row pauses it and offers no Resume (one action at
+    // a time: the page waits on the Resume above, so it is not clicked).
+    expect(
+      within(running!).getByRole("button", {
+        name: "Pause reports-agent",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(running!).queryByRole("button", {
+        name: "Resume reports-agent",
+      }),
+    ).toBeNull();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByText("1 agent on · 1 session open · 1 paused"),
+    ).toBeTruthy();
   });
 
   it("switches to Separate, and lists the agents by their name there", () => {
@@ -254,10 +321,8 @@ describe("AgentsAndSessions", () => {
     draw(STATE, "separate");
     expect(screen.queryByTestId("home-sessions-table")).toBeNull();
     // The agent's row, and its session's line.
-    expect(screen.getByText("pharmaciens-bayart-elouges")).toBeTruthy();
-    expect(
-      screen.getByText(/^pharmaciens-bayart-elouges · Open session · /),
-    ).toBeTruthy();
+    expect(screen.getByText("reports-agent")).toBeTruthy();
+    expect(screen.getByText(/^reports-agent · Open session · /)).toBeTruthy();
   });
 
   it("shows once in Separate a session two local runtimes list", () => {
@@ -267,7 +332,7 @@ describe("AgentsAndSessions", () => {
       folderName: folder.slice(1),
       url: "u",
     });
-    const unheld = (folder: string) =>
+    const notHeld = (folder: string) =>
       session("L1", "writer", {
         key: `local:${folder}:L1`,
         agent: "Writer",
@@ -278,7 +343,10 @@ describe("AgentsAndSessions", () => {
         actions: ["open", "resume", "remove"],
       });
     draw(
-      { ...STATE, sessions: [unheld("/p"), unheld("/q"), session("S1", APP)] },
+      {
+        ...STATE,
+        sessions: [notHeld("/p"), notHeld("/q"), session("S1", APP)],
+      },
       "separate",
     );
     const listed = [...document.querySelectorAll("[data-home-session]")].map(

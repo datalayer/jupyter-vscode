@@ -43,7 +43,7 @@ import {
   type AgentsHomeServices,
 } from "../../src/commands/agentsHome";
 
-const APP = "01MAVTJ536ESQ995ENYBKW7ENX";
+const APP = "01ABC0DEF0GHJ0KMN0PQR0ST01";
 const RUNNING = "01KRUNNING0000000000000000";
 
 const runtime = (raw: Record<string, unknown>): RuntimeDTO =>
@@ -51,8 +51,8 @@ const runtime = (raw: Record<string, unknown>): RuntimeDTO =>
 
 const listed = (over: Record<string, unknown> = {}): ListedSession =>
   listedSessionOf({
-    uid: "01MSESSION0000000000000000",
-    agent_uid: "01KAGENT00000000000000000A",
+    uid: "01M0SESSION000000000000000",
+    agent_uid: "01K0AGENT0000000000000000A",
     agentspec_uid: APP,
     agent: "bills-reviewer",
     title: "In one short sentence",
@@ -83,7 +83,7 @@ const services = (
   listRuntimes: async () => [
     runtime({
       uid: RUNNING,
-      given_name: "always-on-01MAVV09",
+      given_name: "always-on-01ABC009",
       kind: "agent",
       phase: "running",
       always_on: true,
@@ -95,7 +95,7 @@ const services = (
     datalayer: async () => [listed()],
     local: () => [],
   } as unknown as AgentsHomeServices["sources"],
-  apps: async () => [{ uid: APP, name: "pharmaciens-bayart-elouges" }],
+  apps: async () => [{ uid: APP, name: "reports-agent" }],
   runtimesUrl: () => "https://run1.datalayer.run",
   changed: () => undefined,
   ...over,
@@ -110,9 +110,7 @@ describe("AgentsHome.read", () => {
     const read = await new AgentsHome(services()).read();
     expect(read.signedIn).toBe(true);
     expect(read.problems).toEqual([]);
-    expect(read.apps).toEqual([
-      { uid: APP, name: "pharmaciens-bayart-elouges" },
-    ]);
+    expect(read.apps).toEqual([{ uid: APP, name: "reports-agent" }]);
     expect(read.appsRead).toBe(true);
     expect(read.runtimeApps).toEqual({ [RUNNING]: APP });
     expect(read.sessions).toHaveLength(1);
@@ -235,7 +233,7 @@ describe("AgentsHome.openStudioApp", () => {
     const home = new AgentsHome(services());
     await home.read();
     expect(
-      await home.openStudioApp("01MSHARED00000000000000000", "plays"),
+      await home.openStudioApp("01M0SHARED0000000000000000", "plays"),
     ).toContain("no agent of yours");
     expect(openExternal).not.toHaveBeenCalled();
   });

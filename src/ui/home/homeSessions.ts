@@ -25,7 +25,10 @@
  *
  * Every runtime of the person's is listed By agent: one that runs no
  * listed session has its own header row, with its actions and no session
- * under it. Where an agent stands is the runtime its sessions record: a
+ * under it. A session on Datalayer is listed under the runtime its record
+ * names: two runtimes of one agent are two rows, each with its own sessions
+ * and its own actions — never one runtime's actions over another's
+ * sessions. Where an agent stands is the runtime its sessions record: a
  * phase under way (*Starting*, *Pausing*, *Resuming*) is said as such, never
  * *Running*; a session of this machine runs only where a local runtime
  * holds it.
@@ -108,41 +111,70 @@ export type HomeSessionKind = "agent" | "team";
 
 /** The web's words, in one place. */
 export const HOME_SESSIONS_WORDS = {
+  /** The block's heading. */
   title: "Sessions",
+  /** The link to every session. */
   allSessions: "See all sessions",
+  /** What that link opens. */
   allSessionsHint:
     "Every session, open, paused and ended, in the Agent Server view",
+  /** The switch between the two views. */
   view: {
+    /** The switch's label. */
     label: "Sessions view",
+    /** Each view's label and hint. */
     views: {
+      /** By agent. */
       grouped: {
+        /** Its label. */
         label: "By agent",
+        /** Its hint. */
         hint: "Your sessions grouped under their agent",
       },
+      /** The two lists. */
       separate: {
+        /** Its label. */
         label: "Separate",
+        /** Its hint. */
         hint: "Sessions and agents in two lists",
       },
     } satisfies Record<HomeSessionsView, { label: string; hint: string }>,
+    /** The By agent table's label. */
     table: "Open and paused sessions, by agent",
   },
+  /** The By agent table's columns. */
   columns: {
+    /** The session's title. */
     session: "Session",
+    /** Open or paused. */
     state: "State",
+    /** Its agent, turns, lineage, where it runs. */
     details: "Details",
+    /** When it started. */
     started: "Started",
+    /** Its ways on. */
     actions: "Actions",
   },
+  /** What a header row says its group is of. */
   groupKind: { agent: "Agent", team: "Agent team" } satisfies Record<
     HomeSessionKind,
     string
   >,
+  /**
+   * How many sessions a header row holds.
+   *
+   * @param count - The sessions in the row.
+   *
+   * @returns E.g. *2 sessions*.
+   */
   groupCount: (count: number): string =>
     `${count} session${count === 1 ? "" : "s"}`,
+  /** A session's state. */
   states: { open: "Open session", paused: "Paused session" } satisfies Record<
     "open" | "paused",
     string
   >,
+  /** Where a header row's agent stands. */
   groupState: {
     running: "Running",
     changing: "Changing",
@@ -150,6 +182,7 @@ export const HOME_SESSIONS_WORDS = {
     stopped: "On no runtime",
     team: "Agent team",
   } satisfies Record<HomeGroupState, string>,
+  /** What each of those means. */
   groupStateHint: {
     running: "Its runtime runs: its sessions are open on it",
     changing:
@@ -159,18 +192,56 @@ export const HOME_SESSIONS_WORDS = {
       "No runtime runs it now: its sessions are kept here; launch it again to talk to it",
     team: "The runs of an agent team",
   } satisfies Record<HomeGroupState, string>,
+  /** A session's Open. */
   openSession: "Open session",
+  /** What Open does. */
   openSessionHint: "Open this conversation in the Datalayer Chat",
+  /** A session's Chat. */
   chat: "Chat",
+  /** What Chat does. */
   chatHint: "Go on with this conversation, in the Datalayer Chat",
+  /** An own agent's Plays. */
   plays: "Plays",
+  /** What Plays opens. */
   playsHint: "This agent’s plays, in the Studio on Datalayer",
+  /**
+   * An own agent's Edit, by its name.
+   *
+   * @param name - The agent's name.
+   *
+   * @returns E.g. *Edit reports-agent*.
+   */
   edit: (name: string): string => `Edit ${name}`,
+  /** What Edit opens. */
   editHint: "Its own page in the Studio on Datalayer, where it is built",
+  /** Another person's agent. */
   sharedApp: "An agent shared with you",
+  /** An agent not named because the person's agents could not be read. */
   unreadApp: "An agent whose name could not be read",
+  /**
+   * Where an open session runs on Datalayer.
+   *
+   * @param uid - The ULID of the runtime the session runs on.
+   *
+   * @returns The sentence naming the runtime.
+   */
   runtime: (uid: string): string => `On Datalayer runtime ${uid}`,
+  /**
+   * How many turns a session has.
+   *
+   * @param count - The session's turns.
+   *
+   * @returns E.g. *3 turns*.
+   */
   turns: (count: number): string => `${count} turn${count === 1 ? "" : "s"}`,
+  /**
+   * The sentence for sessions whose record names no known form.
+   *
+   * @param count - The sessions not listed.
+   * @param forms - The forms their records name.
+   *
+   * @returns The sentence.
+   */
   notListed: (count: number, forms: readonly string[]): string =>
     `${count === 1 ? "A session names its application" : `${count} sessions name their application`} ${forms
       .map((form) => `“${form}”`)
@@ -259,6 +330,7 @@ export const AGENT_APP_PREFIX = "agent:";
 /** What the record names a team run's application with, before its team's id. */
 export const TEAM_APP_PREFIX = "team:";
 
+// cspell:ignore Crockford HJKMNP
 /** An agent's uid: a ULID, 26 characters of Crockford's base32. */
 const AGENT_UID = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
 
@@ -356,28 +428,44 @@ export function appNameOf(
 }
 
 /** What a local session's group key starts with when no local runtime holds it. */
-const UNHELD_LOCAL = "local";
+const NOT_HELD_LOCAL = "local";
 
 /** What a runtime's own group key starts with, when it runs no listed session. */
 const RUNTIME_GROUP = "runtime:";
 
 /**
- * The agent a session is listed under: its application on Datalayer; on
- * this machine, its application in the runtime that holds it — or, held by
- * none (paused, or open in another host), apart from every runtime's,
- * whichever runtime listed it.
+ * A uid as Home compares it: the runtimes service and the records differ in case.
+ *
+ * @param uid - A runtime's uid.
+ *
+ * @returns The uid in lower case.
+ */
+const lower = (uid: string): string => uid.toLowerCase();
+
+/**
+ * The agent a session is listed under: on Datalayer, its application on the
+ * runtime its record names (open or paused), its application alone when it
+ * names none or it is a team's run; on this machine, its application in the
+ * runtime that holds it — or, held by none (paused, or open in another
+ * host), apart from every runtime's, whichever runtime listed it.
  *
  * @param session - A listed session.
+ * @param kind - What it is of.
  *
  * @returns The key of the group it is listed in.
  */
-export function groupKeyOf(session: HomeSessionListed): string {
+export function groupKeyOf(
+  session: HomeSessionListed,
+  kind: HomeSessionKind,
+): string {
   if (session.place.kind !== "local") {
-    return session.application;
+    return kind === "agent" && session.runtimeUid
+      ? `${session.application}|${lower(session.runtimeUid)}`
+      : session.application;
   }
   return session.heldIn
     ? `${placeKey({ ...session.place, folder: session.heldIn })}|${session.application}`
-    : `${UNHELD_LOCAL}|${session.application}`;
+    : `${NOT_HELD_LOCAL}|${session.application}`;
 }
 
 /**
@@ -399,21 +487,21 @@ export function homeSessionLinesOf(
   const names = new Map(read.apps.map((app) => [app.uid, app.name]));
   const lines: HomeSessionLine[] = [];
   const unknown: string[] = [];
-  // The unheld local sessions already listed, by their group and uid.
-  const unheld = new Set<string>();
+  // The local sessions no runtime holds, already listed, by their group and uid.
+  const notHeld = new Set<string>();
   for (const session of sessions) {
     const kind = sessionKindOf(session);
     if (!kind) {
       unknown.push(session.application);
       continue;
     }
-    const groupKey = groupKeyOf(session);
+    const groupKey = groupKeyOf(session, kind);
     if (session.place.kind === "local" && !session.heldIn) {
       const once = `${groupKey}\n${session.uid}`;
-      if (unheld.has(once)) {
+      if (notHeld.has(once)) {
         continue;
       }
-      unheld.add(once);
+      notHeld.add(once);
     }
     lines.push({
       session,
@@ -465,18 +553,6 @@ const GROUP_STATE_OF_RUNTIME: Readonly<Record<HomeAgentState, HomeGroupState>> =
     other: "stopped",
   };
 
-const lower = (uid: string): string => uid.toLowerCase();
-
-/**
- * A running runtime before another.
- *
- * @param candidates - The runtimes that may run an agent.
- *
- * @returns The running one, else the first; undefined when there is none.
- */
-const preferred = (candidates: readonly HomeAgent[]): HomeAgent | undefined =>
-  candidates.find((agent) => agent.state === "running") ?? candidates[0];
-
 /**
  * The sessions grouped by the agent they are listed under, as the web's
  * `sessionsByAgentOf` groups them, each group in the order its first
@@ -484,16 +560,18 @@ const preferred = (candidates: readonly HomeAgent[]): HomeAgent | undefined =>
  * person's that runs none of them, in the order the runtimes are listed
  * (running, changing, paused), its header row alone.
  *
- * Each group says where its agent stands: the runtime its sessions record
- * (`runtimeUid`), among the person's listed runtimes, a running one before
- * another. The
- * group stands as that runtime does — running, changing (its phase said),
- * paused — and its header's actions are that runtime's; on no runtime when
- * its sessions record none listed. Another runtime of the same agent is
- * never taken for it: it keeps its own row. On this machine, an agent runs
- * where a local runtime holds its sessions, and stands on no runtime when
- * none holds them. A team's runs are a team's. One pass over the sessions
- * and one over the runtimes, runtimes looked up by uid.
+ * Each group says where its agent stands. A group on Datalayer is the
+ * sessions of one agent on the one runtime their records name
+ * (`runtimeUid`, its key): it stands as that runtime does — running,
+ * changing (its phase said), paused — and its header's actions are that
+ * runtime's; on no runtime when that runtime is not one of the person's
+ * listed, or the records name none. Another runtime of the same agent is
+ * never taken in its place: every runtime holding a listed session is its
+ * group's, and only a runtime holding none gets a header row alone. On this
+ * machine, an agent runs where a local runtime holds its sessions, and
+ * stands on no runtime when none holds them. A team's runs are a team's.
+ * One pass over the sessions and one over the runtimes, runtimes looked up
+ * by uid.
  *
  * @param lines - The lines, most recently active first.
  * @param read - The person's runtimes, the agent each runs, their own agents.
@@ -532,13 +610,10 @@ export function homeSessionGroupsOf(
       // Its key holds the runtime that holds its sessions, when one does.
       return { ...group, state: first.heldIn ? "running" : "stopped" };
     }
-    // The runtimes its sessions record, never another of the same agent's.
-    const runtime = preferred(
-      group.lines.flatMap((line) => {
-        const agent = byUid.get(lower(line.session.runtimeUid));
-        return agent ? [agent] : [];
-      }),
-    );
+    // Its key holds the one runtime its sessions' records name, when they name one.
+    const runtime = first?.runtimeUid
+      ? byUid.get(lower(first.runtimeUid))
+      : undefined;
     if (!runtime) {
       return group;
     }
@@ -612,9 +687,10 @@ export function agentNameOf(
 
 /**
  * The line beside the heading: the agents on — a runtime running or
- * changing, or an agent holding an open session, each agent once; on this
- * machine only where a local runtime holds it — and the sessions open and
- * paused.
+ * changing, or an agent holding an open session, each agent once — the
+ * groups of one agent on several runtimes, or on one not listed, count it
+ * once; on this machine only where a local runtime holds it — and the
+ * sessions open and paused.
  *
  * @param read - The host's agents and what each runtime runs.
  * @param groups - The sessions, grouped.
@@ -637,12 +713,18 @@ export function nowSaid(
         session.state === "open" &&
         (session.place.kind !== "local" || session.heldIn !== ""),
     );
-    if (held) {
-      on.add(
-        group.runtime
-          ? read.runtimeApps[group.runtime.uid] || group.runtime.uid
-          : group.key,
-      );
+    const first = group.lines[0]?.session;
+    if (!held || !first) {
+      continue;
+    }
+    if (group.runtime) {
+      on.add(read.runtimeApps[group.runtime.uid] || group.runtime.uid);
+    } else if (first.place.kind === "local") {
+      // Its key holds the local runtime that holds it.
+      on.add(group.key);
+    } else {
+      // Its key holds a runtime not listed: the agent once, by its application.
+      on.add(first.application);
     }
   }
   const lines = groups.flatMap((group) => group.lines);
