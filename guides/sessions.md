@@ -6,7 +6,7 @@ The **Sessions** group of the **Agent Server** view, in the Datalayer sidebar, l
 - **On this machine**: the sessions of each agent of a local runtime running in one of your workspace folders.
 - **Teams**: your team runs with their seats. A seat's session opens by its uid.
 
-Each session shows its state (open, paused, ended, answering or waiting for you), its agent and the coding agent it runs on, its turns, and where it comes from (forked from another session, or imported from an export). Filter by agent, state and title from the filter icon on the **Sessions** row; the row then says the filter. The group refreshes when you sign in, when a local runtime starts or stops, and with the view's refresh button. It never polls.
+Each session shows its state (open, paused, ended, answering or waiting for you), its agent and the coding agent it runs on, its turns, and where it comes from (forked from another session, or imported from an export). Filter by agent, state and name from the filter icon on the **Sessions** row; the row then says the filter. The group refreshes when you sign in, when a local runtime starts or stops, and with the view's refresh button. It never polls.
 
 ## From the Home page
 
@@ -28,7 +28,7 @@ Right-click a session. These are the same verbs `agent sessions` and the web cha
 | **Switch Agent…**                   | Another agent of the runtime goes on with the conversation; it is told so in a sentence you see. |
 | **Fork…**                           | A new session of the same agent, open, sharing the whole conversation so far.                    |
 | **Export…**                         | Saves the conversation as `<AGENT_ULID>-<SESSION_ULID>.conversation.json`.                       |
-| **Rename…**                         | Gives the session a title.                                                                       |
+| **Rename…**                         | Gives the session a name.                                                                        |
 | **End**                             | Ends it and deletes it on its runtime, for good: export it first to keep its conversation.       |
 | **Reveal in Explorer**              | A local session: opens the folder its agent keeps its sessions in.                               |
 | **Open in Agent Studio on the Web** | A Datalayer session: opens its agent's Plays.                                                    |
