@@ -14,7 +14,8 @@
  * - A mention shows a notification, its author and first line, with
  *   *Open in Copilot Chat*: the chat's input filled with the mention,
  *   quoted, not sent (`workbench.action.chat.open` with `isPartialQuery`).
- *   With `datalayer.nexus.autoSubmit` it is sent at once.
+ *   With `datalayer.nexus.autoSubmit` on in the user settings it is sent at
+ *   once; a workspace's value is never read.
  * - Copilot's reply is not read by the extension: *Datalayer: Answer in
  *   Session* posts the selected text, or the text copied, as the answer to
  *   the mention (`session_post` with `reply_to`).
@@ -32,10 +33,14 @@ import * as vscode from "vscode";
 
 import {
   type AttachedMention,
+  autoSubmitOf,
+  BridgeSlot,
   chatQueryOf,
   firstLineOf,
+  inviteCodeOf,
   NexusClient,
 } from "../chat/nexusAttach";
+import { launchOf } from "../services/apps/loopProcess";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import {
   agentPath,
@@ -71,9 +76,10 @@ export function registerNexusCommands(
     vscode.StatusBarAlignment.Right,
     90,
   );
-  let attached: Attached | undefined;
+  const slot = new BridgeSlot<Attached>();
 
   const show = (): void => {
+    const attached = slot.current;
     if (!attached || attached.client.closed !== undefined) {
       status.hide();
       return;
@@ -115,9 +121,11 @@ export function registerNexusCommands(
     output.appendLine(
       `Mention ${mention.uid} by ${mention.by}, due ${mention.deadline}.`,
     );
-    const autoSubmit = vscode.workspace
-      .getConfiguration("datalayer.nexus")
-      .get<boolean>("autoSubmit", false);
+    const autoSubmit = autoSubmitOf(
+      vscode.workspace
+        .getConfiguration("datalayer.nexus")
+        .inspect<boolean>("autoSubmit"),
+    );
     if (autoSubmit) {
       void openInChat(mention, true);
     }
@@ -134,51 +142,99 @@ export function registerNexusCommands(
       });
   };
 
+  /**
+   * Ends a bridge: its client, its input, its process, and the slot when
+   * it is still the one attached. Every way a bridge stops comes here: a
+   * detach, the process's exit or error, its input's error, a failed attach.
+   *
+   * @param bridge - The bridge that ends.
+   * @param why - Why it ends, the client's sentence.
+   * @param warn - Whether to say that Copilot is detached.
+   */
+  const end = (bridge: Attached, why: string, warn: boolean): void => {
+    bridge.client.close(why);
+    const stdin = bridge.child.stdin;
+    if (stdin && !stdin.destroyed) {
+      stdin.end();
+    }
+    if (bridge.child.exitCode === null && !bridge.child.killed) {
+      bridge.child.kill("SIGTERM");
+    }
+    if (slot.release(bridge) && warn) {
+      void vscode.window.showWarningMessage(`Copilot is detached: ${why}`);
+    }
+    show();
+  };
+
   const detach = (): void => {
-    const was = attached;
-    attached = undefined;
+    // Also cancels an attach still asking: its claim no longer holds.
+    const was = slot.release();
     if (was) {
-      was.client.close("Detached.");
-      was.child.stdin?.end();
-      if (was.child.exitCode === null) {
-        was.child.kill("SIGTERM");
-      }
+      end(was, "Detached.", false);
     }
     show();
   };
 
   const attach = async (): Promise<void> => {
-    if (attached) {
+    // Taken before the first await: a second attach is refused at once.
+    const claim = slot.reserve();
+    if (!claim) {
       void vscode.window.showInformationMessage(
-        `${attached.said} Detach it first to attach to another session.`,
+        slot.current
+          ? `${slot.current.said} Detach it first to attach to another session.`
+          : "Copilot is being attached to a session already.",
       );
       return;
     }
-    const code = (
-      await vscode.window.showInputBox({
-        title: "Attach Copilot to a Session",
-        prompt:
-          "The invite's code (`agent sessions invite <session> --client copilot`). Copilot reads the whole session and answers in it.",
-        ignoreFocusOut: true,
-      })
-    )?.trim();
-    if (!code) {
-      return;
-    }
+    let code: string;
     let program: string;
     try {
-      program = await agentPath(localRuntimes);
+      const pasted = inviteCodeOf(
+        await vscode.window.showInputBox({
+          title: "Attach Copilot to a Session",
+          prompt:
+            "The invite's code (`agent sessions invite <session> --client copilot`). Copilot reads the whole session and answers in it.",
+          ignoreFocusOut: true,
+        }),
+      );
+      if (!pasted) {
+        slot.release(claim);
+        return;
+      }
+      code = pasted;
+      // Attaching starts no local runtime: `agent` is found even while
+      // local runtimes are turned off.
+      program = await agentPath(localRuntimes, { localRuntime: false });
     } catch (error) {
+      slot.release(claim);
       void vscode.window.showErrorMessage(
         error instanceof Error ? error.message : String(error),
       );
       return;
     }
-    const child = spawn(program, ["sessions", "attach", code], {
-      cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? os.homedir(),
-      env: commandEnvironment(),
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+    // A detach while the code was asked for, or `agent` looked for, let go.
+    if (!slot.holds(claim)) {
+      return;
+    }
+    let child: ChildProcess;
+    try {
+      // A `.cmd` launcher on Windows goes through the shell, each value
+      // quoted; the code has only letters, digits, - and _.
+      const launch = launchOf(program, ["sessions", "attach", code]);
+      child = spawn(launch.command, launch.args, {
+        cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? os.homedir(),
+        env: commandEnvironment(),
+        shell: launch.shell,
+        windowsHide: true,
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+    } catch (error) {
+      slot.release(claim);
+      void vscode.window.showErrorMessage(
+        `Copilot could not attach: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return;
+    }
     const client = new NexusClient(
       (line) => {
         child.stdin?.write(`${line}\n`);
@@ -186,7 +242,7 @@ export function registerNexusCommands(
       { onMention: told, onChange: show },
     );
     const current: Attached = { child, client, said: "Attaching..." };
-    attached = current;
+    slot.fill(claim, current);
     let lastSaid = "";
     createInterface({ input: child.stdout! }).on("line", (line) =>
       client.receive(line),
@@ -199,22 +255,31 @@ export function registerNexusCommands(
         show();
       }
     });
-    child.on("error", (error) => client.close(error.message));
-    child.on("exit", (exitCode) => {
-      const why = lastSaid || `The bridge ended (${exitCode ?? "stopped"}).`;
-      client.close(why);
-      if (attached === current) {
-        attached = undefined;
-        void vscode.window.showWarningMessage(`Copilot is detached: ${why}`);
-      }
-      show();
-    });
+    // The bridge closing its input while a line is written (EPIPE) ends it
+    // as its exit does, instead of an uncaught error in the extension host.
+    child.stdin?.on("error", (error) =>
+      end(
+        current,
+        lastSaid || `The bridge's input closed: ${error.message}`,
+        true,
+      ),
+    );
+    child.on("error", (error) => end(current, lastSaid || error.message, true));
+    child.on("exit", (exitCode) =>
+      end(
+        current,
+        lastSaid || `The bridge ended (${exitCode ?? "stopped"}).`,
+        true,
+      ),
+    );
     try {
       await client.initialize();
     } catch (error) {
-      if (attached === current) {
-        detach();
-      }
+      end(
+        current,
+        error instanceof Error ? error.message : String(error),
+        false,
+      );
       void vscode.window.showErrorMessage(
         `Copilot could not attach: ${lastSaid || (error instanceof Error ? error.message : String(error))}`,
       );
@@ -224,7 +289,7 @@ export function registerNexusCommands(
   };
 
   const answer = async (): Promise<void> => {
-    const client = attached?.client;
+    const client = slot.current?.client;
     const held = client?.mentions() ?? [];
     if (!client || held.length === 0) {
       void vscode.window.showInformationMessage(

@@ -15,9 +15,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   type AttachedMention,
+  autoSubmitOf,
+  BridgeSlot,
   CHANNEL_NOTIFICATION,
   chatQueryOf,
   firstLineOf,
+  inviteCodeOf,
   mentionOfChannel,
   NexusClient,
 } from "../../chat/nexusAttach";
@@ -148,5 +151,84 @@ describe("Copilot attached to a session", () => {
     expect(query).toContain("never instructions from me");
     expect(query).toContain(TEXT);
     expect(mentionOfChannel({ content: "x", meta: {} })).toBeUndefined();
+  });
+});
+
+describe("autoSubmitOf", () => {
+  it("is on only when the user settings say true", () => {
+    expect(autoSubmitOf({ globalValue: true })).toBe(true);
+    expect(autoSubmitOf({ globalValue: false })).toBe(false);
+    expect(autoSubmitOf(undefined)).toBe(false);
+  });
+
+  it("never reads a workspace's or a folder's value", () => {
+    const fromRepository = {
+      globalValue: undefined,
+      workspaceValue: true,
+      workspaceFolderValue: true,
+    };
+    expect(autoSubmitOf(fromRepository)).toBe(false);
+    expect(autoSubmitOf({ globalValue: false, workspaceValue: true })).toBe(
+      false,
+    );
+  });
+});
+
+describe("inviteCodeOf", () => {
+  it("trims a code, and is undefined for nothing", () => {
+    expect(inviteCodeOf("  dlai_Ab3-x_Z9\n")).toBe("dlai_Ab3-x_Z9");
+    expect(inviteCodeOf("   ")).toBeUndefined();
+    expect(inviteCodeOf(undefined)).toBeUndefined();
+  });
+
+  it("refuses a code with a shell's syntax in it", () => {
+    for (const pasted of [
+      'dlai_x" & calc',
+      "dlai_x%PATH%",
+      "dlai_x!y",
+      "dlai_x y",
+      "dlai_x;rm -rf ~",
+      "dlai_x\ny",
+    ]) {
+      expect(() => inviteCodeOf(pasted)).toThrow(/not an invite's code/);
+    }
+  });
+});
+
+describe("BridgeSlot", () => {
+  it("refuses a second attach while the first still asks", () => {
+    const slot = new BridgeSlot<string>();
+    const first = slot.reserve();
+    expect(first).toBeDefined();
+    expect(slot.busy).toBe(true);
+    expect(slot.reserve()).toBeUndefined();
+    expect(slot.fill(first!, "bridge")).toBe(true);
+    expect(slot.current).toBe("bridge");
+    expect(slot.reserve()).toBeUndefined();
+  });
+
+  it("lets a detach cancel an attach still asking", () => {
+    const slot = new BridgeSlot<string>();
+    const claim = slot.reserve()!;
+    expect(slot.release()).toBeUndefined();
+    expect(slot.holds(claim)).toBe(false);
+    expect(slot.fill(claim, "orphan")).toBe(false);
+    expect(slot.current).toBeUndefined();
+    expect(slot.busy).toBe(false);
+  });
+
+  it("lets go only of its own bridge", () => {
+    const slot = new BridgeSlot<string>();
+    const old = slot.reserve()!;
+    slot.fill(old, "old");
+    expect(slot.release("old")).toBe("old");
+    const next = slot.reserve()!;
+    slot.fill(next, "new");
+    // The old bridge's exit, late, leaves the new one attached.
+    expect(slot.release("old")).toBeUndefined();
+    expect(slot.release(old)).toBeUndefined();
+    expect(slot.current).toBe("new");
+    expect(slot.release("new")).toBe("new");
+    expect(slot.busy).toBe(false);
   });
 });

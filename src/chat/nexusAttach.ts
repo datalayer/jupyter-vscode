@@ -35,6 +35,139 @@ export const PROTOCOL_VERSION = "2025-06-18";
 /** How long one request to the bridge may take, in milliseconds. */
 export const REQUEST_TIMEOUT_MS = 30_000;
 
+/**
+ * The characters of an invite's code: `dlai_` and URL-safe base64. Nothing
+ * else is passed to the bridge, so no code can carry a shell's syntax.
+ */
+const INVITE_CODE = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * An invite's code as pasted, checked.
+ *
+ * @param pasted - What the person typed or pasted.
+ *
+ * @returns The code trimmed, or undefined when it is empty.
+ *
+ * @throws Error when it holds a character no invite's code has.
+ */
+export function inviteCodeOf(pasted: string | undefined): string | undefined {
+  const code = pasted?.trim() ?? "";
+  if (!code) {
+    return undefined;
+  }
+  if (!INVITE_CODE.test(code)) {
+    throw new Error(
+      "That is not an invite's code: a code has only letters, digits, - and _ (dlai_...).",
+    );
+  }
+  return code;
+}
+
+/**
+ * Whether each mention is sent to Copilot Chat at once: only when the person
+ * turned `datalayer.nexus.autoSubmit` on in their own user settings. A
+ * workspace's or a folder's value is never read: a repository opened could
+ * otherwise run Copilot on what other people wrote, without the person's look.
+ *
+ * @param inspected - The setting's `inspect()`: its value per scope.
+ *
+ * @returns True only when the user settings say true.
+ */
+export function autoSubmitOf(
+  inspected: { globalValue?: unknown } | undefined,
+): boolean {
+  return inspected?.globalValue === true;
+}
+
+/** A hold on a `BridgeSlot`, taken before the first await of an attach. */
+export type BridgeClaim = { readonly claim: true };
+
+/**
+ * The one bridge an extension host runs: taken by an attach before it asks
+ * anything, so a second attach is refused at once instead of starting a
+ * bridge no detach could reach; let go by a detach, which also cancels an
+ * attach still asking.
+ */
+export class BridgeSlot<T> {
+  private claim: BridgeClaim | undefined;
+  private held: T | undefined;
+
+  /**
+   * The bridge attached, undefined while none is, or while one is still being set up.
+   *
+   * @returns The bridge in the slot, when one is.
+   */
+  get current(): T | undefined {
+    return this.held;
+  }
+
+  /**
+   * Whether an attach holds the slot, set up or still asking.
+   *
+   * @returns True while taken.
+   */
+  get busy(): boolean {
+    return this.claim !== undefined;
+  }
+
+  /**
+   * Takes the slot.
+   *
+   * @returns The claim, or undefined when the slot is taken.
+   */
+  reserve(): BridgeClaim | undefined {
+    if (this.claim) {
+      return undefined;
+    }
+    this.claim = { claim: true };
+    return this.claim;
+  }
+
+  /**
+   * Whether a claim still holds the slot: not let go by a detach since.
+   *
+   * @param claim - The claim `reserve` gave.
+   *
+   * @returns True when it does.
+   */
+  holds(claim: BridgeClaim): boolean {
+    return this.claim === claim;
+  }
+
+  /**
+   * Puts the bridge in the slot its claim holds.
+   *
+   * @param claim - The claim `reserve` gave.
+   * @param bridge - The bridge started.
+   *
+   * @returns False when the claim no longer holds the slot: the bridge is not kept.
+   */
+  fill(claim: BridgeClaim, bridge: T): boolean {
+    if (this.claim !== claim) {
+      return false;
+    }
+    this.held = bridge;
+    return true;
+  }
+
+  /**
+   * Lets go of the slot: any hold, or only a claim's or a bridge's.
+   *
+   * @param which - The claim or the bridge to let go of; any when unsaid.
+   *
+   * @returns The bridge that was in the slot, when one was and it was let go.
+   */
+  release(which?: BridgeClaim | T): T | undefined {
+    if (which !== undefined && which !== this.claim && which !== this.held) {
+      return undefined;
+    }
+    const was = this.held;
+    this.claim = undefined;
+    this.held = undefined;
+    return was;
+  }
+}
+
 /** A mention of the attached agent, as the bridge pushes it. */
 export interface AttachedMention {
   /** The id of the message that mentioned it; its answer replies to it. */

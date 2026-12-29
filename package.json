@@ -2786,7 +2786,8 @@
         "datalayer.nexus.autoSubmit": {
           "type": "boolean",
           "default": false,
-          "description": "With Copilot attached to a Datalayer session, send each mention to Copilot Chat at once. Off, a notification offers Open in Copilot Chat, its input filled and not sent. A mention is what other people wrote: on, it runs Copilot without your look."
+          "scope": "application",
+          "description": "With Copilot attached to a Datalayer session, send each mention to Copilot Chat at once. Off, a notification offers Open in Copilot Chat, its input filled and not sent. A mention is what other people wrote: on, it runs Copilot without your look. Read from your user settings only: a workspace cannot turn it on."
         }
       }
     },

@@ -191,6 +191,18 @@ export class LocalRuntimeService extends BaseService {
     if (!settings.enabled) {
       return { ok: false, reason: "disabled", sentence: DISABLED_SENTENCE };
     }
+    return this.find();
+  }
+
+  /**
+   * Finds `agent` and judges it, whether or not local runtimes are turned
+   * on (`datalayer.local.enabled`): for a command that starts no local
+   * runtime, such as attaching to a hosted session.
+   *
+   * @returns The detection, with the refusal's sentence when it is refused.
+   */
+  async find(): Promise<AgentDetection> {
+    const settings = getValidatedSettingsGroup("local");
     const candidates = candidateAgentPaths({
       platform: process.platform,
       home: os.homedir(),

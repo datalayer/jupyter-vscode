@@ -18,6 +18,7 @@
     "**/*.wasm"
   ],
   "words": [
+    "dlai",
     "dlex",
     "KRUNNING",
     "agentclientprotocol",
