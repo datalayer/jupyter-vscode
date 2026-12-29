@@ -624,6 +624,24 @@
         "icon": "$(link-external)"
       },
       {
+        "command": "datalayer.nexus.attachCopilot",
+        "title": "Attach Copilot to a Session",
+        "category": "Datalayer",
+        "icon": "$(copilot)"
+      },
+      {
+        "command": "datalayer.nexus.answer",
+        "title": "Answer in Session",
+        "category": "Datalayer",
+        "icon": "$(reply)"
+      },
+      {
+        "command": "datalayer.nexus.detach",
+        "title": "Detach Copilot from the Session",
+        "category": "Datalayer",
+        "icon": "$(debug-disconnect)"
+      },
+      {
         "command": "datalayer.sessions.refresh",
         "title": "Refresh Sessions",
         "category": "Datalayer Agent Server",
@@ -2764,6 +2782,11 @@
           "type": "boolean",
           "default": true,
           "description": "Say it when a call starts waiting at the Agent Server on this machine, with Grant, Refuse and Open on the notification. Off, the Agent Server view's badge and the status bar still count the calls that wait."
+        },
+        "datalayer.nexus.autoSubmit": {
+          "type": "boolean",
+          "default": false,
+          "description": "With Copilot attached to a Datalayer session, send each mention to Copilot Chat at once. Off, a notification offers Open in Copilot Chat, its input filled and not sent. A mention is what other people wrote: on, it runs Copilot without your look."
         }
       }
     },

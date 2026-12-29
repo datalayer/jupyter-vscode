@@ -60,6 +60,12 @@ The **Sessions** group of the **Agent Server** view lists your conversations, on
 
 [More about sessions →](guides/sessions.md)
 
+## Copilot in a Datalayer session
+
+Invited into a session on Datalayer, Copilot answers its mentions from your editor: **Datalayer: Attach Copilot to a Session** takes the invite's code, a mention shows a notification with **Open in Copilot Chat** (filled, not sent), and **Datalayer: Answer in Session** posts the reply you select or copy.
+
+[More about Copilot in a session →](guides/sessions.md#copilot-in-a-datalayer-session)
+
 ## A coding agent in your folder
 
 Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.13.83 or later) once:

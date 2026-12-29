@@ -15,6 +15,7 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each u
 |                        | Sessions: Refresh Sessions, Filter Sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in Agent Studio on the Web                                  |
 |                        | On this machine: Start a Coding Agent Here, Check a Coding Agent on This Machine, Set a Harness Credential, Start the Local Runtime, Stop the Local Runtime                                                                  |
 | Datalayer              | Home, Profile, Login to Datalayer, Logout from Datalayer, Help and Feedback, Open Home Folder                                                                                                                                |
+|                        | Copilot in a session: Attach Copilot to a Session, Answer in Session, Detach Copilot from the Session                                                                                                                        |
 |                        | Decks: Open Decks, New Deck on the Decks Server…, Open the Deck with its Agent, Stop the Decks Server                                                                                                                        |
 |                        | New Notebook…, New Document, New Deck, New Spreadsheet, Select or Switch Runtime, Terminate Runtime, Terminate Runtimes, Show Runtime Controllers Status                                                                     |
 
@@ -27,6 +28,7 @@ Bottom right, beside your account:
 - the last **Agent Ready** score, once a website was audited; a click opens the Agent Ready view;
 - the number of calls waiting at the **Agent Server**, while one runs on this machine; it stands out when a call waits, and a click opens the Agent Server view;
 - the sessions waiting for you, listed in **Agent Server**.
+- with Copilot attached to a session, _Attached, waiting_ or the mentions waiting for its answer; a click answers, or detaches when none waits.
 
 ## Signing in
 
@@ -50,6 +52,10 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 - `datalayer.agentServer.port`: the port the Agent Server listens on when started from the editor (default: 8770).
 - `datalayer.agentServer.consolePort`: the port of its console on this machine, which the Agent Server view reads (default: 8771).
 - `datalayer.agentServer.notifyApprovals`: a notification, with Grant, Refuse and Open, when a call starts waiting at the Agent Server (default: on). Off, the view's badge and the status bar still count them.
+
+**Copilot in a session**
+
+- `datalayer.nexus.autoSubmit`: send each mention of your attached Copilot to Copilot Chat at once (default: off). Off, a notification offers **Open in Copilot Chat**, its input filled and not sent.
 
 **Local runtime**
 

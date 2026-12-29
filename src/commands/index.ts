@@ -68,6 +68,7 @@ import { registerDocumentCommands } from "./documents";
 import { HOME_BUTTON_VIEW, registerHomeCommands } from "./home";
 import { getConnectedRuntime, registerInternalCommands } from "./internal";
 import { registerLocalRuntimeCommands } from "./localRuntime";
+import { registerNexusCommands } from "./nexus";
 import { registerOutlineCommands } from "./outline";
 import { registerProfileCommands } from "./profile";
 import { registerProjectsCommands } from "./projects";
@@ -316,6 +317,8 @@ export function registerAllCommands(
 
   // A coding agent in the open folder, and the Studio's journey from the editor.
   registerStartHereCommands(context, services.localRuntimes);
+  // Copilot attached to a Datalayer session, answering its mentions.
+  registerNexusCommands(context, services.localRuntimes);
   registerAppsCommands(context, services.localRuntimes);
 
   // Agent Ready (the audit of a website), Agent Server (the one in front of
