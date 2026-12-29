@@ -4,10 +4,20 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [0.1.20] - 2026-12-29
 
+### Changed
+
+- **Agent Studio's mark is one star**, in the activity bar, the Home and the commands
+- **The Spaces tree's icons are one green**, and the Home's Spaces tab comes after Agent Server
+- **Home no longer has the New deck, New spreadsheet, New document and Open decks buttons** below the sessions
+- `@datalayer/docs` 1.0.17 and `@datalayer/loro-sync` 2.3.0
+
 ### Fixed
 
 - **A document of a space opens with what it holds, and what you type reaches it**: a document written on the web with a deck, a spreadsheet, a video or columns opened blank, and edits made in VS Code never reached it. The editor is now the same as on the web and the desktop
 - **A document of a space that cannot reach its room says so** (sign in, then open it again from its space) instead of opening blank
+- **A document whose content this editor cannot read says so** and stays read-only, instead of opening blank
+- **Signed out, a document of a space is read-only and says why**
+- **A document link saved by an earlier version opens the document's own room**, not its space's
 
 ## [0.1.19] - 2026-12-29
 
