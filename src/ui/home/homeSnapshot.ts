@@ -123,18 +123,62 @@ export const HOME_ACTIONS = [
   "remove",
 ] as const satisfies readonly HomeAction[];
 
+/**
+ * One open or paused session as Home lists it: agent-runtimes' row
+ * (`homeSessionsOf`), with what the web's Sessions table says of it: the
+ * application its record names, the agent bound to it, its turns, where it
+ * comes from and when it started.
+ */
+export interface HomeSessionListed extends HomeSession {
+  /** The application its record names: an agent's uid, `agent:<spec>` or `team:<team>`; a local runtime's agentspec id. */
+  application: string;
+  /** The agent bound to it, with its harness (`sessionAgentSaid`). */
+  agentSaid: string;
+  /** The person's turns so far. */
+  turns: number;
+  /** Cloned or imported, in words (`sessionLineageSaid`); `""` otherwise. */
+  lineageSaid: string;
+  /** When it started (ISO 8601). */
+  startedAt: string;
+  /**
+   * On this machine, the folder of the local runtime that holds it (its row
+   * says `held`); `""` when none does — paused, or open in another host —
+   * and on Datalayer.
+   */
+  heldIn: string;
+}
+
+/** One of the person's own agents as Agent Studio lists it: what its sessions and runtimes are named by. */
+export interface HomeApp {
+  uid: string;
+  name: string;
+}
+
 /** The person's agents and sessions, as the page's first block shows them. */
 export interface AgentsHomeState {
   signedIn: boolean;
   /** Running first, then changing, then paused (`homeAgentsOf`). */
   agents: HomeAgent[];
-  /** Open and paused, most recently active first (`homeSessionsOf`); the page cuts them. */
-  sessions: HomeSession[];
+  /** Open and paused, most recently active first (`homeSessionsOf`); the page groups or cuts them. */
+  sessions: HomeSessionListed[];
+  /** The person's own agents (`GET /api/runtimes/v1/agents`), read with the runtimes and the sessions. */
+  apps: HomeApp[];
+  /**
+   * Whether that list was read: `false` when its request was refused, and
+   * then `apps` says nothing of whose an agent is — a saved agent's session
+   * is said unnamed, never shared.
+   */
+  appsRead: boolean;
+  /** The agent each runtime runs: the runtime's uid to the Operator's Agent uid (`agent_uid`). */
+  runtimeApps: Record<string, string>;
   /** A list that could not be read, in a sentence each. */
   problems: string[];
   /** What the last action did, or why it was refused; `""` for nothing. */
   said: string;
 }
+
+/** What of an agent of the person's is opened on Datalayer: its plays, or its own page. */
+export type StudioAppPage = "plays" | "edit";
 
 /** Messages from the page to the host. */
 export type HomePageMessage =
@@ -149,6 +193,10 @@ export type HomePageMessage =
   /** A row's action: an agent by its runtime's uid, a session by its key. */
   | { type: "agents-act"; target: "agent"; uid: string; action: HomeAction }
   | { type: "agents-act"; target: "session"; key: string; action: HomeAction }
+  /** Every session: the Agent Server view's Sessions. */
+  | { type: "sessions-all" }
+  /** One of the person's agents on Datalayer: its plays, or its page in the Studio. */
+  | { type: "studio-app"; uid: string; page: StudioAppPage }
   /** Decks: open the decks of a folder, or create one there. */
   | { type: "decks"; action: "open" | "new" }
   /** A new deck, spreadsheet or document, opened in its editor. */
@@ -475,6 +523,14 @@ export function pageMessageOf(message: unknown): HomePageMessage | undefined {
       }
       return undefined;
     }
+    case "sessions-all":
+      return { type: "sessions-all" };
+    case "studio-app":
+      return typeof raw.uid === "string" &&
+        raw.uid &&
+        (raw.page === "plays" || raw.page === "edit")
+        ? { type: "studio-app", uid: raw.uid, page: raw.page }
+        : undefined;
     case "decks":
       return raw.action === "open" || raw.action === "new"
         ? { type: "decks", action: raw.action }

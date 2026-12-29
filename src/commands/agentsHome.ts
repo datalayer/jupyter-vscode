@@ -15,7 +15,11 @@
  * screen's lists, in a page): the agents from the runtimes service through
  * the SDK the extension already holds (`listRuntimes()`, each runtime's raw
  * record), the sessions from the Sessions view's own sources (Datalayer
- * through ai-agents, each local runtime over loopback). An agent's verbs go
+ * through ai-agents, each local runtime over loopback), and the person's
+ * own agents (`GET /api/runtimes/v1/agents`, the Agent Studio view's read),
+ * whose names the page shows as the web's Sessions table does: every list
+ * read at once, each one request. *Plays* and *Edit* open one of the
+ * person's agents on Datalayer, as the web's links do. An agent's verbs go
  * to the runtimes service (`agentsLifecycleClient`: `POST
  * /api/runtimes/v1/runtimes/{uid}/pause|resume`, `DELETE …/{uid}`); a
  * session's to its agent's session API on the runtime that holds it
@@ -49,9 +53,21 @@ import {
   openSessionRequestOf,
   refusalShown,
   sessionTargetOf,
+  STUDIO_ORIGIN,
+  studioPlaysUrl,
 } from "../chat/sessionVerbs";
 import type { SessionSources } from "../providers/sessionsTreeProvider";
-import type { AgentsHomeState, HomePageMessage } from "../ui/home/homeSnapshot";
+import {
+  entryKeyOf,
+  listedHomeSessionsOf,
+  runtimeAppsOf,
+} from "../ui/home/homeSessions";
+import type {
+  AgentsHomeState,
+  HomeApp,
+  HomePageMessage,
+  StudioAppPage,
+} from "../ui/home/homeSnapshot";
 import { openSessionInChat } from "./sessions";
 
 /** What the agents and sessions are read from and acted on with. */
@@ -67,6 +83,12 @@ export interface AgentsHomeServices {
   listRuntimes(): Promise<RuntimeDTO[]>;
   /** The Sessions view's sources. */
   sources: SessionSources;
+  /**
+   * The person's own agents as Agent Studio lists them (`GET
+   * /api/runtimes/v1/agents`): what sessions and runtimes are named by.
+   * Refused with a sentence that says which list could not be read.
+   */
+  apps(): Promise<HomeApp[]>;
   /** The runtimes service's base URL. */
   runtimesUrl(): string;
   /** What changed is drawn again elsewhere: the Sessions and Agents views. */
@@ -84,6 +106,8 @@ export class AgentsHome {
   private sessions: HomeSession[] = [];
   /** Each session's entry, by its key: the row its verbs need. */
   private entries = new Map<string, SessionEntry>();
+  /** The person's own agents, last listed: the only ones Plays and Edit open. */
+  private apps: HomeApp[] = [];
   /** Each agent's raw record, by its uid: the runtime's name the chat's picker keys it by. */
   private records = new Map<string, Record<string, unknown>>();
 
@@ -105,73 +129,118 @@ export class AgentsHome {
     const { authProvider, sources } = this.services;
     const signedIn = authProvider.isAuthenticated();
     const problems: string[] = [];
+    const locals = sources.local();
+    // Every list at once, each one request: the runtimes, the sessions on
+    // Datalayer and on each local runtime, the person's agents' names.
+    const [runtimesRead, datalayerRead, appsRead, ...localsRead] =
+      await Promise.allSettled([
+        signedIn ? this.services.listRuntimes() : Promise.resolve([]),
+        signedIn ? sources.datalayer() : Promise.resolve([]),
+        signedIn ? this.services.apps() : Promise.resolve([]),
+        ...locals.map((local) => local.list()),
+      ]);
     const records: Record<string, unknown>[] = [];
-    if (signedIn) {
-      try {
-        for (const runtime of await this.services.listRuntimes()) {
-          records.push(runtime.rawData() as unknown as Record<string, unknown>);
-        }
-      } catch (error) {
-        problems.push(`Your agents could not be read: ${refusalShown(error)}`);
+    if (runtimesRead.status === "fulfilled") {
+      for (const runtime of runtimesRead.value) {
+        records.push(runtime.rawData() as unknown as Record<string, unknown>);
       }
+    } else {
+      problems.push(
+        `Your agents could not be read: ${refusalShown(runtimesRead.reason)}`,
+      );
     }
     const agents = homeAgentsOf(records);
     const entries: SessionEntry[] = [];
-    if (signedIn) {
-      try {
-        for (const listed of await sources.datalayer()) {
-          entries.push({
-            ...listed,
-            place: { kind: "datalayer" },
-            elsewhere: false,
-          });
-        }
-      } catch (error) {
-        problems.push(
-          `Your sessions on Datalayer could not be read: ${refusalShown(error)}`,
-        );
+    if (datalayerRead.status === "fulfilled") {
+      for (const listed of datalayerRead.value) {
+        entries.push({
+          ...listed,
+          place: { kind: "datalayer" },
+          elsewhere: false,
+        });
       }
+    } else {
+      problems.push(
+        `Your sessions on Datalayer could not be read: ${refusalShown(datalayerRead.reason)}`,
+      );
     }
-    for (const local of sources.local()) {
-      try {
-        for (const listed of await local.list()) {
+    for (const [index, local] of locals.entries()) {
+      const read = localsRead[index];
+      if (read?.status === "fulfilled") {
+        for (const listed of read.value) {
           entries.push({
             ...listed,
             place: local.place,
             elsewhere: heldElsewhere(listed.row, local.place),
           });
         }
-      } catch (error) {
+      } else {
         problems.push(
-          `The sessions of ${local.place.kind === "local" ? local.place.folderName : "this machine"} could not be read: ${refusalShown(error)}`,
+          `The sessions of ${local.place.kind === "local" ? local.place.folderName : "this machine"} could not be read: ${refusalShown(read?.reason)}`,
         );
       }
     }
+    // An unread list is not an empty one: whose an agent is stays unknown.
+    const apps = appsRead.status === "fulfilled" ? appsRead.value : [];
+    if (appsRead.status === "rejected") {
+      // The sentence says which list it is.
+      problems.push(refusalShown(appsRead.reason));
+    }
     const sessions = homeSessionsOf(entries, agents);
+    const byKey = new Map(entries.map((entry) => [entryKeyOf(entry), entry]));
+    const state: AgentsHomeState = {
+      signedIn,
+      agents,
+      sessions: listedHomeSessionsOf(sessions, byKey),
+      apps,
+      appsRead: appsRead.status === "fulfilled",
+      runtimeApps: runtimeAppsOf(records),
+      problems,
+      said,
+    };
     if (turn !== this.reads) {
       // Read again since: the rows acted on are the later read's, not these.
-      return { signedIn, agents, sessions, problems, said };
+      return state;
     }
     this.agents = agents;
     this.sessions = sessions;
+    this.apps = apps;
     this.records = new Map(
       records.map((record) => [String(record.uid), record]),
     );
-    this.entries = new Map();
-    for (const session of sessions) {
-      const entry = entries.find(
-        (candidate) =>
-          candidate.row.uid === session.uid &&
-          candidate.place.kind === session.place.kind &&
-          (candidate.place.kind === "datalayer" ||
-            (session.place.kind === "local" &&
-              candidate.place.folder === session.place.folder)),
-      );
-      if (entry) {
-        this.entries.set(session.key, entry);
-      }
+    this.entries = new Map(
+      sessions.flatMap((session) => {
+        const entry = byKey.get(session.key);
+        return entry ? [[session.key, entry] as const] : [];
+      }),
+    );
+    return state;
+  }
+
+  /**
+   * Opens one of the person's agents on Datalayer: its plays, or its page in
+   * the Studio. Only an agent of the person's last listed is opened.
+   *
+   * @param uid - The agent's uid.
+   * @param page - Which of its pages.
+   *
+   * @returns Why it was not opened, in a sentence; `""` once VS Code says
+   * it opened.
+   */
+  async openStudioApp(uid: string, page: StudioAppPage): Promise<string> {
+    const app = this.apps.find((candidate) => candidate.uid === uid);
+    if (!app) {
+      return `${uid} is no agent of yours listed here: refresh, then try again.`;
     }
-    return { signedIn, agents, sessions, problems, said };
+    const url =
+      page === "plays"
+        ? studioPlaysUrl(app.uid)
+        : `${STUDIO_ORIGIN}/studio/agents/${encodeURIComponent(app.uid)}`;
+    // VS Code answers false when it did not open the browser.
+    const opened = await vscode.env.openExternal(vscode.Uri.parse(url));
+    return opened
+      ? ""
+      : `VS Code did not open ${url}: open it in your browser.`;
   }
 
   /**

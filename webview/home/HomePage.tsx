@@ -35,11 +35,13 @@ import {
   type StatusLabelTone,
 } from "@datalayer/primer-addons";
 import {
+  AgentIcon,
   AlertIcon,
   ArchiveIcon,
   BellFillIcon,
   BellIcon,
   BookIcon,
+  BroadcastIcon,
   CheckCircleIcon,
   ChecklistIcon,
   ChevronDownIcon,
@@ -52,6 +54,7 @@ import {
   CommentDiscussionIcon,
   CpuIcon,
   DatabaseIcon,
+  DeviceCameraVideoIcon,
   DeviceDesktopIcon,
   DotFillIcon,
   DotIcon,
@@ -59,9 +62,11 @@ import {
   FileDirectoryIcon,
   FileIcon,
   FileMediaIcon,
+  FlameIcon,
   GearIcon,
   GlobeIcon,
   GraphIcon,
+  HistoryIcon,
   HomeIcon,
   HubotIcon,
   InfoIcon,
@@ -80,10 +85,12 @@ import {
   ProjectIcon,
   PulseIcon,
   QuestionIcon,
+  RocketIcon,
   SearchIcon,
   ServerIcon,
   ShieldIcon,
   SignInIcon,
+  SpaceIcon,
   SparkleFillIcon,
   SyncIcon,
   TableIcon,
@@ -107,6 +114,10 @@ import {
 } from "../../src/ui/home/homeSnapshot";
 import type { HomeOverview } from "../../src/products/overview";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
+import {
+  type HomeSessionsView,
+  keptHomeSessionsView,
+} from "../../src/ui/home/homeSessions";
 import { AgentsAndSessions } from "./AgentsAndSessions";
 import { Overview } from "./Overview";
 import { productInks, ProductsRing, useRingPalette } from "./ProductsRing";
@@ -121,6 +132,16 @@ const vscode = acquireVsCodeApi();
 
 function post(message: HomePageMessage): void {
   vscode.postMessage(message);
+}
+
+/** What the page keeps across its reloads (`vscode.setState`). */
+interface KeptPageState {
+  sessionsView?: unknown;
+}
+
+function keptPageState(): KeptPageState {
+  const kept = vscode.getState();
+  return kept && typeof kept === "object" ? (kept as KeptPageState) : {};
 }
 
 /** The tree items' codicons, drawn as the nearest octicon. */
@@ -187,7 +208,26 @@ const ICONS: Record<string, Icon> = {
   sparkle: SparkleFillIcon,
   graph: GraphIcon,
   "sign-in": SignInIcon,
+  // The web's own: Agents, Sessions, Scenes, Stages, Battles, Connect.
+  agent: AgentIcon,
+  history: HistoryIcon,
+  "device-camera-video": DeviceCameraVideoIcon,
+  rocket: RocketIcon,
+  flame: FlameIcon,
+  broadcast: BroadcastIcon,
 };
+
+/**
+ * A tab's mark where the web's has no codicon: the person's spaces, the
+ * web's Spaces mark (its Home sidebar's).
+ */
+const SECTION_ICONS: Record<string, Icon> = {
+  datalayerHome: SpaceIcon,
+};
+
+function sectionIconOf(section: HomeSection): Icon {
+  return SECTION_ICONS[section.id] ?? iconOf(section.icon);
+}
 
 function iconOf(id: string | undefined): Icon {
   return (id && ICONS[id]) || DotIcon;
@@ -262,7 +302,7 @@ function SectionCard({
     () => visibleRows(section.nodes, isOpen),
     [section.nodes, isOpen],
   );
-  const SectionIcon = iconOf(section.icon);
+  const SectionIcon = sectionIconOf(section);
 
   return (
     <Box
@@ -440,6 +480,14 @@ export function HomePage({ colorMode }: HomePageProps) {
   const [refreshing, setRefreshing] = useState<Record<string, boolean>>({});
   // What is shown: the overview until a view's tab is picked, then that view.
   const [tab, setTab] = useState<string | undefined>();
+  // By agent or Separate: the person's choice, kept with the page.
+  const [sessionsView, setSessionsView] = useState<HomeSessionsView>(() =>
+    keptHomeSessionsView(keptPageState().sessionsView),
+  );
+  const keepSessionsView = useCallback((next: HomeSessionsView) => {
+    vscode.setState({ ...keptPageState(), sessionsView: next });
+    setSessionsView(next);
+  }, []);
   const ringPalette = useRingPalette(colorMode);
   const shown = state?.sections.find((section) => section.id === tab);
 
@@ -535,7 +583,7 @@ export function HomePage({ colorMode }: HomePageProps) {
               {state.sections.map((section) => (
                 <UnderlineNav.Item
                   key={section.id}
-                  icon={iconOf(section.icon)}
+                  icon={sectionIconOf(section)}
                   counter={section.nodes.length}
                   aria-current={section.id === shown?.id ? "page" : undefined}
                   onSelect={(event: React.SyntheticEvent) => {
@@ -549,7 +597,12 @@ export function HomePage({ colorMode }: HomePageProps) {
             </UnderlineNav>
             {!shown && (
               <Box sx={{ mt: 3 }}>
-                <AgentsAndSessions state={agentsHome} post={post} />
+                <AgentsAndSessions
+                  state={agentsHome}
+                  post={post}
+                  view={sessionsView}
+                  onView={keepSessionsView}
+                />
                 <Overview
                   overview={state.overview}
                   onAct={(command) => post({ type: "act", command })}

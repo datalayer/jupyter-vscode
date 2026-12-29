@@ -359,7 +359,7 @@ export async function initializeUI(
       {
         key: "agents",
         label: "Agents",
-        icon: "hubot",
+        icon: "agent",
         tooltip: "Your agents running on Datalayer, and their snapshots.",
         provider: runtimesTreeProvider,
         needsSignIn: true,
@@ -368,7 +368,7 @@ export async function initializeUI(
       {
         key: "sessions",
         label: "Sessions",
-        icon: "comment-discussion",
+        icon: "history",
         tooltip:
           "Your conversations with agents, on Datalayer and on this machine, and your team runs.",
         provider: sessionsTreeProvider,

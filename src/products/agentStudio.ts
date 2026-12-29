@@ -89,7 +89,7 @@ export const STUDIO_GROUPS: Record<StudioGroupKey, StudioGroupWords> = {
     label: "Agents",
     purpose:
       "Create agents from specs in a visual editor. Define instructions, models, tools, and data access.",
-    icon: "hubot",
+    icon: "agent",
     path: "/studio/agents",
     needsSignIn: true,
     what: "your agents",
@@ -98,7 +98,7 @@ export const STUDIO_GROUPS: Record<StudioGroupKey, StudioGroupWords> = {
     label: "Scenes",
     purpose:
       "Arrange agents visually. Define their roles, shared context, and interactions. A scene can contain a single agent.",
-    icon: "organization",
+    icon: "device-camera-video",
     path: "/studio/scenes",
     needsSignIn: false,
     what: "your scenes",
@@ -107,7 +107,7 @@ export const STUDIO_GROUPS: Record<StudioGroupKey, StudioGroupWords> = {
     label: "Stages",
     purpose:
       "Deploy scenes and follow their live activity, outputs, and sandbox state.",
-    icon: "broadcast",
+    icon: "rocket",
     path: "/studio/stages",
     needsSignIn: false,
     what: "your stages",
@@ -548,7 +548,7 @@ export function agentNodes(agents: readonly StudioAgent[]): ProductNode[] {
         tooltip: [agent.description, agent.reason, "Opens it in the Studio."]
           .filter(Boolean)
           .join("\n"),
-        icon: "hubot",
+        icon: "agent",
         color: STATE_COLOR[agent.state],
         context: "studio-agent",
       },
