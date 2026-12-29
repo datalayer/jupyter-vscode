@@ -40,6 +40,7 @@ import {
 import type { DocumentRoomRelay } from "../services/collaboration/documentRoomRelay";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
+import { documentUidOfPath } from "../services/documents/documentPath";
 import { selectDatalayerRuntime } from "../ui/dialogs/runtimeSelector";
 import { getNotebookHtml } from "../ui/templates/notebookTemplate";
 import { disposeAll } from "../utils/dispose";
@@ -626,10 +627,10 @@ export class NotebookProvider extends BaseDocumentProvider<NotebookDocument> {
       return docIdFromQuery;
     }
 
-    // Try URI path: datalayer://Space/DOCUMENT_UID/Document.ipynb
-    const pathParts = uri.path.split("/").filter((p) => p);
-    if (pathParts.length >= 2) {
-      return pathParts[pathParts.length - 2];
+    // The path's room: datalayer://Space/<uid>/Document.ipynb
+    const uidOfPath = documentUidOfPath(uri.path);
+    if (uidOfPath) {
+      return uidOfPath;
     }
 
     // Try metadata lookup as last resort

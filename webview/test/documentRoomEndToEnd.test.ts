@@ -1,3 +1,4 @@
+// @vitest-environment node
 /*
  * Copyright (c) 2021-2025 Datalayer, Inc.
  *
@@ -19,25 +20,54 @@ import {
   type RelayServer,
   startRelayServer,
 } from "@datalayer/loro-sync/server";
+import { buildEditorFromExtensions } from "@lexical/extension";
+import { ReactProviderExtension } from "@lexical/react/ReactProviderExtension";
 import {
   $createParagraphNode,
   $createTextNode,
   $getRoot,
+  $isElementNode,
   $isParagraphNode,
+  type AnyLexicalExtensionArgument,
   createEditor,
+  defineExtension,
   type LexicalEditor,
 } from "lexical";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 
-import {
-  type DocumentRoomHost,
-  openDocumentRoom,
-} from "../../../webview/services/documentRoom";
+// The notebook stack is reached only when a cell renders, which nothing here does.
+vi.mock("@datalayer/jupyter-react", () => ({}));
+
+// `@datalayer/docs` reads the page when it loads: jsdom's DOM is added to
+// Node's globals, which stay Node's own (jsdom's WebSocket, events and typed
+// arrays cannot reach the relay).
+vi.hoisted(async () => {
+  const { JSDOM } = await import("jsdom");
+  const { window } = new JSDOM("", { url: "http://localhost/" });
+  // The window's own `CustomEvent`, which it dispatches.
+  const own = new Set(["window", "CustomEvent"]);
+  for (const key of Object.getOwnPropertyNames(window)) {
+    if (own.has(key) || !(key in globalThis)) {
+      Object.defineProperty(globalThis, key, {
+        configurable: true,
+        get: () => window[key as keyof typeof window],
+      });
+    }
+  }
+});
+
+import { JupyterLexicalExtension, newDeckSpec } from "@datalayer/docs";
+
 import {
   DocumentRoomRelay,
   type RelaySocket,
-} from "../../services/collaboration/documentRoomRelay";
+} from "../../src/services/collaboration/documentRoomRelay";
+import { createVSCodeEditorExtension } from "../lexical/editorExtension";
+import {
+  type DocumentRoomHost,
+  openDocumentRoom,
+} from "../services/documentRoom";
 
 const DOCUMENT = "01DOCUMENTUID";
 const ADA = { id: "u-ada", name: "Ada", color: "#123456" };
@@ -78,6 +108,72 @@ const SAVED = {
   },
 };
 
+/** A paragraph of text, as Lexical serializes it. */
+const paragraph = (text: string) => ({
+  type: "paragraph",
+  version: 1,
+  direction: null,
+  format: "",
+  indent: 0,
+  textFormat: 0,
+  textStyle: "",
+  children: [
+    {
+      type: "text",
+      version: 1,
+      text,
+      detail: 0,
+      format: 0,
+      mode: "normal",
+      style: "",
+    },
+  ],
+});
+
+/** A column of a columns block, holding one paragraph. */
+const column = (text: string) => ({
+  type: "layout-item",
+  version: 1,
+  direction: null,
+  format: "",
+  indent: 0,
+  children: [paragraph(text)],
+});
+
+/**
+ * The document the web app wrote with the blocks the VS Code editor once
+ * could not read: two columns and a deck.
+ */
+const SAVED_BLOCKS = {
+  root: {
+    type: "root",
+    version: 1,
+    direction: null,
+    format: "",
+    indent: 0,
+    children: [
+      paragraph("Intro"),
+      {
+        type: "layout-container",
+        version: 1,
+        direction: null,
+        format: "",
+        indent: 0,
+        templateColumns: "1fr 1fr",
+        children: [column("Left"), column("Right")],
+      },
+      { type: "deck", version: 1, format: "", spec: newDeckSpec() },
+    ],
+  },
+};
+
+/** The blocks of `SAVED_BLOCKS`, as `outlineOf` gives them. */
+const BLOCKS = [
+  "paragraph(text:Intro)",
+  "layout-container(layout-item:Left,layout-item:Right)",
+  "deck",
+];
+
 beforeEach(async () => {
   server = await startRelayServer({ port: 0, host: "127.0.0.1" });
 });
@@ -95,15 +191,12 @@ interface BoundEditor {
 }
 
 /**
- * Binds a fresh editor to a room. The editor holds what Lexical commits
- * when it mounts (an empty paragraph) before the room said anything.
+ * A fresh editor of paragraphs, holding what Lexical commits when it mounts
+ * (an empty paragraph) before the room said anything.
  *
- * @param room - The room.
- * @param seed - What an empty room is seeded with by this editor, if anything.
- *
- * @returns The editor, and when it holds the room's document.
+ * @returns The editor.
  */
-function bind(room: Room<"document">, seed?: string): BoundEditor {
+function paragraphEditor(): LexicalEditor {
   const editor = createEditor({
     namespace: "test",
     nodes: [],
@@ -114,6 +207,46 @@ function bind(room: Room<"document">, seed?: string): BoundEditor {
   editor.update(() => $getRoot().append($createParagraphNode()), {
     discrete: true,
   });
+  return editor;
+}
+
+/**
+ * An editor built from an extension, headless, with the React provider the
+ * composer brings; it starts empty, for the room to fill.
+ *
+ * @param extension - The editor's extension.
+ *
+ * @returns The editor.
+ */
+function extensionEditor(
+  extension: AnyLexicalExtensionArgument,
+): LexicalEditor {
+  return buildEditorFromExtensions(
+    defineExtension({
+      name: "[test]",
+      dependencies: [ReactProviderExtension, extension],
+      $initialEditorState: null,
+      onError: (error: Error) => {
+        throw error;
+      },
+    }),
+  );
+}
+
+/**
+ * Binds an editor to a room.
+ *
+ * @param room - The room.
+ * @param seed - What an empty room is seeded with by this editor, if anything.
+ * @param editor - The editor, one of paragraphs by default.
+ *
+ * @returns The editor, and when it holds the room's document.
+ */
+function bind(
+  room: Room<"document">,
+  seed?: string,
+  editor: LexicalEditor = paragraphEditor(),
+): BoundEditor {
   let initialized!: () => void;
   const ready = new Promise<void>((resolve) => {
     initialized = resolve;
@@ -140,6 +273,28 @@ const textOf = (editor: LexicalEditor): string =>
       .getChildren()
       .map((child) => child.getTextContent())
       .join("\n"),
+  );
+
+/**
+ * The blocks of an editor: each block's type, with its children's types
+ * and text for an element.
+ *
+ * @param editor - The editor.
+ *
+ * @returns One entry per block.
+ */
+const outlineOf = (editor: LexicalEditor): string[] =>
+  editor.getEditorState().read(() =>
+    $getRoot()
+      .getChildren()
+      .map((block) =>
+        $isElementNode(block)
+          ? `${block.getType()}(${block
+              .getChildren()
+              .map((child) => `${child.getType()}:${child.getTextContent()}`)
+              .join(",")})`
+          : block.getType(),
+      ),
   );
 
 /**
@@ -189,9 +344,13 @@ interface VSCodeEditor extends BoundEditor {
  * its host for the door and joins the room through the host's relay; each
  * message crosses as `postMessage` carries it (a structured clone).
  *
+ * @param editor - Builds the editor, one of paragraphs by default.
+ *
  * @returns The editor, bound to the room.
  */
-async function openInVSCode(): Promise<VSCodeEditor> {
+async function openInVSCode(
+  editor: () => LexicalEditor = paragraphEditor,
+): Promise<VSCodeEditor> {
   const listeners = new Set<(message: unknown) => void>();
   const relay = new DocumentRoomRelay({
     kind: "document",
@@ -229,7 +388,7 @@ async function openInVSCode(): Promise<VSCodeEditor> {
   const room = joinRoom({ ...options, kind: "document" });
   // The editor's binding is loaded on first use: the room has synced by then.
   await room.whenSynced();
-  const bound = bind(room);
+  const bound = bind(room, undefined, editor());
   return {
     ...bound,
     close: () => {
@@ -283,6 +442,54 @@ describe("a document of a space edited in VS Code", () => {
         textOf(again.editor).includes("Typed in VS Code"),
       "both texts in VS Code opened again",
     );
+    again.close();
+    web.unbind();
+    web.room.close();
+  });
+
+  it("reads the columns and the deck the web app wrote, keeps them through an edit, and shows them when opened again", async () => {
+    const vscodeEditor = () =>
+      extensionEditor(createVSCodeEditorExtension(true, true));
+    const web = bind(
+      joinRoom({
+        url: server.url,
+        id: DOCUMENT,
+        kind: "document",
+        user: GRACE,
+      }),
+      JSON.stringify(SAVED_BLOCKS),
+      extensionEditor(JupyterLexicalExtension),
+    );
+    await web.initialized;
+    expect(outlineOf(web.editor)).toEqual(BLOCKS);
+
+    const first = await openInVSCode(vscodeEditor);
+    await first.initialized;
+    await until(
+      () => outlineOf(first.editor).length === BLOCKS.length,
+      "the web app's blocks in VS Code",
+    );
+    expect(outlineOf(first.editor)).toEqual(BLOCKS);
+    expect(
+      first.editor.getEditorState().toJSON().root.children[2],
+    ).toMatchObject({ type: "deck", spec: newDeckSpec() });
+
+    type(first.editor, "Typed in VS Code");
+    const edited = [...BLOCKS, "paragraph(text:Typed in VS Code)"];
+    await until(
+      () => outlineOf(web.editor).length === edited.length,
+      "VS Code's text in the web app",
+    );
+    expect(outlineOf(web.editor)).toEqual(edited);
+    first.close();
+
+    const again = await openInVSCode(vscodeEditor);
+    await again.initialized;
+    await until(
+      () => outlineOf(again.editor).length === edited.length,
+      "the blocks in VS Code opened again",
+    );
+    expect(outlineOf(again.editor)).toEqual(edited);
     again.close();
     web.unbind();
     web.room.close();
