@@ -51,7 +51,7 @@ import {
   BridgeAgentRuntimesClient,
   createBridgeTransport,
 } from "./bridgeClient";
-import type { SessionSharingApi } from "./sessionChatHeader";
+import type { SessionHostCalls } from "./sessionHeaderApi";
 // The network bridge (every `fetch` and `WebSocket` of this page tunnelled
 // through the extension host) is installed by `./index`, the entry, before
 // this module and anything it imports is evaluated: an import here may
@@ -279,11 +279,12 @@ function askSharing(
 }
 
 /**
- * A session's sharing, read and saved by the extension host: one read
- * (its sharing and the names of its people) when the session is shown,
- * one request per change.
+ * A session's sharing, information and ended rename, by the extension
+ * host: one read (its sharing and the names of its people) when the
+ * session is shown, its information when its (i) opens, one request per
+ * change.
  */
-const sessionSharingApi: SessionSharingApi = {
+const sessionSharingApi: SessionHostCalls = {
   read: async (address) =>
     (await askSharing(
       { type: "session-sharing-read", address },
@@ -295,6 +296,15 @@ const sessionSharingApi: SessionSharingApi = {
       "sharing-save",
     );
   },
+  info: (address) =>
+    askSharing({ type: "session-info-read", address }, "session-info"),
+  renameEnded: async (address, title) =>
+    String(
+      await askSharing(
+        { type: "session-rename-ended", address, title },
+        "session-rename",
+      ),
+    ),
 };
 
 /**

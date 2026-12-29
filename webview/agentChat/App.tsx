@@ -72,10 +72,8 @@ import {
 import type { OpenSessionRequest } from "../../src/chat/sessionVerbs";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
 import { type CallDocumentTool, useDocumentTools } from "./documentTools";
-import {
-  type SessionSharingApi,
-  useSessionChatHeader,
-} from "./sessionChatHeader";
+import { useSessionChatHeader } from "./sessionChatHeader";
+import { type SessionHostCalls, vscodeSessionApi } from "./sessionHeaderApi";
 import { SessionTranscript } from "./SessionTranscript";
 
 import {
@@ -253,8 +251,8 @@ export interface AppProps {
   callDocumentTool: CallDocumentTool;
   /** Asks the extension host to sign the person for a deployment. */
   signUser: (deploymentUid: string) => Promise<void>;
-  /** Reads and saves a session's sharing, through the extension host. */
-  sessionSharing: SessionSharingApi;
+  /** Reads and saves a session's sharing, reads its information and renames an ended one, through the extension host. */
+  sessionSharing: SessionHostCalls;
   /** Asks the extension host for a session's conversation, read-only. */
   readSessionConversation: ReadSessionConversation;
   /** Callback to request agent list refresh. */
@@ -529,16 +527,37 @@ function AppInner(props: AppProps): React.JSX.Element {
   const openedOnRuntime = openedLocal ?? openedDatalayer;
 
   // The session on Datalayer shown — an application's or one on the
-  // runtime picked: who it is for and its Share in its chat's title bar,
-  // its sharing read once when it is shown.
+  // runtime picked: its title, who it is for, its (i) and its Share in its
+  // chat's title bar, its sharing read once when it is shown.
   const sharedShown = openedApp ?? openedDatalayer;
   const sharedAddress = sharedShown
     ? sharedShown.address ||
       (sharedShown.agentUid ? `${sharedShown.agentUid}:${sharedShown.uid}` : "")
     : "";
+  const shownAddress = isSessionAddress(sharedAddress) ? sharedAddress : "";
+  // A live session is renamed on the runtime that holds it: an
+  // application's always-on runtime (the bridge signs it), or the runtime
+  // picked (with its own token).
+  const renameUrl = openedApp
+    ? (selectedApp?.url ?? "")
+    : selectedAgent
+      ? agentRuntimesUrlOf(selectedAgent.ingress)
+      : "";
+  const renameToken = openedApp ? undefined : selectedAgent?.token;
+  const shownEnded = sharedShown?.state === "ended";
+  const sessionApi = useMemo(
+    () =>
+      vscodeSessionApi(sessionSharing, {
+        runtimeUrl: renameUrl,
+        token: renameToken,
+        agentUid: shownAddress.split(":")[0] ?? "",
+        ended: shownEnded,
+      }),
+    [sessionSharing, renameUrl, renameToken, shownAddress, shownEnded],
+  );
   const sessionHeader = useSessionChatHeader(
-    sessionSharing,
-    isSessionAddress(sharedAddress) ? sharedAddress : "",
+    sessionApi,
+    shownAddress,
     sharedShown?.title ?? "",
   );
 
