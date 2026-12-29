@@ -18,6 +18,10 @@ import * as vscode from "vscode";
 
 import { DocumentBridge } from "../services/bridges/documentBridge";
 import {
+  RoomSyncState,
+  SYNC_SAVE_WAIT_MS,
+} from "../services/collaboration/roomSyncState";
+import {
   type DiskChange,
   diskChangeOf,
   readDocsFileData,
@@ -76,13 +80,16 @@ export class LexicalDocument
     backupId: string | undefined,
     delegate: LexicalDocumentDelegate,
   ): Promise<LexicalDocument> {
-    const dataFile =
-      typeof backupId === "string" ? vscode.Uri.parse(backupId) : uri;
-    const read = await LexicalDocument.readFile(dataFile);
+    // A document of a space is its room's: it keeps no backup to restore.
+    const backup =
+      typeof backupId === "string" && uri.scheme !== "datalayer"
+        ? vscode.Uri.parse(backupId)
+        : undefined;
+    const read = await LexicalDocument.readFile(backup ?? uri);
+    const restored = backup !== undefined;
     // A backup holds what was not saved yet: the file itself was not read,
     // and the document is unsaved from the start, so a change of the file
     // on disk asks instead of replacing what was recovered.
-    const restored = typeof backupId === "string";
     return new LexicalDocument(
       uri,
       read,
@@ -268,6 +275,9 @@ export class LexicalDocument
    */
   private _isCollaborative: boolean = false;
 
+  /** A collaborative document's edits its room has not confirmed yet: its unsaved mark. */
+  private readonly _sync = new RoomSyncState();
+
   /**
    * Event emitter fired when document is disposed.
    *
@@ -363,15 +373,41 @@ export class LexicalDocument
   }
 
   /**
-   * Whether the document has unsaved changes.
-   *
-   * In collaborative mode, this always returns false since changes
-   * are automatically synchronized to the platform.
+   * Whether the document has unsaved changes: for a document of a space,
+   * edits its room has not confirmed yet.
    *
    * @returns True if document has unsaved changes, false otherwise.
    */
   public get isDirty(): boolean {
-    return this._isCollaborative ? false : this._isDirty;
+    return this._isDirty;
+  }
+
+  /**
+   * The page said whether the room has edits it has not confirmed (a
+   * collaborative document only): unsaved from the first one, with the
+   * edit event local edits fire; saved again once the room confirmed them
+   * all, through VS Code's save, which writes nothing.
+   *
+   * @param pending - Whether the room has edits it has not confirmed.
+   * @param save - VS Code's save of a document (`vscode.workspace.save`).
+   */
+  public async syncStateChanged(
+    pending: boolean,
+    save: (uri: vscode.Uri) => Thenable<unknown>,
+  ): Promise<void> {
+    if (!this._isCollaborative) {
+      return;
+    }
+    await this._sync.changed(pending, {
+      markDirty: () => {
+        this._isDirty = true;
+        this._onDidChange.fire();
+      },
+      save: () => {
+        this._isDirty = false;
+        return save(this._uri);
+      },
+    });
   }
 
   /**
@@ -386,7 +422,7 @@ export class LexicalDocument
   public setCollaborative(isCollaborative: boolean): void {
     this._isCollaborative = isCollaborative;
     if (isCollaborative) {
-      this._isDirty = false;
+      this._isDirty = this._sync.pending;
     }
   }
 
@@ -417,6 +453,13 @@ export class LexicalDocument
    */
   async save(cancellation: vscode.CancellationToken): Promise<void> {
     if (this._isCollaborative) {
+      // Its room is where it is saved: a save waits for the room to
+      // confirm every edit, and writes nothing.
+      await this._sync.whenSaved(
+        this._uri.path.split("/").pop() ?? this._uri.path,
+        SYNC_SAVE_WAIT_MS,
+        cancellation,
+      );
       return;
     }
 
@@ -463,6 +506,10 @@ export class LexicalDocument
    * @param _cancellation - Cancellation token (currently unused).
    */
   async revert(_cancellation: vscode.CancellationToken): Promise<void> {
+    if (this._isCollaborative) {
+      // Its room is what it holds: there is nothing older to go back to.
+      return;
+    }
     this.replaceWith(await LexicalDocument.readFile(this.uri));
   }
 
@@ -523,6 +570,10 @@ export class LexicalDocument
     destination: vscode.Uri,
     cancellation: vscode.CancellationToken,
   ): Promise<vscode.CustomDocumentBackup> {
+    if (this._isCollaborative) {
+      // Its room keeps it: nothing is written, nothing is restored.
+      return { id: destination.toString(), delete: () => {} };
+    }
     await this.saveAs(destination, cancellation);
     return {
       id: destination.toString(),
@@ -543,6 +594,7 @@ export class LexicalDocument
    * Should be called when the document is no longer needed.
    */
   override dispose(): void {
+    this._sync.dispose();
     this._onDidDispose.fire();
     super.dispose();
   }

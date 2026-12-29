@@ -43,6 +43,7 @@ import {
   LexicalCollaborationConfig,
   LexicalCollaborationService,
 } from "../services/collaboration/lexicalCollaboration";
+import { syncPendingOf } from "../services/collaboration/roomSyncState";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
 import type { DiskChange } from "../ui/files/docsFileData";
@@ -1188,11 +1189,25 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
       },
     );
 
-    // Handler for save command
-    this._messageRouter.registerHandler("save", async (_message, context) => {
-      if (!context.isFromDatalayer) {
-        vscode.commands.executeCommand("workbench.action.files.save");
-      }
+    // A document of a space: whether its room has edits it has not
+    // confirmed, said at each transition. The tab shows unsaved in between.
+    this._messageRouter.registerHandler(
+      "syncState",
+      async (message, context) => {
+        const pending = syncPendingOf(message);
+        const document = this.documents.get(context.documentUri);
+        if (pending === undefined || !document) {
+          return;
+        }
+        await document.syncStateChanged(pending, (uri) =>
+          vscode.workspace.save(uri),
+        );
+      },
+    );
+
+    // Handler for save command: a document of a space waits for its room.
+    this._messageRouter.registerHandler("save", async () => {
+      await vscode.commands.executeCommand("workbench.action.files.save");
     });
 
     // Handler for opening external URLs (e.g., YouTube videos)
