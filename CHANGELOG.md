@@ -2,7 +2,13 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
-## [0.1.21] - Unreleased
+## [0.1.22] - Unreleased
+
+### Added
+
+- **Copilot in a Datalayer session**: Datalayer: Attach Copilot to a Session takes an invite code; a mention of the attached agent shows a notification and opens in Copilot Chat, filled in and not sent (`datalayer.nexus.autoSubmit` sends it); Datalayer: Answer in Session posts the reply
+
+## [0.1.21] - 2026-12-29
 
 ### Added
 
