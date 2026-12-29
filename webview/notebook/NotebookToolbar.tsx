@@ -17,7 +17,11 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { NotebookCollaborators, notebookStore } from "@datalayer/jupyter-react";
+import {
+  NotebookCollaborators,
+  NotebookCollaboratorsSelfContext,
+  notebookStore,
+} from "@datalayer/jupyter-react";
 import { Box } from "@datalayer/primer-addons";
 import { MessageHandlerContext } from "../services/messageHandler";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
@@ -467,7 +471,7 @@ export const NotebookToolbar: React.FC<NotebookToolbarProps> = ({
               disabled={false}
             />
 
-            {/* Who else is in the notebook's room, then Share: read from the
+            {/* Who is in the notebook's room, then Share: read from the
                 room's own presence, so nothing is asked for them. */}
             {inRoom && (
               <Box
@@ -479,11 +483,15 @@ export const NotebookToolbar: React.FC<NotebookToolbarProps> = ({
                   paddingRight: 2,
                 }}
               >
-                <NotebookCollaborators
-                  notebookId={notebookId}
-                  size={20}
-                  max={5}
-                />
+                {/* The person is listed too, first: the stack is there from
+                    the moment the notebook is joined, the others beside. */}
+                <NotebookCollaboratorsSelfContext.Provider value={true}>
+                  <NotebookCollaborators
+                    notebookId={notebookId}
+                    size={20}
+                    max={5}
+                  />
+                </NotebookCollaboratorsSelfContext.Provider>
                 <ShareButton
                   onShare={() => messageHandler?.send(SHARE_MESSAGE)}
                 />

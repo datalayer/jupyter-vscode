@@ -67,6 +67,7 @@ import {
   type EditorCollaborationState,
 } from "@datalayer/docs";
 import type { EditorCollaborationReport } from "@datalayer/docs/lib/collaboration/EditorCollaboration";
+import { CollaborationSelfContext } from "@datalayer/docs/lib/collaboration/state";
 import { Flash } from "@primer/react";
 import type { DocumentRoom } from "../hooks/useDocumentRoom";
 import { LexicalVSCodeLLMProvider } from "../services/completion/lexicalLLMProvider";
@@ -824,11 +825,15 @@ function LexicalEditorInner({
       >
         {room && (
           <Suspense fallback={null}>
-            <EditorCollaboration
-              collaboration={room}
-              header={header}
-              onState={setReported}
-            />
+            {/* The header's people list the person too, first: the stack is
+                there from the moment the document is joined. */}
+            <CollaborationSelfContext.Provider value={true}>
+              <EditorCollaboration
+                collaboration={room}
+                header={header}
+                onState={setReported}
+              />
+            </CollaborationSelfContext.Provider>
           </Suspense>
         )}
         <ContentEditable

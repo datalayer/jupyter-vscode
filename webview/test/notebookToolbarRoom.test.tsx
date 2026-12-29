@@ -9,9 +9,9 @@
 /**
  * The notebook's toolbar and its room: in a room the people of the
  * notebook (the notebook package's own `NotebookCollaborators`, given the
- * notebook's id) come just before the Share button, at the right edge,
- * and a press on Share asks the extension for the Share panel; outside a
- * room the toolbar shows neither.
+ * notebook's id, the person listed too) come just before the Share button,
+ * at the right edge, and a press on Share asks the extension for the
+ * Share panel; outside a room the toolbar shows neither.
  */
 
 // The module asks VS Code for its API when it loads: here it is its
@@ -23,12 +23,14 @@ vi.mock("../services/messageHandler", async () => {
 // The notebook package is the editor itself: here, its store without a
 // notebook and a stand-in for its people.
 vi.mock("@datalayer/jupyter-react", async () => {
-  const { createElement } = await import("react");
+  const { createContext, createElement, useContext } = await import("react");
+  const NotebookCollaboratorsSelfContext = createContext(false);
   return {
     notebookStore: {
       getState: () => ({ notebooks: new Map() }),
       subscribe: () => () => undefined,
     },
+    NotebookCollaboratorsSelfContext,
     NotebookCollaborators: (props: {
       notebookId: string;
       size?: number;
@@ -38,6 +40,8 @@ vi.mock("@datalayer/jupyter-react", async () => {
         "data-testid": "people",
         "data-notebook": props.notebookId,
         "data-max": props.max,
+        // Whether the person is listed too, as the package reads it.
+        "data-self": String(useContext(NotebookCollaboratorsSelfContext)),
       }),
   };
 });
@@ -91,6 +95,8 @@ describe("NotebookToolbar in a room", () => {
     const [people, share] = Array.from(group!.children);
     expect(people?.getAttribute("data-testid")).toBe("people");
     expect(people?.getAttribute("data-notebook")).toBe("nb-1");
+    // The person is in the stack too: it is there before anybody else comes.
+    expect(people?.getAttribute("data-self")).toBe("true");
     expect(share?.getAttribute("data-testid")).toBe("share-button");
     // Nothing of the toolbar comes after the group.
     expect(group!.nextElementSibling).toBeNull();
