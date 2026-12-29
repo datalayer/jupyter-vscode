@@ -2,6 +2,25 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.19] - 2026-12-29
+
+### Changed
+
+- **Home shows your agents by name, with their sessions under them**, as the web's signed-in Home: "N agents on · N sessions open", a By agent / Separate toggle and See all sessions. Each session has the web's actions: Chat, Plays, Edit, Pause, Resume and Remove. The lists are read at once, not one after the other
+- **Icons as on the web**, and Agent Studio's sparkle in the activity bar
+
+### Fixed
+
+- An agent with no session keeps its row and its actions
+- Starting, pausing and resuming show their phase instead of _Running_
+- A local session is shown running only when a runtime holds it
+
+## [0.1.18] - 2026-12-28
+
+### Changed
+
+- **JupyterLab 4.7**: the `@jupyterlab` ranges and the `jupyterlab` floors are 4.7; 4.6 is no longer supported. `@datalayer/loro-sync` 2.2.2
+
 ## [0.1.17] - 2026-12-28
 
 ### Added
