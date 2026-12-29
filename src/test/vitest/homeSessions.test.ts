@@ -10,7 +10,9 @@
  * given name nor a ULID), another person's agent said shared, a catalogue
  * agent by its agentspec, a team run by its team, a record in no known form
  * said and not listed; the groups in the order of their first session, each
- * saying where its agent stands; the details line; the line beside the
+ * saying where its agent stands — a runtime with no session its own row, a
+ * phase under way said as such, a local session running only where a
+ * runtime holds it; the details line; the line beside the
  * heading; the view kept, the default until one is chosen; and what the
  * host adds to agent-runtimes' rows.
  */
@@ -29,6 +31,7 @@ import {
   agentNameOf,
   DEFAULT_HOME_SESSIONS_VIEW,
   entryKeyOf,
+  groupStateSaid,
   HOME_SESSIONS_WORDS,
   homeSessionGroupsOf,
   homeSessionLinesOf,
@@ -97,6 +100,7 @@ const session = (
   turns: 1,
   lineageSaid: "",
   startedAt: "2026-12-29T03:00:00Z",
+  heldIn: "",
   ...over,
 });
 
@@ -147,6 +151,7 @@ describe("the names", () => {
           },
           where: "On this machine — p",
           turns: 4,
+          heldIn: "/p",
         }),
       ],
       apps,
@@ -199,7 +204,7 @@ describe("the groups", () => {
       ],
       apps,
     );
-    const groups = homeSessionGroupsOf(lines, agents, runtimeApps);
+    const groups = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(
       groups.map((group) => [
         group.name,
@@ -220,9 +225,135 @@ describe("the groups", () => {
       [session("S1", "agent:writer", { runtimeUid: RUNTIME_E.toUpperCase() })],
       apps,
     );
-    const [group] = homeSessionGroupsOf(lines, agents, runtimeApps);
+    const [group] = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(group?.state).toBe("running");
     expect(group?.runtime?.uid).toBe(RUNTIME_E);
+  });
+
+  it("lists a runtime that runs no listed session, with its actions", () => {
+    const groups = homeSessionGroupsOf([], { agents, runtimeApps, apps });
+    expect(
+      groups.map((group) => [
+        group.key,
+        group.name,
+        group.ownApp,
+        group.state,
+        group.lines.length,
+        group.runtime?.actions,
+      ]),
+    ).toEqual([
+      [
+        `runtime:${RUNTIME_E}`,
+        "pharmaciens-bayart-elouges",
+        ELOUGES,
+        "running",
+        0,
+        agents[0]?.actions,
+      ],
+      [
+        `runtime:${RUNTIME_H}`,
+        "pharmaciens-bayart-hensies",
+        HENSIES,
+        "paused",
+        0,
+        agents[1]?.actions,
+      ],
+    ]);
+    expect(agents[0]?.actions).toEqual(
+      expect.arrayContaining(["new-session", "pause", "remove"]),
+    );
+    // Its own sessions' group holds it: it is not listed twice.
+    const { lines } = homeSessionLinesOf([session("S1", ELOUGES)], apps);
+    expect(
+      homeSessionGroupsOf(lines, { agents, runtimeApps, apps }).map(
+        (group) => group.key,
+      ),
+    ).toEqual([ELOUGES, `runtime:${RUNTIME_H}`]);
+  });
+
+  it("says a runtime starting, pausing or resuming by its phase, never Running", () => {
+    const changing = homeAgentsOf(
+      ["starting", "pausing", "resuming"].map((phase, index) => ({
+        uid: `01MCHANGING0000000000000${index}`,
+        given_name: phase,
+        kind: "agent",
+        phase,
+      })),
+    );
+    const starting = changing.find((agent) => agent.phase === "starting");
+    const { lines } = homeSessionLinesOf([session("S1", ELOUGES)], apps);
+    const groups = homeSessionGroupsOf(lines, {
+      agents: changing,
+      runtimeApps: { [starting?.uid ?? ""]: ELOUGES },
+      apps,
+    });
+    expect(groups[0]?.runtime).toBe(starting);
+    expect(
+      groups.map((group) => [group.state, groupStateSaid(group)]).sort(),
+    ).toEqual([
+      ["changing", "Pausing"],
+      ["changing", "Resuming"],
+      ["changing", "Starting"],
+    ]);
+    expect(() =>
+      groupStateSaid({ key: "K", state: "changing", runtime: undefined }),
+    ).toThrow("changes on no runtime");
+  });
+
+  it("runs a local session only where a local runtime holds it", () => {
+    const local = {
+      kind: "local" as const,
+      folder: "/p",
+      folderName: "p",
+      url: "u",
+    };
+    const { lines } = homeSessionLinesOf(
+      [
+        session("L1", "writer", {
+          key: "local:/p:L1",
+          place: local,
+          where: "On this machine — p",
+          heldIn: "/p",
+        }),
+        // Paused, its own runtime gone: listed by a runtime that answered.
+        session("L2", "writer", {
+          key: "local:/p:L2",
+          place: local,
+          where: "On this machine — p",
+          state: "paused",
+        }),
+        // The same, listed by another runtime too: listed once.
+        session("L2", "writer", {
+          key: "local:/q:L2",
+          place: { ...local, folder: "/q", folderName: "q" },
+          where: "On this machine — q",
+          state: "paused",
+        }),
+        // Open in another host: no local runtime of these holds it.
+        session("L3", "writer", {
+          key: "local:/p:L3",
+          place: local,
+          where: "On this machine — p",
+        }),
+      ],
+      apps,
+    );
+    const groups = homeSessionGroupsOf(lines, {
+      agents: [],
+      runtimeApps: {},
+      apps,
+    });
+    expect(
+      groups.map((group) => [
+        group.key,
+        group.state,
+        group.lines.map((line) => line.session.key),
+      ]),
+    ).toEqual([
+      ["local:/p|writer", "running", ["local:/p:L1"]],
+      ["local|writer", "stopped", ["local:/p:L2", "local:/p:L3"]],
+    ]);
+    expect(lines[3]?.details).toBe("bills-reviewer · 1 turn");
   });
 
   it("says the agents on and the sessions open and paused", () => {
@@ -234,7 +365,7 @@ describe("the groups", () => {
       ],
       apps,
     );
-    const groups = homeSessionGroupsOf(lines, agents, runtimeApps);
+    const groups = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(nowSaid({ agents, runtimeApps }, groups)).toBe(
       "1 agent on · 2 sessions open · 1 paused",
     );
@@ -299,6 +430,40 @@ describe("what the host adds", () => {
       turns: 3,
       lineageSaid: "",
       startedAt: "2026-12-20T10:00:00Z",
+      heldIn: "",
+    });
+  });
+
+  it("says the folder of the local runtime that holds a row, none for one it does not hold", () => {
+    const place = {
+      kind: "local" as const,
+      folder: "/home/ada/project",
+      folderName: "project",
+      url: "http://127.0.0.1:41231",
+    };
+    const entries: SessionEntry[] = [true, false].map((held, index) => ({
+      ...listedSessionOf({
+        uid: `01MSESSION000000000000000${index}`,
+        agent_uid: "01KAGENT00000000000000000A",
+        agentspec: { id: "writer", name: "Writer" },
+        title: "A talk",
+        state: held ? "open" : "paused",
+        held,
+        started_at: "2026-12-20T10:00:00Z",
+        archived: false,
+      }),
+      place,
+      elsewhere: false,
+    }));
+    const listed = listedHomeSessionsOf(
+      homeSessionsOf(entries, agents),
+      new Map(entries.map((entry) => [entryKeyOf(entry), entry])),
+    );
+    expect(
+      Object.fromEntries(listed.map((one) => [one.uid, one.heldIn])),
+    ).toEqual({
+      "01MSESSION0000000000000000": "/home/ada/project",
+      "01MSESSION0000000000000001": "",
     });
   });
 

@@ -83,6 +83,7 @@ import {
   type HomeSessionGroup,
   type HomeSessionLine,
   type HomeSessionsView,
+  groupStateSaid,
   homeSessionGroupsOf,
   homeSessionLinesOf,
   homeSessionsViewAt,
@@ -107,6 +108,7 @@ const VIEW_ICONS: Record<HomeSessionsView, Icon> = {
 /** The tone of the dot that says where an agent stands, in the theme's tokens. */
 const GROUP_STATE_TONE: Record<HomeGroupState, string> = {
   running: "success.fg",
+  changing: "accent.fg",
   paused: "attention.fg",
   stopped: "fg.subtle",
   team: "fg.subtle",
@@ -157,8 +159,17 @@ export interface AgentsAndSessionsProps {
   onView: (view: HomeSessionsView) => void;
 }
 
-/** Where an agent stands, at its name: a dot in its tone and its word, said whole on hover. */
-function GroupStateView({ state }: { state: HomeGroupState }) {
+/**
+ * Where an agent stands, at its name: a dot in its tone and its word — a
+ * runtime changing by its phase — said whole on hover.
+ *
+ * @param props - The component's props.
+ * @param props.group - The agent's group.
+ *
+ * @returns The dot and its word; nothing for a team's runs.
+ */
+function GroupStateView({ group }: { group: HomeSessionGroup }) {
+  const { state } = group;
   if (state === "team") {
     return null;
   }
@@ -188,7 +199,7 @@ function GroupStateView({ state }: { state: HomeGroupState }) {
           flexShrink: 0,
         }}
       />
-      {WORDS.groupState[state]}
+      {groupStateSaid(group)}
     </Box>
   );
 }
@@ -216,7 +227,10 @@ export function AgentsAndSessions({
   );
   const groups = useMemo(
     () =>
-      homeSessionGroupsOf(lines, state?.agents ?? [], state?.runtimeApps ?? {}),
+      homeSessionGroupsOf(
+        lines,
+        state ?? { agents: [], runtimeApps: {}, apps: [] },
+      ),
     [lines, state],
   );
   const nameOfAgent = (agent: HomeAgent): string =>
@@ -428,7 +442,7 @@ export function AgentsAndSessions({
               {HOME_WORDS.alwaysOn}
             </Label>
           ) : null}
-          <GroupStateView state={group.state} />
+          <GroupStateView group={group} />
           <Box
             sx={{
               display: "flex",

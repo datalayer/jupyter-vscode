@@ -176,9 +176,9 @@ describe("AgentsHome.read", () => {
     expect(listRuntimes).not.toHaveBeenCalled();
     expect(apps).not.toHaveBeenCalled();
     expect(datalayer).not.toHaveBeenCalled();
-    expect(read.sessions.map((session) => session.place.kind)).toEqual([
-      "local",
-    ]);
+    expect(
+      read.sessions.map((session) => [session.place.kind, session.heldIn]),
+    ).toEqual([["local", "/home/ada/project"]]);
   });
 
   it("says a list it could not read and lists the others", async () => {

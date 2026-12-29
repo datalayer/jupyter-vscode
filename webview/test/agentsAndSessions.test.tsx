@@ -84,6 +84,7 @@ const session = (
   turns: 1,
   lineageSaid: "",
   startedAt: "2026-12-29T03:00:00Z",
+  heldIn: "",
   ...over,
 });
 
@@ -170,6 +171,56 @@ describe("AgentsAndSessions", () => {
     ).toBeNull();
     fireEvent.click(screen.getByText("See all sessions"));
     expect(post).toHaveBeenLastCalledWith({ type: "sessions-all" });
+  });
+
+  it("lists an agent with no session, with its actions", () => {
+    const PAUSED = "01KPAUSED00000000000000000";
+    const { post } = draw({
+      ...STATE,
+      agents: [
+        ...STATE.agents,
+        ...homeAgentsOf([
+          {
+            uid: PAUSED,
+            kind: "agent",
+            phase: "paused",
+            agent_spec_id: "analyst",
+          },
+        ]),
+      ],
+    });
+    const group = document.querySelector(
+      `[data-home-group="runtime:${PAUSED}"]`,
+    ) as HTMLElement;
+    expect(group).not.toBeNull();
+    expect(within(group).getByText("analyst")).toBeTruthy();
+    expect(within(group).getByText("Paused")).toBeTruthy();
+    expect(group.querySelectorAll("[data-home-session]")).toHaveLength(0);
+    fireEvent.click(
+      within(group).getByRole("button", { name: "Resume analyst" }),
+    );
+    expect(post).toHaveBeenLastCalledWith({
+      type: "agents-act",
+      target: "agent",
+      uid: PAUSED,
+      action: "resume",
+    });
+  });
+
+  it("says an agent starting by its phase, not Running", () => {
+    draw({
+      ...STATE,
+      agents: homeAgentsOf([
+        { uid: RUNTIME, kind: "agent", phase: "starting", agent_uid: APP },
+      ]),
+    });
+    const group = document.querySelector(
+      `[data-home-group="${APP}"]`,
+    ) as HTMLElement;
+    const state = group.querySelector("[data-home-group-state]");
+    expect(state?.getAttribute("data-home-group-state")).toBe("changing");
+    expect(state?.textContent).toBe("Starting");
+    expect(within(group).queryByText("Running")).toBeNull();
   });
 
   it("switches to Separate, and lists the agents by their name there", () => {
