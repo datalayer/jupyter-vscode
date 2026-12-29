@@ -3,7 +3,7 @@
   "publisher": "Datalayer",
   "displayName": "Datalayer",
   "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -94,16 +94,18 @@
     "@datalayer/core": "^1.3.9",
     "@datalayer/decks": "^1.0.46",
     "@datalayer/design": "^1.0.19",
-    "@datalayer/docs": "^1.0.13",
+    "@datalayer/docs": "^1.0.17",
     "@datalayer/jupyter-react": "^2.0.35",
-    "@datalayer/loro-sync": "^2.2.2",
-    "@datalayer/primer-addons": "^1.0.68",
+    "@datalayer/loro-sync": "^2.3.0",
+    "@datalayer/primer-addons": "^1.0.69",
     "@datalayer/reactor": "^1.5.11",
     "@excalidraw/excalidraw": "^0.18.0",
     "@github/keytar": "^7.10.6",
     "@jupyter/ydoc": "^4.1.1",
     "@jupyterlab/services": "^7.7.0",
     "@lexical/code": "0.49.0",
+    "@lexical/extension": "0.49.0",
+    "@lexical/history": "0.49.0",
     "@lexical/html": "0.49.0",
     "@lexical/link": "0.49.0",
     "@lexical/list": "0.49.0",
@@ -874,7 +876,7 @@
         {
           "id": "datalayerAgentStudio",
           "name": "Agent Studio",
-          "icon": "$(sparkle)",
+          "icon": "$(star-full)",
           "contextualTitle": "Datalayer Agent Studio",
           "initialSize": 5
         },
@@ -2998,6 +3000,18 @@
             }
           }
         ]
+      }
+    ],
+    "colors": [
+      {
+        "id": "datalayer.spacesIconForeground",
+        "description": "The colour of the icons in the Datalayer Spaces tree.",
+        "defaults": {
+          "light": "#1ABC9C",
+          "dark": "#2ECC71",
+          "highContrast": "#2ECC71",
+          "highContrastLight": "#117A65"
+        }
       }
     ]
   }

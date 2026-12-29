@@ -20,6 +20,7 @@
 import { getServiceContainer } from "../../extension";
 import { LexicalDocument } from "../../models/lexicalDocument";
 import { DocumentBridge } from "../bridges/documentBridge";
+import { documentUidOfPath } from "../documents/documentPath";
 import { documentRoomUserOf } from "./documentRoomHost";
 
 /**
@@ -95,12 +96,8 @@ export class LexicalCollaborationService {
       let documentId = queryParams.get("docId");
 
       if (!documentId) {
-        // Try to extract from URI path: datalayer://Space/DOCUMENT_UID/Document.docs
-        const pathParts = document.uri.path.split("/").filter((p) => p);
-        if (pathParts.length >= 2) {
-          // Second to last part is the document UID
-          documentId = pathParts[pathParts.length - 2] ?? null;
-        }
+        // The path's room: datalayer://Space/<uid>/Document.docs
+        documentId = documentUidOfPath(document.uri.path) ?? null;
 
         // Fallback to metadata lookup as last resort
         if (!documentId) {

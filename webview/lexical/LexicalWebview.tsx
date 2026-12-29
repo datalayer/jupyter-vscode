@@ -32,6 +32,7 @@ import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 import { useRuntimeManager } from "../hooks/useRuntimeManager";
 import {
   createLexicalStore,
+  documentAccessOf,
   type CollaborationConfig,
 } from "../stores/lexicalStore";
 import { lexicalStore, type InlineCompletionConfig } from "@datalayer/docs";
@@ -211,7 +212,8 @@ function LexicalWebviewInner({
           break;
         }
         case "collaboration-changed": {
-          // Another person signed in, or nobody: their room, or none.
+          // Another person signed in, or nobody: their room, or why the
+          // document has none (read only then).
           store
             .getState()
             .setCollaborationConfig(
@@ -438,7 +440,8 @@ function LexicalWebviewInner({
       store.getState().setContent(newContent);
       vscode.setState({ content: newContent });
 
-      if (!store.getState().collaborationConfig.enabled) {
+      const { collaborationConfig, isEditable } = store.getState();
+      if (documentAccessOf(collaborationConfig, isEditable).sendsEdits) {
         if (!store.getState().isInitialLoad) {
           vscode.postMessage({
             type: "contentChanged",
@@ -458,6 +461,10 @@ function LexicalWebviewInner({
   const contentRevision = store((state) => state.contentRevision);
   const isEditable = store((state) => state.isEditable);
   const collaborationConfig = store((state) => state.collaborationConfig);
+  const access = useMemo(
+    () => documentAccessOf(collaborationConfig, isEditable),
+    [collaborationConfig, isEditable],
+  );
   // The room of a Datalayer document: the door is asked once when the
   // document opens, through the extension host. A file has none.
   const collaborationDocumentId = collaborationConfig.documentId;
@@ -515,7 +522,8 @@ function LexicalWebviewInner({
                     onSave={handleSave}
                     onContentChange={handleContentChange}
                     showToolbar={true}
-                    editable={isEditable}
+                    editable={access.editable}
+                    notice={access.notice}
                     collaboration={collaboration}
                     userInfo={userInfo}
                     selectedRuntime={selectedRuntime}

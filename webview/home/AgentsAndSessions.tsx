@@ -20,8 +20,8 @@
  * (the Datalayer Chat on it), *Plays* (its agent's plays on Datalayer, for
  * one of the person's agents) and *Remove*, confirmed by the host. An
  * agent's header row: *New session* on a running agent, pause, resume,
- * remove, and its page in the Studio. Beside them, the new deck, spreadsheet
- * and document, and the decks.
+ * remove, and its page in the Studio. Beside them, *New*: a document, a
+ * notebook, a spreadsheet or a deck (a pick in its menu creates one too).
  *
  * The rows' verbs and their words are agent-runtimes' `portable/agentsHome`;
  * the naming, the grouping and the web's words are `ui/home/homeSessions`,
@@ -43,7 +43,7 @@ import {
   SegmentedControl,
   Text,
 } from "@primer/react";
-import { Box, BusyDots, Card } from "@datalayer/primer-addons";
+import { Box, BusyDots, Card, SplitButton } from "@datalayer/primer-addons";
 import {
   ArrowRightIcon,
   CommentDiscussionIcon,
@@ -54,6 +54,7 @@ import {
   PauseIcon,
   PencilIcon,
   PlayIcon,
+  NotebookIcon,
   PlusIcon,
   RowsIcon,
   SignInIcon,
@@ -71,9 +72,11 @@ import {
   type HomeAgent,
   STATE_MARKS,
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
-import type {
-  AgentsHomeState,
-  HomePageMessage,
+import {
+  type AgentsHomeState,
+  HOME_ARTIFACTS,
+  type HomeArtifact,
+  type HomePageMessage,
 } from "../../src/ui/home/homeSnapshot";
 import {
   agentNameOf,
@@ -104,6 +107,21 @@ const VIEW_ICONS: Record<HomeSessionsView, Icon> = {
   grouped: StackIcon,
   separate: RowsIcon,
 };
+
+/** Each artifact's mark in the *New* button. */
+const ARTIFACT_ICONS: Record<HomeArtifact, Icon> = {
+  document: FileIcon,
+  notebook: NotebookIcon,
+  spreadsheet: TableIcon,
+  deck: FileMediaIcon,
+};
+
+/** The *New* button's menu: document, notebook, spreadsheet, deck. */
+const NEW_OPTIONS = HOME_ARTIFACTS.map(({ artifact, label }) => ({
+  value: artifact,
+  label,
+  icon: ARTIFACT_ICONS[artifact],
+}));
 
 /** The tone of the dot that says where an agent stands, in the theme's tokens. */
 const GROUP_STATE_TONE: Record<HomeGroupState, string> = {
@@ -793,7 +811,7 @@ export function AgentsAndSessions({
           </Link>
         </Box>
       </Box>
-      {/* What is made here: a deck, a spreadsheet, a document, and the decks. */}
+      {/* New: a document, a notebook, a spreadsheet or a deck; the refresh at the row's end. */}
       <Box
         sx={{
           display: "flex",
@@ -804,34 +822,14 @@ export function AgentsAndSessions({
           pb: 2,
         }}
       >
-        <Button
+        <SplitButton<HomeArtifact>
           size="small"
-          leadingVisual={FileMediaIcon}
-          onClick={() => post({ type: "new-file", kind: "deck" })}
-        >
-          New deck
-        </Button>
-        <Button
-          size="small"
-          leadingVisual={TableIcon}
-          onClick={() => post({ type: "new-file", kind: "cells" })}
-        >
-          New spreadsheet
-        </Button>
-        <Button
-          size="small"
-          leadingVisual={FileIcon}
-          onClick={() => post({ type: "new-file", kind: "docs" })}
-        >
-          New document
-        </Button>
-        <Button
-          size="small"
-          variant="invisible"
-          onClick={() => post({ type: "decks", action: "open" })}
-        >
-          Open decks
-        </Button>
+          aria-label="Create"
+          menuLabel="Create another kind"
+          options={NEW_OPTIONS}
+          onRun={(artifact) => post({ type: "new", artifact })}
+          onPick={(artifact) => post({ type: "new", artifact })}
+        />
         <IconButton
           icon={SyncIcon}
           size="small"

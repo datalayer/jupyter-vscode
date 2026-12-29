@@ -24,6 +24,7 @@ import { getServiceContainer } from "../../extension";
 import { Document } from "../../models/spaceItem";
 import { DatalayerFileSystemProvider } from "../../providers/documentsFileSystemProvider";
 import { detectDocumentType } from "../../utils/documentUtils";
+import { documentPathOf, isDocumentPathOf } from "../documents/documentPath";
 
 /**
  * Metadata for a downloaded document.
@@ -408,48 +409,35 @@ export class DocumentBridge {
             metadata.localPath,
           );
 
-          if (existingVirtualUri) {
+          // A cached URI is reused only when it names the document's room:
+          // one cached without the uid in its path is built again.
+          if (
+            existingVirtualUri &&
+            isDocumentPathOf(existingVirtualUri.path, document.uid)
+          ) {
             return existingVirtualUri;
-          } else {
-            // If for some reason the virtual mapping is lost, recreate it
-            const cleanName = docName.replace(/\.[^/.]+$/, "");
-
-            // Sanitize space name for URI compatibility
-            const sanitizedSpaceName = metadata.spaceName
-              ? metadata.spaceName
-                  .replace(/:/g, "-")
-                  .replace(/[<>"\\|?*]/g, "_")
-                  .trim()
-              : null;
-
-            const virtualPath = sanitizedSpaceName
-              ? `${sanitizedSpaceName}/${cleanName}${extension}`
-              : `${cleanName}${extension}`;
-
-            const virtualUri = fileSystemProvider.registerMapping(
-              virtualPath,
-              metadata.localPath,
-            );
-
-            return virtualUri;
           }
+          if (existingVirtualUri) {
+            fileSystemProvider.removeMapping(existingVirtualUri);
+            this.documentMetadata.delete(existingVirtualUri.toString());
+          }
+          return this.registerVirtualUri(
+            documentPathOf(
+              metadata.spaceName,
+              document.uid,
+              cleanName,
+              extension,
+            ),
+            metadata,
+          );
         }
       }
 
       // Write document content to local file
       await writeDocumentContent(document, localPath, isNotebook, isLexical);
 
-      // Verify the file was written successfully and wait a bit for filesystem
       if (!fs.existsSync(localPath)) {
         throw new Error(`Failed to write file to ${localPath}`);
-      }
-
-      // Small delay to ensure file system operations are complete
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      // Double-check the file exists after the delay
-      if (!fs.existsSync(localPath)) {
-        throw new Error(`File disappeared after writing: ${localPath}`);
       }
 
       // Store metadata
@@ -467,43 +455,36 @@ export class DocumentBridge {
       // (clearDocument, ensureRuntime, getMetadataById)
       this.documentMetadata.set(document.uid, metadata);
 
-      // Create a virtual URI that shows clean path structure
-      // Sanitize space name for URI compatibility (remove characters that cause URI errors)
-      const sanitizedSpaceName = spaceName
-        ? spaceName
-            .replace(/:/g, "-") // Replace colons with dashes (colons are illegal in URI paths)
-            .replace(/[<>"\\|?*]/g, "_") // Replace other problematic characters
-            .trim()
-        : null;
-
-      // CRITICAL: Include document UID in the path to guarantee uniqueness
-      // Multiple documents with the same name in the same space would otherwise collide
-      // Format: spaceName/UID/documentName.extension
-      // This keeps the filename clean for tab titles while ensuring path uniqueness
-      const virtualPath = sanitizedSpaceName
-        ? `${sanitizedSpaceName}/${document.uid}/${cleanName}${extension}`
-        : `${document.uid}/${cleanName}${extension}`;
-
-      // Register the mapping with the file system provider
-      const fileSystemProvider = DatalayerFileSystemProvider.getInstance();
-      const virtualUri = fileSystemProvider.registerMapping(
-        virtualPath,
-        localPath,
+      return this.registerVirtualUri(
+        documentPathOf(spaceName, document.uid, cleanName, extension),
+        metadata,
       );
-
-      // CRITICAL: Also store metadata by URI for fast O(1) lookups in editor/provider code
-      // The UID is embedded in the path, making each URI globally unique
-      // This enables direct lookup via getDocumentMetadata(uri)
-      this.documentMetadata.set(virtualUri.toString(), metadata);
-
-      // Persist metadata to storage (fire and forget)
-      void this.saveMetadata();
-
-      // Virtual URI created successfully (UID is embedded in path, no query params needed)
-      return virtualUri;
     } catch (error) {
       throw error;
     }
+  }
+
+  /**
+   * Maps a document's `datalayer:` path to its local file, and keeps its
+   * metadata under the URI for the editors' lookups.
+   *
+   * @param virtualPath - The path, the uid before the file name.
+   * @param metadata - What is known of the document, with its local file.
+   *
+   * @returns The `datalayer:` URI the editors open.
+   */
+  private registerVirtualUri(
+    virtualPath: string,
+    metadata: DocumentMetadata,
+  ): vscode.Uri {
+    const virtualUri =
+      DatalayerFileSystemProvider.getInstance().registerMapping(
+        virtualPath,
+        metadata.localPath,
+      );
+    this.documentMetadata.set(virtualUri.toString(), metadata);
+    void this.saveMetadata();
+    return virtualUri;
   }
 
   /**
