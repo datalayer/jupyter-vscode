@@ -99,6 +99,13 @@ import {
   readSessionConversation,
   type SessionConversation,
 } from "../chat/sessionRecord";
+import {
+  isSessionAddress,
+  readSessionSharing,
+  saveSessionSharing,
+  type SessionSharingDeps,
+  sessionSharingOf,
+} from "../chat/sessionSharing";
 import type { OpenSessionRequest } from "../chat/sessionVerbs";
 import {
   type AgentChatSettings,
@@ -478,7 +485,10 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
       return;
     }
     const type = (raw as { type?: unknown }).type;
-    if (await this.handleDocumentToolMessage(type, raw)) {
+    if (
+      (await this.handleDocumentToolMessage(type, raw)) ||
+      (await this.handleSessionSharingMessage(type, raw))
+    ) {
       return;
     }
     if (type === "ready") {
@@ -770,6 +780,97 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
       }
     }
     return undefined;
+  }
+
+  /**
+   * Answers the page's messages of a session's sharing:
+   * `session-sharing-read` and `session-sharing-save`.
+   *
+   * @param type - What the page says the message is.
+   * @param raw - The message, as the page posted it.
+   *
+   * @returns Whether it was one of theirs.
+   */
+  private async handleSessionSharingMessage(
+    type: unknown,
+    raw: object,
+  ): Promise<boolean> {
+    if (type !== "session-sharing-read" && type !== "session-sharing-save") {
+      return false;
+    }
+    const { requestId, address, sharing } = raw as {
+      requestId?: unknown;
+      address?: unknown;
+      sharing?: unknown;
+    };
+    if (typeof requestId === "string") {
+      await this.answerSessionSharing(requestId, address, sharing, type);
+    }
+    return true;
+  }
+
+  /**
+   * What a read or a save of a session's sharing needs: ai-agents' and
+   * IAM's addresses and the person's token, which never reaches the view.
+   *
+   * @returns The deps, at the time of the call.
+   */
+  private sessionSharingDeps(): SessionSharingDeps {
+    const services = getValidatedSettingsGroup("services");
+    return {
+      aiAgentsUrl: services.aiAgentsUrl,
+      iamUrl: services.iamUrl,
+      token: this.authProvider.isAuthenticated()
+        ? this.authProvider.getToken() || null
+        : null,
+      fetch: (input, init) => fetch(input, init),
+    };
+  }
+
+  /**
+   * Answers the view's `session-sharing-read` (the session's sharing and
+   * the names of its people, two requests at most) and
+   * `session-sharing-save` (saved whole), as `session-sharing` under the
+   * request's id: the read, or the sentence of a refusal.
+   *
+   * @param requestId - The id the view's request is answered under.
+   * @param address - The session's address, `<AGENT_ULID>:<SESSION_ULID>`.
+   * @param sharing - For a save, whom it is shared with at each level.
+   * @param type - Which of the two was asked.
+   */
+  private async answerSessionSharing(
+    requestId: string,
+    address: unknown,
+    sharing: unknown,
+    type: "session-sharing-read" | "session-sharing-save",
+  ): Promise<void> {
+    let read: unknown = null;
+    let error: string | null = null;
+    try {
+      if (!isSessionAddress(address)) {
+        throw new Error("This is not a session's address.");
+      }
+      if (type === "session-sharing-read") {
+        read = await readSessionSharing(this.sessionSharingDeps(), address);
+      } else {
+        if (!sharing || typeof sharing !== "object") {
+          throw new Error("A sharing is saved whole.");
+        }
+        await saveSessionSharing(
+          this.sessionSharingDeps(),
+          address,
+          sessionSharingOf(sharing),
+        );
+      }
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure);
+    }
+    void this.view?.webview.postMessage({
+      type: "session-sharing",
+      requestId,
+      read,
+      error,
+    });
   }
 
   /**

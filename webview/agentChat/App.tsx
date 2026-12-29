@@ -36,6 +36,7 @@ import { PlusIcon } from "@primer/octicons-react";
 
 import type { IAgentRuntimesClient } from "@datalayer/agent-runtimes/lib/client/IAgentRuntimesClient";
 import { AgentRuntimesClientProvider } from "@datalayer/agent-runtimes/lib/client/AgentRuntimesClientContext";
+import { ChatSessionHeaderProvider } from "@datalayer/agent-runtimes/lib/chat/base/SessionCollaborators";
 import { agentRuntimesUrlOf } from "@datalayer/agent-runtimes/lib/portable/sessions";
 
 import {
@@ -60,6 +61,7 @@ import {
   sessionProtocol,
 } from "../../src/chat/openSession";
 import type { ReadSessionConversation } from "../../src/chat/sessionRecord";
+import { isSessionAddress } from "../../src/chat/sessionSharing";
 import {
   RUNTIME_AGENT_WORDS,
   type RuntimeAgent,
@@ -70,6 +72,10 @@ import {
 import type { OpenSessionRequest } from "../../src/chat/sessionVerbs";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
 import { type CallDocumentTool, useDocumentTools } from "./documentTools";
+import {
+  type SessionSharingApi,
+  useSessionChatHeader,
+} from "./sessionChatHeader";
 import { SessionTranscript } from "./SessionTranscript";
 
 import {
@@ -247,6 +253,8 @@ export interface AppProps {
   callDocumentTool: CallDocumentTool;
   /** Asks the extension host to sign the person for a deployment. */
   signUser: (deploymentUid: string) => Promise<void>;
+  /** Reads and saves a session's sharing, through the extension host. */
+  sessionSharing: SessionSharingApi;
   /** Asks the extension host for a session's conversation, read-only. */
   readSessionConversation: ReadSessionConversation;
   /** Callback to request agent list refresh. */
@@ -313,6 +321,7 @@ function AppInner(props: AppProps): React.JSX.Element {
     documentTools,
     callDocumentTool,
     signUser,
+    sessionSharing,
     readSessionConversation,
     onRefreshAgents,
     onCreateAgent,
@@ -518,6 +527,20 @@ function AppInner(props: AppProps): React.JSX.Element {
 
   // The session talked to on the runtime picked, local or on Datalayer.
   const openedOnRuntime = openedLocal ?? openedDatalayer;
+
+  // The session on Datalayer shown — an application's or one on the
+  // runtime picked: who it is for and its Share in its chat's title bar,
+  // its sharing read once when it is shown.
+  const sharedShown = openedApp ?? openedDatalayer;
+  const sharedAddress = sharedShown
+    ? sharedShown.address ||
+      (sharedShown.agentUid ? `${sharedShown.agentUid}:${sharedShown.uid}` : "")
+    : "";
+  const sessionHeader = useSessionChatHeader(
+    sessionSharing,
+    isSessionAddress(sharedAddress) ? sharedAddress : "",
+    sharedShown?.title ?? "",
+  );
 
   // A runtime picked (not a session): its agents read from its own list,
   // once per pick — `default` on a runtime of the person's, the
@@ -730,20 +753,23 @@ function AppInner(props: AppProps): React.JSX.Element {
     >
       <Suspense fallback={<LoadingChat />}>
         <AgentRuntimesClientProvider client={client}>
-          <LazyAppChat
-            // A new conversation for each deployment picked, or when
-            // its always-on runtime changes; the same listing keeps it.
-            // A session opened from the Sessions view is another.
-            key={`${selectedApp.uid} ${selectedApp.version} ${selectedApp.url} ${selectedApp.agentId} ${openedApp?.uid ?? ""}`}
-            handle={selectedApp}
-            openUid={openedApp?.uid}
-            services={services}
-            user={auth.user}
-            readEditor={readEditor}
-            documentTools={documentTools}
-            callDocumentTool={callDocumentTool}
-            signUser={signUser}
-          />
+          <ChatSessionHeaderProvider value={sessionHeader.header}>
+            <LazyAppChat
+              // A new conversation for each deployment picked, or when
+              // its always-on runtime changes; the same listing keeps it.
+              // A session opened from the Sessions view is another.
+              key={`${selectedApp.uid} ${selectedApp.version} ${selectedApp.url} ${selectedApp.agentId} ${openedApp?.uid ?? ""}`}
+              handle={selectedApp}
+              openUid={openedApp?.uid}
+              services={services}
+              user={auth.user}
+              readEditor={readEditor}
+              documentTools={documentTools}
+              callDocumentTool={callDocumentTool}
+              signUser={signUser}
+            />
+          </ChatSessionHeaderProvider>
+          {sessionHeader.dialog}
         </AgentRuntimesClientProvider>
       </Suspense>
     </ChatErrorBoundary>
@@ -755,71 +781,74 @@ function AppInner(props: AppProps): React.JSX.Element {
     >
       <Suspense fallback={<LoadingChat />}>
         <AgentRuntimesClientProvider client={client}>
-          <LazyChat
-            // A session opened from the Sessions view: its
-            // conversation, over the session API; another open is
-            // another chat.
-            key={
-              openedOnRuntime
-                ? `session:${openedOnRuntime.uid}`
-                : `runtime:${selectedAgent.runtimeName}:${runtimeTalk.agentId}`
-            }
-            protocol={runtimeTalk.protocol}
-            thread={
-              openedOnRuntime
-                ? {
-                    id: openedOnRuntime.uid,
-                    messages: [],
-                    fromRuntime: true,
-                  }
-                : undefined
-            }
-            sessionActions={openedOnRuntime ? {} : undefined}
-            baseUrl={runtimeTalk.baseUrl}
-            authToken={selectedAgent.token}
-            // A session's agent is its own (its application's agent);
-            // otherwise the agent the runtime lists (`default` on a
-            // runtime of the person's, the application's own on an
-            // application's always-on runtime), never assumed. The pod
-            // identifier goes in `runtimeId` for telemetry.
-            agentId={runtimeTalk.agentId}
-            // The editor's theme, never the chat's own (Matrix).
-            // The sidebar is narrow and the indicator at its left edge: its
-            // details open below and to the right, never cut by the edge.
-            kernelIndicatorPosition="se"
-            runtimeId={selectedAgent.runtimeName}
-            height="100%"
-            showHeader={true}
-            showInput={true}
-            autoFocus={true}
-            autoConnect={true}
-            streaming={true}
-            clearOnMount={true}
-            // The active Datalayer notebook's or document's tools.
-            frontendTools={runtimeDocumentTools.frontendTools}
-            // What the editor draws of the session: a terminal's
-            // output in the Terminal panel, the turn in the status bar.
-            onToolCallUpdate={({ display }) => {
-              reportToolDisplay(display);
-            }}
-            onToolCallComplete={({ toolName, result }) => {
-              reportToolResult(toolName, result);
-            }}
-            pendingApprovals={runtimePending}
-            onApproveApproval={(approvalId) => decideLocal(approvalId, true)}
-            onRejectApproval={(approvalId) => decideLocal(approvalId, false)}
-            onMessageSent={() => {
-              noteTurn();
-              reportSessionState({ turn: "running" });
-            }}
-            onMessageReceived={(message) => {
-              reportSessionState({
-                turn: "idle",
-                lastAnswer: answerTextOf(message),
-              });
-              reportSessionChanged();
-            }}
-          />
+          <ChatSessionHeaderProvider value={sessionHeader.header}>
+            <LazyChat
+              // A session opened from the Sessions view: its
+              // conversation, over the session API; another open is
+              // another chat.
+              key={
+                openedOnRuntime
+                  ? `session:${openedOnRuntime.uid}`
+                  : `runtime:${selectedAgent.runtimeName}:${runtimeTalk.agentId}`
+              }
+              protocol={runtimeTalk.protocol}
+              thread={
+                openedOnRuntime
+                  ? {
+                      id: openedOnRuntime.uid,
+                      messages: [],
+                      fromRuntime: true,
+                    }
+                  : undefined
+              }
+              sessionActions={openedOnRuntime ? {} : undefined}
+              baseUrl={runtimeTalk.baseUrl}
+              authToken={selectedAgent.token}
+              // A session's agent is its own (its application's agent);
+              // otherwise the agent the runtime lists (`default` on a
+              // runtime of the person's, the application's own on an
+              // application's always-on runtime), never assumed. The pod
+              // identifier goes in `runtimeId` for telemetry.
+              agentId={runtimeTalk.agentId}
+              // The editor's theme, never the chat's own (Matrix).
+              // The sidebar is narrow and the indicator at its left edge: its
+              // details open below and to the right, never cut by the edge.
+              kernelIndicatorPosition="se"
+              runtimeId={selectedAgent.runtimeName}
+              height="100%"
+              showHeader={true}
+              showInput={true}
+              autoFocus={true}
+              autoConnect={true}
+              streaming={true}
+              clearOnMount={true}
+              // The active Datalayer notebook's or document's tools.
+              frontendTools={runtimeDocumentTools.frontendTools}
+              // What the editor draws of the session: a terminal's
+              // output in the Terminal panel, the turn in the status bar.
+              onToolCallUpdate={({ display }) => {
+                reportToolDisplay(display);
+              }}
+              onToolCallComplete={({ toolName, result }) => {
+                reportToolResult(toolName, result);
+              }}
+              pendingApprovals={runtimePending}
+              onApproveApproval={(approvalId) => decideLocal(approvalId, true)}
+              onRejectApproval={(approvalId) => decideLocal(approvalId, false)}
+              onMessageSent={() => {
+                noteTurn();
+                reportSessionState({ turn: "running" });
+              }}
+              onMessageReceived={(message) => {
+                reportSessionState({
+                  turn: "idle",
+                  lastAnswer: answerTextOf(message),
+                });
+                reportSessionChanged();
+              }}
+            />
+          </ChatSessionHeaderProvider>
+          {sessionHeader.dialog}
         </AgentRuntimesClientProvider>
       </Suspense>
     </ChatErrorBoundary>

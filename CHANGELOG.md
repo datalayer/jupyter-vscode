@@ -4,6 +4,10 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [0.1.21] - Unreleased
 
+### Added
+
+- **Who is in a session, and its Share**, in the chat's title bar of a session on Datalayer, as on the web: the collaborators stack (its person and whoever it is shared with, bright when present) and Share, which opens who it is shared with among the agent's collaborators (read only for somebody it is shared with). Read once when the session is shown, by the extension host
+
 ### Changed
 
 - **Agent Studio's mark is the filled sparkle**, in the activity bar, the Home and the commands, as on the web
