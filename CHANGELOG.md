@@ -2,6 +2,13 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.20] - 2026-12-29
+
+### Fixed
+
+- **A document of a space opens with what it holds, and what you type reaches it**: a document written on the web with a deck, a spreadsheet, a video or columns opened blank, and edits made in VS Code never reached it. The editor is now the same as on the web and the desktop
+- **A document of a space that cannot reach its room says so** (sign in, then open it again from its space) instead of opening blank
+
 ## [0.1.19] - 2026-12-29
 
 ### Changed
