@@ -39,6 +39,7 @@ import type {
   TranscriptLine,
   TranscriptRead,
 } from "../../src/chat/sessionRecord";
+import type { SessionSharingRead } from "../../src/chat/sessionSharing";
 import type { OpenSessionRequest } from "../../src/chat/sessionVerbs";
 import {
   type AgentChatAuthState,
@@ -50,6 +51,7 @@ import {
   BridgeAgentRuntimesClient,
   createBridgeTransport,
 } from "./bridgeClient";
+import type { SessionSharingApi } from "./sessionChatHeader";
 // The network bridge (every `fetch` and `WebSocket` of this page tunnelled
 // through the extension host) is installed by `./index`, the entry, before
 // this module and anything it imports is evaluated: an import here may
@@ -243,6 +245,58 @@ function requestSessionConversation(
   });
 }
 
+// The view's reads and saves of a session's sharing, by id.
+const sharingRequests = new Map<
+  string,
+  { resolve: (answer: unknown) => void; reject: (error: Error) => void }
+>();
+
+/**
+ * Asks the extension host something of a session's sharing, answered under
+ * the same id; the host asks with the person's token, which never reaches
+ * the view.
+ *
+ * @param message - What is asked, without its id.
+ * @param prefix - The id's prefix.
+ *
+ * @returns The answer; rejects with the sentence said.
+ */
+function askSharing(
+  message: Record<string, unknown>,
+  prefix: string,
+): Promise<unknown> {
+  editorRequestCount += 1;
+  const requestId = `${prefix}-${editorRequestCount}`;
+  return new Promise((resolve, reject) => {
+    sharingRequests.set(requestId, { resolve, reject });
+    vscode.postMessage({ ...message, requestId });
+    setTimeout(() => {
+      if (sharingRequests.delete(requestId)) {
+        reject(new Error("ai-agents did not answer in time."));
+      }
+    }, 20_000);
+  });
+}
+
+/**
+ * A session's sharing, read and saved by the extension host: one read
+ * (its sharing and the names of its people) when the session is shown,
+ * one request per change.
+ */
+const sessionSharingApi: SessionSharingApi = {
+  read: async (address) =>
+    (await askSharing(
+      { type: "session-sharing-read", address },
+      "sharing",
+    )) as SessionSharingRead,
+  save: async (address, sharing) => {
+    await askSharing(
+      { type: "session-sharing-save", address, sharing },
+      "sharing-save",
+    );
+  },
+};
+
 /**
  * Asks the extension host for the active editor's file, which it reads
  * only now.
@@ -336,6 +390,7 @@ function render(): void {
       documentTools={currentDocumentTools}
       callDocumentTool={requestDocumentTool}
       signUser={requestSignedUser}
+      sessionSharing={sessionSharingApi}
       readSessionConversation={requestSessionConversation}
       onRefreshAgents={handleRefreshAgents}
       onCreateAgent={handleCreateAgent}
@@ -476,6 +531,23 @@ window.addEventListener("message", (event) => {
           );
         } else {
           pending.resolve({ lines: msg.lines, question: msg.question ?? null });
+        }
+      }
+      break;
+    }
+    case "session-sharing": {
+      const msg = data as {
+        requestId: string;
+        read?: unknown;
+        error?: string | null;
+      };
+      const pending = sharingRequests.get(msg.requestId);
+      if (pending) {
+        sharingRequests.delete(msg.requestId);
+        if (msg.error) {
+          pending.reject(new Error(msg.error));
+        } else {
+          pending.resolve(msg.read);
         }
       }
       break;
