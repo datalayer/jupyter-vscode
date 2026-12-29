@@ -120,6 +120,7 @@ import {
   keptHomeSessionsView,
 } from "../../src/ui/home/homeSessions";
 import { AgentsAndSessions } from "./AgentsAndSessions";
+import { NewArtifactButton } from "./NewArtifactButton";
 import { Overview } from "./Overview";
 import { productInks, ProductsRing, useRingPalette } from "./ProductsRing";
 
@@ -544,6 +545,10 @@ export function HomePage({ colorMode }: HomePageProps) {
           <Heading as="h1" sx={{ fontSize: 4 }}>
             Datalayer
           </Heading>
+          {/* A new artifact, among the page's actions, out of the sessions' card. */}
+          <Box sx={{ ml: "auto" }}>
+            <NewArtifactButton post={post} />
+          </Box>
         </Box>
         <Text as="p" sx={{ color: "fg.muted", mt: 0, mb: 3 }}>
           {state?.signedIn && state.user ? `Signed in as ${state.user}. ` : ""}

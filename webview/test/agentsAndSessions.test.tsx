@@ -178,25 +178,9 @@ describe("AgentsAndSessions", () => {
     expect(post).toHaveBeenLastCalledWith({ type: "sessions-all" });
   });
 
-  it("creates a document, and from its menu a notebook, a spreadsheet or a deck, in that order", () => {
-    const { post } = draw(STATE);
-    fireEvent.click(screen.getByRole("button", { name: "New document" }));
-    expect(post).toHaveBeenLastCalledWith({
-      type: "new",
-      artifact: "document",
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Create another kind" }),
-    );
-    const items = screen.getAllByRole("menuitemradio");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "New document",
-      "New notebook",
-      "New spreadsheet",
-      "New deck",
-    ]);
-    fireEvent.click(items[3]);
-    expect(post).toHaveBeenLastCalledWith({ type: "new", artifact: "deck" });
+  it("leaves *New* to the page's header: no New button in the card", () => {
+    draw(STATE);
+    expect(screen.queryByRole("button", { name: "New document" })).toBeNull();
   });
 
   it("waits with Chat while a row's action is under way", () => {
