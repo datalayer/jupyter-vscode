@@ -242,14 +242,6 @@ export function registerAllCommands(
     ],
     sections: [
       {
-        // The Home view's group: the person's spaces.
-        id: HOME_BUTTON_VIEW,
-        title: "Spaces",
-        icon: "cloud",
-        provider: services.homeSpacesTreeProvider,
-        refresh: () => services.spacesTreeProvider.refresh(),
-      },
-      {
         id: PRODUCT_VIEWS.ready,
         title: "Agent Ready",
         icon: "dashboard",
@@ -276,6 +268,14 @@ export function registerAllCommands(
         // included, the running agents and the sessions.
         refresh: () =>
           vscode.commands.executeCommand("datalayer.agentServer.refresh"),
+      },
+      {
+        // The Home view's group: the person's spaces, after the three products.
+        id: HOME_BUTTON_VIEW,
+        title: "Spaces",
+        icon: "cloud",
+        provider: services.homeSpacesTreeProvider,
+        refresh: () => services.spacesTreeProvider.refresh(),
       },
       {
         id: "datalayerOutline",
