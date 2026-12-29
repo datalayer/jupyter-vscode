@@ -44,6 +44,7 @@ const NEW_OPTIONS = HOME_ARTIFACTS.map(({ artifact, label }) => ({
 
 /** Props for {@link NewArtifactButton}. */
 export interface NewArtifactButtonProps {
+  /** Sends the host the `new` message for the chosen artifact. */
   post: (message: HomePageMessage) => void;
 }
 
@@ -60,4 +61,5 @@ function NewArtifactButtonOf({ post }: NewArtifactButtonProps) {
   );
 }
 
+/** The home page's *New* split button: document first, then the menu's kinds. */
 export const NewArtifactButton = memo(NewArtifactButtonOf);
