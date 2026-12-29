@@ -9,9 +9,9 @@
  * Datalayer (through ai-agents) and on this machine (each local runtime's
  * agents, `GET /api/v1/runtime-agents`, and each agent's sessions under its
  * ULID, `GET /api/v1/agents/<AGENT_ULID>/sessions`) in one tree grouped by
- * place then agent, each row as `agent sessions ls` prints it — title,
+ * place then agent, each row as `agent sessions ls` prints it — name,
  * state with the turn phase, agent and harness, turns, lineage, *not held*
- * for a runtime that is gone — filtered by agent, state and title, the
+ * for a runtime that is gone — filtered by agent, state and name, the
  * archived hidden; and the person's team runs with their seats.
  *
  * How a list route's rows are read (`listedSessionsOf`, `applicationOf`) and
@@ -123,16 +123,16 @@ export interface SessionFilter {
   app: string;
   /** One state, or any. */
   state: SessionState | "";
-  /** A piece of the title, matched case-insensitively. */
-  title: string;
+  /** A piece of the session's name, matched case-insensitively. */
+  name: string;
 }
 
 /** Nothing narrowed. */
-export const NO_FILTER: SessionFilter = { app: "", state: "", title: "" };
+export const NO_FILTER: SessionFilter = { app: "", state: "", name: "" };
 
 /**
  * The sessions the filter keeps: the archived never, then by application,
- * state and title.
+ * state and name.
  *
  * @param sessions - The sessions listed.
  * @param filter - What to keep.
@@ -144,7 +144,7 @@ export function filterSessions(
   filter: SessionFilter,
 ): ListedSession[] {
   const app = filter.app.trim().toLowerCase();
-  const title = filter.title.trim().toLowerCase();
+  const name = filter.name.trim().toLowerCase();
   return sessions.filter(({ row, application }) => {
     if (row.archived) {
       return false;
@@ -159,7 +159,7 @@ export function filterSessions(
     ) {
       return false;
     }
-    if (title && !row.title.toLowerCase().includes(title)) {
+    if (name && !row.name.toLowerCase().includes(name)) {
       return false;
     }
     return true;
@@ -171,13 +171,13 @@ export function filterSessions(
  *
  * @param filter - What narrows the tree.
  *
- * @returns The filter's words, *agent: x · state: open · title: y*, or empty when nothing is narrowed.
+ * @returns The filter's words, *agent: x · state: open · name: y*, or empty when nothing is narrowed.
  */
 export function filterSaid(filter: SessionFilter): string {
   return [
     filter.app.trim() ? `agent: ${filter.app.trim()}` : "",
     filter.state ? `state: ${filter.state}` : "",
-    filter.title.trim() ? `title: ${filter.title.trim()}` : "",
+    filter.name.trim() ? `name: ${filter.name.trim()}` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -213,14 +213,14 @@ export function groupByApplication(
 }
 
 /**
- * A row's label: its title, else its uid.
+ * A row's label: its name, else its uid.
  *
  * @param row - The session as listed.
  *
  * @returns The words the tree shows on the row.
  */
 export function rowLabel(row: SessionRow): string {
-  return row.title || row.uid;
+  return row.name || row.uid;
 }
 
 /**
@@ -578,7 +578,7 @@ export function attentionRowsOf(
 ): SessionAttention[] {
   return listed.map(({ row }) => ({
     key: row.uid,
-    title: row.title || row.uid,
+    name: row.name || row.uid,
     agent: row.agent,
     state: row.state,
     turn: row.turn,

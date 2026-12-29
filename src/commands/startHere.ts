@@ -296,7 +296,7 @@ async function startHere(
     .filter(Boolean)
     .join(" ");
   output.appendLine(
-    `${started.title}: session ${uid} on ${url} in ${folder.uri.fsPath}. ${firstLine} ${credential}`.trim(),
+    `${started.name}: session ${uid} on ${url} in ${folder.uri.fsPath}. ${firstLine} ${credential}`.trim(),
   );
   void vscode.window.showInformationMessage(
     `${firstLine}${credential ? ` ${credential}` : ""}`,

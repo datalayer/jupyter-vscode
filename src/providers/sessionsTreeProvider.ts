@@ -11,7 +11,7 @@
  * ULID, `GET /api/v1/agents/<AGENT_ULID>/sessions`) in one
  * tree, grouped by place then agent, each row as `agent sessions ls`
  * prints it; a *Teams* group with the person's team runs and their seats;
- * a filter by agent, state and title; the archived hidden; refreshed
+ * a filter by agent, state and name; the archived hidden; refreshed
  * on open, on a session's change and by the title's button — never polled.
  * An unreachable place says so in one row. A row opens the session in the
  * Datalayer Chat (`datalayer.sessions.open`).
@@ -298,7 +298,7 @@ export class SessionsTreeProvider
   /**
    * Narrows the tree.
    *
-   * @param filter - By agent, state and title; `NO_FILTER` for all.
+   * @param filter - By agent, state and name; `NO_FILTER` for all.
    */
   setFilter(filter: SessionFilter): void {
     this.filter = filter;

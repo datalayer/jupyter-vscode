@@ -12,7 +12,7 @@
  * `ChatSessionHeaderProvider`, which draws them as the collaborators
  * stack, bright for who is in the session now.
  *
- * Its title too, renamed in place by its person alone (said from that same
+ * Its name too, renamed in place by its person alone (said from that same
  * read: nothing more is asked to draw it), and the (i) of its information,
  * read in one call only when it is opened.
  *
@@ -52,10 +52,10 @@ export type SessionChatHeader = {
   actions: React.ReactNode;
   /** Its address: with `loadInfo`, the (i) of its information. */
   address: string;
-  /** Its title, drawn first on the bar. */
-  title: string;
+  /** Its name, drawn first on the bar. */
+  name: string;
   /** Renames it: said to its person alone. */
-  rename?: (title: string) => Promise<void>;
+  rename?: (name: string) => Promise<void>;
   /** Reads its information in one call, when its (i) opens. */
   loadInfo: () => Promise<SessionInfo>;
 };
@@ -68,8 +68,8 @@ export interface SessionSharingApi {
   save: (address: string, sharing: SessionSharing) => Promise<void>;
   /** Its information, read when its (i) opens. */
   info: (address: string) => Promise<SessionInfo>;
-  /** Renames it; answers the title kept. */
-  rename: (address: string, title: string) => Promise<string>;
+  /** Renames it; answers the name kept. */
+  rename: (address: string, name: string) => Promise<string>;
 }
 
 /**
@@ -78,25 +78,25 @@ export interface SessionSharingApi {
  *
  * @param api - Where the sharing is read and saved; stable.
  * @param address - The session's address, `<AGENT_ULID>:<SESSION_ULID>`; `""` for none.
- * @param title - The session's title, under the dialog's.
+ * @param sessionName - The session's name, under the dialog's title.
  *
  * @returns The header for `ChatSessionHeaderProvider`, and the dialog.
  */
 export function useSessionChatHeader(
   api: SessionSharingApi,
   address: string,
-  title: string,
+  sessionName: string,
 ): { header: SessionChatHeader | null; dialog: React.JSX.Element | null } {
   const [read, setRead] = useState<SessionSharingRead | null>(null);
   const [open, setOpen] = useState(false);
   const [refusal, setRefusal] = useState("");
   const [saving, setSaving] = useState("");
-  // Its title as last renamed here; the listing's until then.
-  const [named, setNamed] = useState(title);
+  // Its name as last renamed here; the listing's until then.
+  const [named, setNamed] = useState(sessionName);
 
   useEffect(() => {
-    setNamed(title);
-  }, [address, title]);
+    setNamed(sessionName);
+  }, [address, sessionName]);
 
   useEffect(() => {
     setRead(null);
@@ -150,7 +150,7 @@ export function useSessionChatHeader(
             members: read?.ok ? sessionMembersOf(read) : [],
             loading: read === null,
             address,
-            title: named,
+            name: named,
             ...(mayRenameSession(read)
               ? {
                   rename: async (next: string) => {
@@ -178,7 +178,7 @@ export function useSessionChatHeader(
 
   const dialog = open ? (
     <SessionSharingDialog
-      title={title}
+      name={sessionName}
       read={read}
       refusal={refusal}
       saving={saving}

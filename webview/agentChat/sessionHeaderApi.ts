@@ -18,7 +18,7 @@ import { sessionInfoOf } from "@datalayer/agent-runtimes/lib/portable/sessionInf
 import { agentSessionsClient } from "@datalayer/agent-runtimes/lib/portable/sessions";
 
 import {
-  checkedSessionTitle,
+  checkedSessionName,
   type SessionSharing,
   type SessionSharingRead,
   sessionUidOf,
@@ -33,8 +33,8 @@ export interface SessionHostCalls {
   save: (address: string, sharing: SessionSharing) => Promise<void>;
   /** Its information as ai-agents answers it, read when its (i) opens. */
   info: (address: string) => Promise<unknown>;
-  /** An ended session renamed at ai-agents; answers the title kept. */
-  renameEnded: (address: string, title: string) => Promise<string>;
+  /** An ended session renamed at ai-agents; answers the name kept. */
+  renameEnded: (address: string, name: string) => Promise<string>;
 }
 
 /** Where a live session is: the runtime that holds it, and the token it takes. */
@@ -65,17 +65,17 @@ export function vscodeSessionApi(
     read: host.read,
     save: host.save,
     info: async (address) => sessionInfoOf(await host.info(address)),
-    rename: async (address, title) => {
+    rename: async (address, name) => {
       if (place.ended) {
-        return host.renameEnded(address, title);
+        return host.renameEnded(address, name);
       }
       const renamed = await agentSessionsClient({
         baseUrl: place.runtimeUrl,
         agentUid: place.agentUid,
         getAccessToken: () => place.token,
         fetch: (input, init) => fetch(input, init),
-      }).rename(sessionUidOf(address), checkedSessionTitle(title));
-      return renamed.title;
+      }).rename(sessionUidOf(address), checkedSessionName(name));
+      return renamed.name;
     },
   };
 }

@@ -6,7 +6,7 @@
 
 /**
  * What a coding agent ran, in the editor's Terminal panel: one read-only
- * terminal per session, named *Datalayer: <session title>*, written as the
+ * terminal per session, named *Datalayer: <session name>*, written as the
  * session's terminal displays arrive — the command echoed with its prompt,
  * the output as it streams, the exit when it comes — and reused for the
  * session's next command. Typing is answered in a sentence: the commands
@@ -46,16 +46,16 @@ export class SessionTerminals implements vscode.Disposable {
    * first display and shown without taking the focus.
    *
    * @param sessionKey - Which session.
-   * @param title - Its title, for the terminal's name.
+   * @param sessionName - Its name, for the terminal's name.
    * @param display - The terminal display as it stands now.
    */
   public write(
     sessionKey: string,
-    title: string,
+    sessionName: string,
     display: TerminalShown,
   ): void {
     const entry =
-      this.terminals.get(sessionKey) ?? this.create(sessionKey, title);
+      this.terminals.get(sessionKey) ?? this.create(sessionKey, sessionName);
     const { chunks, next } = terminalWrites(
       entry.written.get(display.terminalId),
       display,
@@ -97,11 +97,14 @@ export class SessionTerminals implements vscode.Disposable {
    * Makes the session's terminal, its pty read-only.
    *
    * @param sessionKey - Which session.
-   * @param title - Its title, for the terminal's name.
+   * @param sessionName - Its name, for the terminal's name.
    *
    * @returns The entry, kept by session.
    */
-  private create(sessionKey: string, title: string): SessionTerminalEntry {
+  private create(
+    sessionKey: string,
+    sessionName: string,
+  ): SessionTerminalEntry {
     const emitter = new vscode.EventEmitter<string>();
     const entry: SessionTerminalEntry = {
       terminal: undefined as unknown as vscode.Terminal,
@@ -134,7 +137,7 @@ export class SessionTerminals implements vscode.Disposable {
       },
     };
     entry.terminal = vscode.window.createTerminal({
-      name: TERMINAL_WORDS.name(title || sessionKey),
+      name: TERMINAL_WORDS.name(sessionName || sessionKey),
       pty,
     });
     this.terminals.set(sessionKey, entry);

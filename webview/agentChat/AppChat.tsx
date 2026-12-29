@@ -188,7 +188,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     ensureDisplayRenderers();
     setSurfaceContext({
       sessionKey: handle.uid,
-      title: handle.name,
+      name: handle.name,
       agent: handle.agentId,
       harness: "",
       app: handle.name,

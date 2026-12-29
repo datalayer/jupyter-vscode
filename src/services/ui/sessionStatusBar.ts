@@ -174,7 +174,7 @@ export function sessionsOf(rows: unknown): SessionAttention[] {
       : "";
     sessions.push({
       key,
-      title: typeof row.title === "string" ? row.title : "",
+      name: typeof row.name === "string" ? row.name : "",
       agent: typeof row.agent === "string" ? row.agent : "",
       state: state as SessionAttention["state"],
       turn,

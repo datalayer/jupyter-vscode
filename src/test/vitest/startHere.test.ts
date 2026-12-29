@@ -288,7 +288,7 @@ describe("what the chat is handed", () => {
     );
     expect(started.agent).toBe("default");
     expect(started.state).toBe("open");
-    expect(started.title).toBe("Claude Code in repo");
+    expect(started.name).toBe("Claude Code in repo");
     expect(started.agentspecUid).toBe("");
     expect(started.host.context).toEqual(["page"]);
   });

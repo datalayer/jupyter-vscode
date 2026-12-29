@@ -396,8 +396,6 @@ export function runtimeRefusal(
 export interface StartedSession extends OpenSessionRequest {
   /** The local runtime's address. */
   url: string;
-  /** The application's name. */
-  name: string;
   /** What the agent spec says its host passes (the rule of a deployed agent, unchanged). */
   host: AppHost;
 }
@@ -440,11 +438,11 @@ export function startedSession(input: {
     agentUid: input.agentUid,
     address: `${input.agentUid}:${input.uid}`,
     agent: input.agentId,
-    title: name,
+    // The session is named after its application.
+    name,
     state: "open",
     agentspecUid: text(input.spec.uid),
     url: input.url,
-    name,
     host: input.host,
   };
 }

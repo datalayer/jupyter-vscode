@@ -298,10 +298,10 @@ const sessionSharingApi: SessionHostCalls = {
   },
   info: (address) =>
     askSharing({ type: "session-info-read", address }, "session-info"),
-  renameEnded: async (address, title) =>
+  renameEnded: async (address, name) =>
     String(
       await askSharing(
-        { type: "session-rename-ended", address, title },
+        { type: "session-rename-ended", address, name },
         "session-rename",
       ),
     ),

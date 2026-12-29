@@ -663,20 +663,20 @@ export async function saveSessionSharing(
 }
 
 /**
- * A session's title as it is sent: trimmed, at most 200 characters
+ * A session's name as it is sent: trimmed, at most 200 characters
  * (ai-agents' and the runtime's limit).
  *
- * @param title - The title typed.
+ * @param name - The name typed.
  *
- * @returns The title sent.
+ * @returns The name sent.
  *
  * @throws When it is longer than 200 characters.
  */
-export function checkedSessionTitle(title: string): string {
-  const said = title.trim();
+export function checkedSessionName(name: string): string {
+  const said = name.trim();
   if (said.length > 200) {
     throw new Error(
-      `A session's title has at most 200 characters, not ${said.length}.`,
+      `A session's name has at most 200 characters, not ${said.length}.`,
     );
   }
   return said;
@@ -684,11 +684,11 @@ export function checkedSessionTitle(title: string): string {
 
 /**
  * Whether the reader renames the session: its person alone. Said from the
- * read the chat already holds, so drawing the title asks nothing.
+ * read the chat already holds, so drawing the name asks nothing.
  *
  * @param read - The session's sharing as read, or `null` while it is read.
  *
- * @returns Whether its title is edited in place.
+ * @returns Whether its name is edited in place.
  */
 export const mayRenameSession = (read: SessionSharingRead | null): boolean =>
   Boolean(read?.ok && read.opener && read.opener === read.me);
@@ -751,16 +751,16 @@ export async function readSessionInfo(
  *
  * @param deps - The addresses, the token, `fetch`.
  * @param address - Where it is, `<AGENT_ULID>:<SESSION_ULID>`.
- * @param title - Its new title.
+ * @param name - Its new name.
  *
- * @returns The title as ai-agents kept it.
+ * @returns The name as ai-agents kept it.
  *
  * @throws With the service's sentence when it refuses.
  */
 export async function renameEndedSession(
   deps: SessionSharingDeps,
   address: string,
-  title: string,
+  name: string,
 ): Promise<string> {
   if (!deps.token) {
     throw new Error(SESSION_SHARING_WORDS.signedOut);
@@ -773,7 +773,7 @@ export async function renameEndedSession(
         Authorization: `Bearer ${deps.token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ title: checkedSessionTitle(title) }),
+      body: JSON.stringify({ name: checkedSessionName(name) }),
     },
   );
   if (!response.ok) {
@@ -781,6 +781,6 @@ export async function renameEndedSession(
       await sentenceOf(response, "The session could not be renamed"),
     );
   }
-  const body = (await response.json()) as { title?: unknown };
-  return typeof body.title === "string" ? body.title : title.trim();
+  const body = (await response.json()) as { name?: unknown };
+  return typeof body.name === "string" ? body.name : name.trim();
 }

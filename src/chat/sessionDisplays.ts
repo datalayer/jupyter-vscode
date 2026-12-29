@@ -273,11 +273,11 @@ export const TERMINAL_WORDS = {
   /**
    * The terminal's name in the Terminal panel.
    *
-   * @param title - The session's title.
+   * @param sessionName - What the session is called, as its row says.
    *
-   * @returns The name, *Datalayer: <title>*.
+   * @returns The name, *Datalayer: <session name>*.
    */
-  name: (title: string): string => `Datalayer: ${title}`,
+  name: (sessionName: string): string => `Datalayer: ${sessionName}`,
   readOnly:
     "This terminal shows what the agent ran; its commands are decided in the chat.",
   /**

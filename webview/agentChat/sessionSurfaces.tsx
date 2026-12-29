@@ -80,7 +80,8 @@ export type SurfacePost =
   | {
       type: "terminal-output";
       sessionKey: string;
-      title: string;
+      /** The session's name, for its terminal's. */
+      name: string;
       display: TerminalShown;
     }
   | { type: "session-state"; sessions: SessionAttention[] }
@@ -98,7 +99,8 @@ export type SurfacePost =
 export interface SurfaceContext {
   /** What tells it apart: the session's uid, or the chat's choice. */
   sessionKey: string;
-  title: string;
+  /** The session's name. */
+  name: string;
   agent: string;
   /** The harness the agent runs on, or `''`. */
   harness: string;
@@ -229,7 +231,7 @@ export function reportToolResult(toolName: string, result: unknown): void {
     post({
       type: "terminal-output",
       sessionKey: shown.sessionKey,
-      title: shown.title,
+      name: shown.name,
       display,
     });
   }
@@ -250,7 +252,7 @@ export function reportToolDisplay(display: ProtocolDisplay): void {
   post({
     type: "terminal-output",
     sessionKey: shown.sessionKey,
-    title: shown.title,
+    name: shown.name,
     display,
   });
 }
@@ -277,7 +279,7 @@ export function reportSessionState(state: {
     sessions: [
       {
         key: shown.sessionKey,
-        title: shown.title,
+        name: shown.name,
         agent: shown.agent,
         state: "open",
         turn: state.turn,

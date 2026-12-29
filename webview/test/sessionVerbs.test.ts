@@ -233,7 +233,7 @@ describe("the request that opens a listed session", () => {
       agent_uid: AGENT,
       agentspec_uid: "spec-1",
       agent: "writer",
-      title: "A talk",
+      name: "A talk",
       state: "paused",
       runs_on: { kind: "runtime", uid: "01m5d3e8" },
     });
@@ -243,7 +243,7 @@ describe("the request that opens a listed session", () => {
       address: `${AGENT}:S1`,
       agentUid: AGENT,
       agent: "writer",
-      title: "A talk",
+      name: "A talk",
       state: "paused",
       agentspecUid: "spec-1",
       runtimeUid: "01m5d3e8",

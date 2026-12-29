@@ -135,7 +135,7 @@ suite("Start a coding agent here", function () {
     assert.match(started.uid, /^[0-9A-Z]{26}$/);
     assert.strictEqual(started.agent, "default");
     assert.strictEqual(started.address, `${started.agentUid}:${started.uid}`);
-    assert.strictEqual(started.title, "Fake harness in fixtures");
+    assert.strictEqual(started.name, "Fake harness in fixtures");
     assert.deepStrictEqual(started.host.context, ["page"]);
     assert.ok(
       said.some((line) => line.startsWith("Your CLAUDE.md is kept as it is.")),

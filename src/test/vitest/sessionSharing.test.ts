@@ -222,13 +222,13 @@ describe("a session’s sharing", () => {
     expect(info.fetched.mock.calls[0]![0]).toBe(
       `https://agents.example/api/ai-agents/v1/agents/sessions/${encodeURIComponent(ADDRESS)}/info`,
     );
-    const renamed = world([() => Response.json({ title: "Q4 plan" })]);
+    const renamed = world([() => Response.json({ name: "Q4 plan" })]);
     expect(await renameEndedSession(renamed.deps, ADDRESS, "  Q4 plan ")).toBe(
       "Q4 plan",
     );
     const init = renamed.fetched.mock.calls[0]![1] as RequestInit;
     expect(init.method).toBe("PATCH");
-    expect(JSON.parse(String(init.body))).toEqual({ title: "Q4 plan" });
+    expect(JSON.parse(String(init.body))).toEqual({ name: "Q4 plan" });
     await expect(
       renameEndedSession(renamed.deps, ADDRESS, "x".repeat(201)),
     ).rejects.toThrow("at most 200");

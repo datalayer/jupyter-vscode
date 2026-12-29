@@ -296,7 +296,7 @@ export function AgentsAndSessions({
   /** One session's row of its agent's group. */
   const tableRow = (line: HomeSessionLine) => {
     const { session } = line;
-    const title = session.title || session.uid;
+    const sessionName = session.name || session.uid;
     const has = (action: HomeAction) => session.actions.includes(action);
     const goOn = has("pause") ? "pause" : has("resume") ? "resume" : null;
     return (
@@ -307,10 +307,10 @@ export function AgentsAndSessions({
         data-state={session.state}
         sx={{ "&:hover": { bg: "canvas.subtle" } }}
       >
-        {/* A row stays on one line: a long title or detail is cut, and said whole on hover. */}
+        {/* A row stays on one line: a long name or detail is cut, and said whole on hover. */}
         <Box
           as="td"
-          title={title}
+          title={sessionName}
           sx={{
             ...CELL,
             ...ONE_LINE_CELL,
@@ -319,7 +319,7 @@ export function AgentsAndSessions({
             width: "30%",
           }}
         >
-          {title}
+          {sessionName}
         </Box>
         <Box as="td" sx={{ ...CELL, whiteSpace: "nowrap" }}>
           <Label
@@ -367,7 +367,7 @@ export function AgentsAndSessions({
                 leadingVisual={ACTION_ICONS[goOn]}
                 disabled={busy !== null}
                 title={session.why || HOME_WORDS.actions[goOn]}
-                aria-label={`${HOME_WORDS.actions[goOn]} ${title}`}
+                aria-label={`${HOME_WORDS.actions[goOn]} ${sessionName}`}
                 data-home-action={goOn}
                 data-home-row={session.key}
                 onClick={() => onSession(session.key, goOn)}
@@ -379,7 +379,7 @@ export function AgentsAndSessions({
               <Link
                 as="button"
                 title={WORDS.chatHint}
-                aria-label={`${WORDS.chat} ${title}`}
+                aria-label={`${WORDS.chat} ${sessionName}`}
                 data-home-session-link="chat"
                 disabled={busy !== null}
                 sx={{ fontSize: 1, fontWeight: "semibold" }}
@@ -396,7 +396,7 @@ export function AgentsAndSessions({
                 variant="invisible"
                 disabled={busy !== null}
                 title={HOME_WORDS.actions.remove}
-                aria-label={`${HOME_WORDS.actions.remove} ${title}`}
+                aria-label={`${HOME_WORDS.actions.remove} ${sessionName}`}
                 data-home-action="remove"
                 data-home-row={session.key}
                 sx={{ color: "danger.fg" }}
@@ -531,7 +531,7 @@ export function AgentsAndSessions({
 
   const sessionRow = (line: HomeSessionLine) => {
     const { session } = line;
-    const title = session.title || session.uid;
+    const sessionName = session.name || session.uid;
     return (
       <Box
         as="li"
@@ -546,7 +546,7 @@ export function AgentsAndSessions({
         </Text>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Text sx={{ ...ONE_LINE, display: "block", fontWeight: "semibold" }}>
-            {title}
+            {sessionName}
           </Text>
           <Text
             sx={{
@@ -567,7 +567,7 @@ export function AgentsAndSessions({
           ) : null}
         </Box>
         {playsLink(line)}
-        {actionButtons(session.key, title, session.actions, (action) =>
+        {actionButtons(session.key, sessionName, session.actions, (action) =>
           onSession(session.key, action),
         )}
       </Box>

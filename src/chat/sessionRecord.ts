@@ -71,7 +71,8 @@ export interface OperatorSession {
   state: string;
   /** The Datalayer runtime it runs on now; `""` on none. */
   runtimeUid: string;
-  title: string;
+  /** The session's name; `""` when it has none. */
+  name: string;
 }
 
 /** A runtime the chat's picker lists, with what reaching its agents takes. */
@@ -143,7 +144,7 @@ export function operatorSessionOf(body: unknown): OperatorSession {
     sessionUid,
     state: stringOf(raw.state),
     runtimeUid: stringOf(raw.runtime_uid) || stringOf(placement.runtimeUid),
-    title: stringOf(raw.title),
+    name: stringOf(raw.name),
   };
 }
 

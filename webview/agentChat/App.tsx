@@ -527,7 +527,7 @@ function AppInner(props: AppProps): React.JSX.Element {
   const openedOnRuntime = openedLocal ?? openedDatalayer;
 
   // The session on Datalayer shown — an application's or one on the
-  // runtime picked: its title, who it is for, its (i) and its Share in its
+  // runtime picked: its name, who it is for, its (i) and its Share in its
   // chat's title bar, its sharing read once when it is shown.
   const sharedShown = openedApp ?? openedDatalayer;
   const sharedAddress = sharedShown
@@ -558,7 +558,7 @@ function AppInner(props: AppProps): React.JSX.Element {
   const sessionHeader = useSessionChatHeader(
     sessionApi,
     shownAddress,
-    sharedShown?.title ?? "",
+    sharedShown?.name ?? "",
   );
 
   // A runtime picked (not a session): its agents read from its own list,
@@ -681,10 +681,10 @@ function AppInner(props: AppProps): React.JSX.Element {
         sessionKey: openedOnRuntime
           ? openedOnRuntime.uid
           : `runtime:${selectedAgent.runtimeName}`,
-        title: openedOnRuntime?.title || selectedAgent.givenName,
+        name: openedOnRuntime?.name || selectedAgent.givenName,
         agent: openedOnRuntime?.agent ?? runtimeAgent?.id ?? "",
         harness: "",
-        app: openedOnRuntime?.title || selectedAgent.givenName,
+        app: openedOnRuntime?.name || selectedAgent.givenName,
         local: selectedAgent.place === "local",
       });
       reportSessionState({ turn: "idle" });
@@ -883,7 +883,7 @@ function AppInner(props: AppProps): React.JSX.Element {
   }
 
   // A session open from the Sessions view: no picker — a back control, its
-  // title and state, then its conversation on its own runtime, or why not.
+  // name and state, then its conversation on its own runtime, or why not.
   if (opened) {
     return (
       <div style={columnStyle}>
@@ -897,8 +897,8 @@ function AppInner(props: AppProps): React.JSX.Element {
           >
             &#x2190; All agents
           </button>
-          <span style={sessionTitleStyle} title={opened.title}>
-            {opened.title || "This session"}
+          <span style={sessionNameStyle} title={opened.name}>
+            {opened.name || "This session"}
           </span>
           <span style={sessionStateStyle}>{opened.state}</span>
         </div>
@@ -1218,7 +1218,7 @@ const backButtonStyle: React.CSSProperties = {
   flexShrink: 0,
 };
 
-const sessionTitleStyle: React.CSSProperties = {
+const sessionNameStyle: React.CSSProperties = {
   flex: 1,
   minWidth: 0,
   overflow: "hidden",

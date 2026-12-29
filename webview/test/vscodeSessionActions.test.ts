@@ -24,7 +24,7 @@ const session = (rest: Partial<SessionFacts> = {}): SessionFacts =>
     uid: "s-1",
     agentUid: "01J0AGENT000000000000000AA",
     agentspecUid: "spec-1",
-    title: "Fix the tests",
+    name: "Fix the tests",
     state: "open",
     turn: "idle",
     turns: 2,
