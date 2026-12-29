@@ -2,6 +2,12 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.21] - Unreleased
+
+### Changed
+
+- **Agent Studio's mark is the filled sparkle**, in the activity bar, the Home and the commands, as on the web
+
 ## [0.1.20] - 2026-12-29
 
 ### Changed

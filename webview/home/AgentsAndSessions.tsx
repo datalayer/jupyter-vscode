@@ -20,8 +20,9 @@
  * (the Datalayer Chat on it), *Plays* (its agent's plays on Datalayer, for
  * one of the person's agents) and *Remove*, confirmed by the host. An
  * agent's header row: *New session* on a running agent, pause, resume,
- * remove, and its page in the Studio. Beside them, *New*: a document, a
- * notebook, a spreadsheet or a deck (a pick in its menu creates one too).
+ * remove, and its page in the Studio. *New* (a document, a notebook, a
+ * spreadsheet or a deck) is the page's own, in its header
+ * (`NewArtifactButton`).
  *
  * The rows' verbs and their words are agent-runtimes' `portable/agentsHome`;
  * the naming, the grouping and the web's words are `ui/home/homeSessions`,
@@ -43,24 +44,20 @@ import {
   SegmentedControl,
   Text,
 } from "@primer/react";
-import { Box, BusyDots, Card, SplitButton } from "@datalayer/primer-addons";
+import { Box, BusyDots, Card } from "@datalayer/primer-addons";
 import {
   ArrowRightIcon,
   CommentDiscussionIcon,
-  FileIcon,
-  FileMediaIcon,
   FoldIcon,
   type Icon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
-  NotebookIcon,
   PlusIcon,
   RowsIcon,
   SignInIcon,
   StackIcon,
   SyncIcon,
-  TableIcon,
   TrashIcon,
   UnfoldIcon,
 } from "@primer/octicons-react";
@@ -74,8 +71,6 @@ import {
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
 import {
   type AgentsHomeState,
-  HOME_ARTIFACTS,
-  type HomeArtifact,
   type HomePageMessage,
 } from "../../src/ui/home/homeSnapshot";
 import {
@@ -107,21 +102,6 @@ const VIEW_ICONS: Record<HomeSessionsView, Icon> = {
   grouped: StackIcon,
   separate: RowsIcon,
 };
-
-/** Each artifact's mark in the *New* button. */
-const ARTIFACT_ICONS: Record<HomeArtifact, Icon> = {
-  document: FileIcon,
-  notebook: NotebookIcon,
-  spreadsheet: TableIcon,
-  deck: FileMediaIcon,
-};
-
-/** The *New* button's menu: document, notebook, spreadsheet, deck. */
-const NEW_OPTIONS = HOME_ARTIFACTS.map(({ artifact, label }) => ({
-  value: artifact,
-  label,
-  icon: ARTIFACT_ICONS[artifact],
-}));
 
 /** The tone of the dot that says where an agent stands, in the theme's tokens. */
 const GROUP_STATE_TONE: Record<HomeGroupState, string> = {
@@ -809,40 +789,20 @@ export function AgentsAndSessions({
             {WORDS.allSessions}
             <ArrowRightIcon size={14} aria-hidden />
           </Link>
+          {/* The refresh at the heading's end; *New* is the page's, in its header. */}
+          <IconButton
+            icon={SyncIcon}
+            size="small"
+            variant="invisible"
+            aria-label={HOME_WORDS.refresh}
+            title={HOME_WORDS.refresh}
+            disabled={busy !== null}
+            onClick={() => {
+              setBusy("refresh");
+              post({ type: "agents-refresh" });
+            }}
+          />
         </Box>
-      </Box>
-      {/* New: a document, a notebook, a spreadsheet or a deck; the refresh at the row's end. */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 2,
-          px: 3,
-          pb: 2,
-        }}
-      >
-        <SplitButton<HomeArtifact>
-          size="small"
-          aria-label="Create"
-          menuLabel="Create another kind"
-          options={NEW_OPTIONS}
-          onRun={(artifact) => post({ type: "new", artifact })}
-          onPick={(artifact) => post({ type: "new", artifact })}
-        />
-        <IconButton
-          icon={SyncIcon}
-          size="small"
-          variant="invisible"
-          aria-label={HOME_WORDS.refresh}
-          title={HOME_WORDS.refresh}
-          disabled={busy !== null}
-          sx={{ ml: "auto" }}
-          onClick={() => {
-            setBusy("refresh");
-            post({ type: "agents-refresh" });
-          }}
-        />
       </Box>
 
       {state?.said || state?.problems.length || notListed ? (
