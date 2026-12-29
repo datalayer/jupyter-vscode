@@ -464,25 +464,11 @@ describe("the agents and sessions' messages", () => {
     ).toBeUndefined();
   });
 
-  it("takes a refresh and the decks' two buttons", () => {
+  it("takes a refresh, and no longer the decks or a new file", () => {
     expect(pageMessageOf({ type: "agents-refresh" })).toEqual({
       type: "agents-refresh",
     });
-    expect(pageMessageOf({ type: "decks", action: "new" })).toEqual({
-      type: "decks",
-      action: "new",
-    });
-    expect(pageMessageOf({ type: "decks", action: "rm" })).toBeUndefined();
-  });
-
-  it("takes a new file of one of the three kinds, and no other", () => {
-    for (const kind of ["deck", "cells", "docs"]) {
-      expect(pageMessageOf({ type: "new-file", kind })).toEqual({
-        type: "new-file",
-        kind,
-      });
-    }
-    expect(pageMessageOf({ type: "new-file", kind: "ipynb" })).toBeUndefined();
-    expect(pageMessageOf({ type: "new-file" })).toBeUndefined();
+    expect(pageMessageOf({ type: "decks", action: "new" })).toBeUndefined();
+    expect(pageMessageOf({ type: "new-file", kind: "docs" })).toBeUndefined();
   });
 });

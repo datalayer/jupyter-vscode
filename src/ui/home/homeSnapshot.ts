@@ -29,7 +29,6 @@ import type {
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
 
 import type { HomeOverview } from "../../products/overview";
-import { FILE_KINDS, type FileKind } from "../files/fileKinds";
 
 /** A command as a tree item carries it. */
 export interface TreeCommandLike {
@@ -196,11 +195,7 @@ export type HomePageMessage =
   /** Every session: the Agent Server view's Sessions. */
   | { type: "sessions-all" }
   /** One of the person's agents on Datalayer: its plays, or its page in the Studio. */
-  | { type: "studio-app"; uid: string; page: StudioAppPage }
-  /** Decks: open the decks of a folder, or create one there. */
-  | { type: "decks"; action: "open" | "new" }
-  /** A new deck, spreadsheet or document, opened in its editor. */
-  | { type: "new-file"; kind: FileKind };
+  | { type: "studio-app"; uid: string; page: StudioAppPage };
 
 /** Messages from the host to the page. */
 export type HomeHostMessage =
@@ -531,14 +526,6 @@ export function pageMessageOf(message: unknown): HomePageMessage | undefined {
         (raw.page === "plays" || raw.page === "edit")
         ? { type: "studio-app", uid: raw.uid, page: raw.page }
         : undefined;
-    case "decks":
-      return raw.action === "open" || raw.action === "new"
-        ? { type: "decks", action: raw.action }
-        : undefined;
-    case "new-file": {
-      const info = FILE_KINDS.find((known) => known.kind === raw.kind);
-      return info ? { type: "new-file", kind: info.kind } : undefined;
-    }
     default:
       return undefined;
   }

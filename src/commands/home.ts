@@ -40,7 +40,6 @@ import {
 } from "../products/overview";
 import { homeViewProvider } from "../providers/homeViewProvider";
 import type { DatalayerAuthProvider } from "../services/core/authProvider";
-import { FILE_KINDS } from "../ui/files/fileKinds";
 import {
   countNodes,
   DEFAULT_SNAPSHOT_OPTIONS,
@@ -56,7 +55,6 @@ import {
 } from "../ui/home/homeSnapshot";
 import { getHomeHtml } from "../ui/templates/homeTemplate";
 import type { AgentsHome } from "./agentsHome";
-import { DECKS_NEW_COMMAND, DECKS_OPEN_COMMAND } from "./decksIds";
 import { PROFILE_COMMAND } from "./profile";
 
 /** The command's id. */
@@ -367,18 +365,6 @@ class HomePanel implements vscode.Disposable {
         );
         if (said) {
           await this.postAgents(said);
-        }
-        return;
-      }
-      case "decks":
-        await vscode.commands.executeCommand(
-          message.action === "new" ? DECKS_NEW_COMMAND : DECKS_OPEN_COMMAND,
-        );
-        return;
-      case "new-file": {
-        const info = FILE_KINDS.find((known) => known.kind === message.kind);
-        if (info) {
-          await vscode.commands.executeCommand(info.newCommand);
         }
         return;
       }

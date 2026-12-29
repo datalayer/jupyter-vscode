@@ -20,8 +20,7 @@
  * (the Datalayer Chat on it), *Plays* (its agent's plays on Datalayer, for
  * one of the person's agents) and *Remove*, confirmed by the host. An
  * agent's header row: *New session* on a running agent, pause, resume,
- * remove, and its page in the Studio. Beside them, the new deck, spreadsheet
- * and document, and the decks.
+ * remove, and its page in the Studio.
  *
  * The rows' verbs and their words are agent-runtimes' `portable/agentsHome`;
  * the naming, the grouping and the web's words are `ui/home/homeSessions`,
@@ -47,8 +46,6 @@ import { Box, BusyDots, Card } from "@datalayer/primer-addons";
 import {
   ArrowRightIcon,
   CommentDiscussionIcon,
-  FileIcon,
-  FileMediaIcon,
   FoldIcon,
   type Icon,
   PauseIcon,
@@ -59,7 +56,6 @@ import {
   SignInIcon,
   StackIcon,
   SyncIcon,
-  TableIcon,
   TrashIcon,
   UnfoldIcon,
 } from "@primer/octicons-react";
@@ -793,7 +789,7 @@ export function AgentsAndSessions({
           </Link>
         </Box>
       </Box>
-      {/* What is made here: a deck, a spreadsheet, a document, and the decks. */}
+      {/* The refresh, at the row's end. */}
       <Box
         sx={{
           display: "flex",
@@ -804,34 +800,6 @@ export function AgentsAndSessions({
           pb: 2,
         }}
       >
-        <Button
-          size="small"
-          leadingVisual={FileMediaIcon}
-          onClick={() => post({ type: "new-file", kind: "deck" })}
-        >
-          New deck
-        </Button>
-        <Button
-          size="small"
-          leadingVisual={TableIcon}
-          onClick={() => post({ type: "new-file", kind: "cells" })}
-        >
-          New spreadsheet
-        </Button>
-        <Button
-          size="small"
-          leadingVisual={FileIcon}
-          onClick={() => post({ type: "new-file", kind: "docs" })}
-        >
-          New document
-        </Button>
-        <Button
-          size="small"
-          variant="invisible"
-          onClick={() => post({ type: "decks", action: "open" })}
-        >
-          Open decks
-        </Button>
         <IconButton
           icon={SyncIcon}
           size="small"
