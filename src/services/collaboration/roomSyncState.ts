@@ -45,8 +45,13 @@ export function syncPendingOf(message: unknown): boolean | undefined {
 
 /** What `whenSynced` needs of a cancellation token. */
 export interface SyncCancellation {
+  /** Whether the caller already gave up waiting. */
   readonly isCancellationRequested: boolean;
-  onCancellationRequested?(listener: () => void): { dispose(): void };
+  /** Calls `listener` once the caller gives up; returns how to stop listening. */
+  onCancellationRequested?(listener: () => void): {
+    /** Stops listening for the cancellation. */
+    dispose(): void;
+  };
 }
 
 /**
