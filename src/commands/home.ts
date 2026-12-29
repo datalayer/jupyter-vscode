@@ -357,8 +357,8 @@ class HomePanel implements vscode.Disposable {
         return;
       }
       case "sessions-all":
-        // Every session: the Agent Studio view, whose Sessions group lists them.
-        await vscode.commands.executeCommand(`${PRODUCT_VIEWS.studio}.focus`);
+        // Every session: the Agent Server view, whose Sessions group lists them.
+        await vscode.commands.executeCommand(`${PRODUCT_VIEWS.server}.focus`);
         return;
       case "studio-app": {
         const said = await this.services.agents.openStudioApp(

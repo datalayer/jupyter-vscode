@@ -163,6 +163,12 @@ export interface AgentsHomeState {
   sessions: HomeSessionListed[];
   /** The person's own agents (`GET /api/runtimes/v1/agents`), read with the runtimes and the sessions. */
   apps: HomeApp[];
+  /**
+   * Whether that list was read: `false` when its request was refused, and
+   * then `apps` says nothing of whose an agent is — a saved agent's session
+   * is said unnamed, never shared.
+   */
+  appsRead: boolean;
   /** The agent each runtime runs: the runtime's uid to the Operator's Agent uid (`agent_uid`). */
   runtimeApps: Record<string, string>;
   /** A list that could not be read, in a sentence each. */
@@ -187,7 +193,7 @@ export type HomePageMessage =
   /** A row's action: an agent by its runtime's uid, a session by its key. */
   | { type: "agents-act"; target: "agent"; uid: string; action: HomeAction }
   | { type: "agents-act"; target: "session"; key: string; action: HomeAction }
-  /** Every session: the Agent Studio view's Sessions. */
+  /** Every session: the Agent Server view's Sessions. */
   | { type: "sessions-all" }
   /** One of the person's agents on Datalayer: its plays, or its page in the Studio. */
   | { type: "studio-app"; uid: string; page: StudioAppPage }

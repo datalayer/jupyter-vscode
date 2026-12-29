@@ -9,8 +9,9 @@
  * once, each one request (the runtimes, the sessions on Datalayer and on
  * each local runtime, the person's agents); a list refused leaves the
  * others listed, its sentence said; signed out, Datalayer is not asked; each
- * session carries what the web's table says of it; Plays and Edit open only
- * an agent of the person's last listed, on Datalayer.
+ * session carries what the web's table says of it; the person's agents
+ * refused said unread, never empty; Plays and Edit open only an agent of
+ * the person's last listed, on Datalayer, and say when VS Code did not.
  */
 
 import type { RuntimeDTO } from "@datalayer/agent-runtimes/lib/models/RuntimeDTO";
@@ -112,6 +113,7 @@ describe("AgentsHome.read", () => {
     expect(read.apps).toEqual([
       { uid: APP, name: "pharmaciens-bayart-elouges" },
     ]);
+    expect(read.appsRead).toBe(true);
     expect(read.runtimeApps).toEqual({ [RUNNING]: APP });
     expect(read.sessions).toHaveLength(1);
     expect(read.sessions[0]).toMatchObject({
@@ -199,6 +201,8 @@ describe("AgentsHome.read", () => {
     ).read();
     expect(read.agents).toHaveLength(1);
     expect(read.apps).toEqual([]);
+    // Not read, not empty: the page says the names unread, never shared.
+    expect(read.appsRead).toBe(false);
     expect(read.problems).toEqual([
       "Your sessions on Datalayer could not be read: refused",
       "Your agents could not be read: the service answered 503",
@@ -216,6 +220,15 @@ describe("AgentsHome.openStudioApp", () => {
       `https://datalayer.ai/agents/plays?app=${APP}`,
       `https://datalayer.ai/studio/agents/${APP}`,
     ]);
+  });
+
+  it("says so when VS Code did not open the browser", async () => {
+    const home = new AgentsHome(services());
+    await home.read();
+    openExternal.mockResolvedValueOnce(false);
+    expect(await home.openStudioApp(APP, "plays")).toBe(
+      `VS Code did not open https://datalayer.ai/agents/plays?app=${APP}: open it in your browser.`,
+    );
   });
 
   it("opens nothing for an agent not listed as the person's", async () => {

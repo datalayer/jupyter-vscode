@@ -180,10 +180,9 @@ export class AgentsHome {
         );
       }
     }
-    let apps: HomeApp[] = [];
-    if (appsRead.status === "fulfilled") {
-      apps = appsRead.value;
-    } else {
+    // An unread list is not an empty one: whose an agent is stays unknown.
+    const apps = appsRead.status === "fulfilled" ? appsRead.value : [];
+    if (appsRead.status === "rejected") {
       // The sentence says which list it is.
       problems.push(refusalShown(appsRead.reason));
     }
@@ -194,6 +193,7 @@ export class AgentsHome {
       agents,
       sessions: listedHomeSessionsOf(sessions, byKey),
       apps,
+      appsRead: appsRead.status === "fulfilled",
       runtimeApps: runtimeAppsOf(records),
       problems,
       said,
@@ -224,7 +224,8 @@ export class AgentsHome {
    * @param uid - The agent's uid.
    * @param page - Which of its pages.
    *
-   * @returns Why it was not opened, in a sentence; `""` once opened.
+   * @returns Why it was not opened, in a sentence; `""` once VS Code says
+   * it opened.
    */
   async openStudioApp(uid: string, page: StudioAppPage): Promise<string> {
     const app = this.apps.find((candidate) => candidate.uid === uid);
@@ -235,8 +236,11 @@ export class AgentsHome {
       page === "plays"
         ? studioPlaysUrl(app.uid)
         : `${STUDIO_ORIGIN}/studio/agents/${encodeURIComponent(app.uid)}`;
-    await vscode.env.openExternal(vscode.Uri.parse(url));
-    return "";
+    // VS Code answers false when it did not open the browser.
+    const opened = await vscode.env.openExternal(vscode.Uri.parse(url));
+    return opened
+      ? ""
+      : `VS Code did not open ${url}: open it in your browser.`;
   }
 
   /**

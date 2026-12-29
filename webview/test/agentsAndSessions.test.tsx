@@ -8,8 +8,10 @@
  * The Home page's Sessions block as the web's signed-in Home draws it: the
  * counts beside the heading, By agent by default, each agent a header row
  * named as Agent Studio names it with its sessions under it, the row's Chat,
- * Plays and Pause sent to the host, See all sessions, the switch to
- * Separate kept, and the sign-in asked for while signed out.
+ * Plays and Pause sent to the host, Chat waiting while an action is under
+ * way, See all sessions, the switch to Separate kept, a session listed by
+ * two runtimes shown once there, and the sign-in asked for while signed
+ * out.
  */
 
 import { homeAgentsOf } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
@@ -100,8 +102,10 @@ const STATE: AgentsHomeState = {
       agent_uid: APP,
     },
   ]),
-  sessions: [session("S1", APP), session("S2", SHARED)],
+  // The shared agent runs on a runtime that is not the person's.
+  sessions: [session("S1", APP), session("S2", SHARED, { runtimeUid: "" })],
   apps: [{ uid: APP, name: "pharmaciens-bayart-elouges" }],
+  appsRead: true,
   runtimeApps: { [RUNTIME]: APP },
   problems: [],
   said: "",
@@ -173,6 +177,23 @@ describe("AgentsAndSessions", () => {
     expect(post).toHaveBeenLastCalledWith({ type: "sessions-all" });
   });
 
+  it("waits with Chat while a row's action is under way", () => {
+    const { post } = draw(STATE);
+    fireEvent.click(screen.getByRole("button", { name: "Pause Talk S1" }));
+    const chat = screen.getByRole("button", {
+      name: "Chat Talk S1",
+    }) as HTMLButtonElement;
+    expect(chat.disabled).toBe(true);
+    fireEvent.click(chat);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenLastCalledWith({
+      type: "agents-act",
+      target: "session",
+      key: "datalayer:S1",
+      action: "pause",
+    });
+  });
+
   it("lists an agent with no session, with its actions", () => {
     const PAUSED = "01KPAUSED00000000000000000";
     const { post } = draw({
@@ -239,6 +260,34 @@ describe("AgentsAndSessions", () => {
     ).toBeTruthy();
   });
 
+  it("shows once in Separate a session two local runtimes list", () => {
+    const local = (folder: string) => ({
+      kind: "local" as const,
+      folder,
+      folderName: folder.slice(1),
+      url: "u",
+    });
+    const unheld = (folder: string) =>
+      session("L1", "writer", {
+        key: `local:${folder}:L1`,
+        agent: "Writer",
+        place: local(folder),
+        where: `On this machine — ${folder.slice(1)}`,
+        runtimeUid: "",
+        state: "paused",
+        actions: ["open", "resume", "remove"],
+      });
+    draw(
+      { ...STATE, sessions: [unheld("/p"), unheld("/q"), session("S1", APP)] },
+      "separate",
+    );
+    const listed = [...document.querySelectorAll("[data-home-session]")].map(
+      (row) => row.getAttribute("data-home-session"),
+    );
+    // Once, in the order the host listed them.
+    expect(listed).toEqual(["local:/p:L1", "datalayer:S1"]);
+  });
+
   it("asks for the sign-in while signed out", () => {
     const { post } = draw({
       ...STATE,
@@ -246,6 +295,7 @@ describe("AgentsAndSessions", () => {
       agents: [],
       sessions: [],
       apps: [],
+      appsRead: false,
       runtimeApps: {},
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));

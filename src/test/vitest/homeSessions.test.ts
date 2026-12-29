@@ -9,11 +9,13 @@
  * each session's agent named as Agent Studio names it (never a runtime's
  * given name nor a ULID), another person's agent said shared, a catalogue
  * agent by its agentspec, a team run by its team, a record in no known form
- * said and not listed; the groups in the order of their first session, each
- * saying where its agent stands — a runtime with no session its own row, a
+ * said and not listed, an agent said unnamed when the person's agents could
+ * not be read; a session of this machine listed once; the groups in the
+ * order of their first session, each saying where its agent stands — the
+ * runtime its sessions record, another runtime of the agent its own row, a
  * phase under way said as such, a local session running only where a
- * runtime holds it; the details line; the line beside the
- * heading; the view kept, the default until one is chosen; and what the
+ * runtime holds it; the details line; the line beside the heading, a local
+ * agent on only where a runtime holds its open session; the view kept, the default until one is chosen; and what the
  * host adds to agent-runtimes' rows.
  */
 
@@ -75,6 +77,9 @@ const agents = homeAgentsOf([
 
 const runtimeApps = { [RUNTIME_E]: ELOUGES, [RUNTIME_H]: HENSIES };
 
+/** The person's agents, read. */
+const read = { apps, appsRead: true };
+
 const session = (
   uid: string,
   application: string,
@@ -90,7 +95,13 @@ const session = (
   turn: "",
   place: { kind: "datalayer" },
   where: "On Datalayer",
-  runtimeUid: application === HENSIES ? RUNTIME_H : RUNTIME_E,
+  // Where it runs: the person's runtime of its agent; none of theirs for another's.
+  runtimeUid:
+    application === HENSIES
+      ? RUNTIME_H
+      : application === ELOUGES
+        ? RUNTIME_E
+        : "",
   moment: "2026-12-29T10:00:00Z",
   actions: ["open", "pause", "remove"],
   resumeAgent: "",
@@ -108,7 +119,7 @@ describe("the names", () => {
   it("names a session’s agent as Agent Studio does, never by a ULID", () => {
     const { lines, notListed } = homeSessionLinesOf(
       [session("S1", ELOUGES)],
-      apps,
+      read,
     );
     expect(notListed).toBe("");
     expect(lines[0]).toMatchObject({
@@ -126,7 +137,7 @@ describe("the names", () => {
         session("S2", "agent:writer"),
         session("S3", "team:research"),
       ],
-      apps,
+      read,
     );
     expect(lines.map((line) => [line.appName, line.kind, line.ownApp])).toEqual(
       [
@@ -134,6 +145,20 @@ describe("the names", () => {
         ["writer", "agent", ""],
         ["research", "team", ""],
       ],
+    );
+  });
+
+  it("says a saved agent unnamed, never shared, when the person’s agents could not be read", () => {
+    const { lines } = homeSessionLinesOf(
+      [session("S1", ELOUGES), session("S2", "agent:writer")],
+      { apps: [], appsRead: false },
+    );
+    expect(lines.map((line) => [line.appName, line.ownApp])).toEqual([
+      [HOME_SESSIONS_WORDS.unreadApp, ""],
+      ["writer", ""],
+    ]);
+    expect(lines.map((line) => line.appName)).not.toContain(
+      HOME_SESSIONS_WORDS.sharedApp,
     );
   });
 
@@ -154,7 +179,7 @@ describe("the names", () => {
           heldIn: "/p",
         }),
       ],
-      apps,
+      read,
     );
     expect(lines[0]?.appName).toBe("Writer");
     expect(lines[0]?.groupKey).toBe("local:/p|writer");
@@ -166,7 +191,7 @@ describe("the names", () => {
   it("says, and does not list, a record in no known form", () => {
     const { lines, notListed } = homeSessionLinesOf(
       [session("S1", "odd"), session("S2", ELOUGES)],
-      apps,
+      read,
     );
     expect(lines).toHaveLength(1);
     expect(notListed).toContain("“odd”");
@@ -176,7 +201,7 @@ describe("the names", () => {
   it("says nothing of where a paused session runs", () => {
     const { lines } = homeSessionLinesOf(
       [session("S1", ELOUGES, { state: "paused", turns: 0 })],
-      apps,
+      read,
     );
     expect(lines[0]?.details).toBe("bills-reviewer · 0 turns");
   });
@@ -202,7 +227,7 @@ describe("the groups", () => {
         session("S4", SHARED),
         session("S5", "team:research"),
       ],
-      apps,
+      read,
     );
     const groups = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(
@@ -223,11 +248,68 @@ describe("the groups", () => {
   it("finds a catalogue agent’s runtime by the runtime its sessions run on", () => {
     const { lines } = homeSessionLinesOf(
       [session("S1", "agent:writer", { runtimeUid: RUNTIME_E.toUpperCase() })],
-      apps,
+      read,
     );
     const [group] = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(group?.state).toBe("running");
     expect(group?.runtime?.uid).toBe(RUNTIME_E);
+  });
+
+  it("stands as the runtime its sessions record, another runtime of the agent its own row", () => {
+    // Hensies relaunched: its sessions recorded on the paused runtime, a new one running.
+    const RELAUNCHED = "01mbrelaunched000000000000";
+    const both = homeAgentsOf([
+      {
+        uid: RELAUNCHED,
+        given_name: "always-on-01MB",
+        kind: "agent",
+        phase: "running",
+        agent_uid: HENSIES,
+      },
+      {
+        uid: RUNTIME_H,
+        given_name: "always-on-01MAVV6A",
+        kind: "agent",
+        phase: "paused",
+        agent_uid: HENSIES,
+      },
+    ]);
+    const twice = { [RELAUNCHED]: HENSIES, [RUNTIME_H]: HENSIES };
+    const { lines } = homeSessionLinesOf(
+      [session("S1", HENSIES, { state: "paused" })],
+      read,
+    );
+    const groups = homeSessionGroupsOf(lines, {
+      agents: both,
+      runtimeApps: twice,
+      apps,
+    });
+    expect(
+      groups.map((group) => [
+        group.key,
+        group.state,
+        group.runtime?.uid,
+        group.lines.length,
+      ]),
+    ).toEqual([
+      [HENSIES, "paused", RUNTIME_H, 1],
+      [`runtime:${RELAUNCHED}`, "running", RELAUNCHED, 0],
+    ]);
+  });
+
+  it("stands on no runtime when its sessions record none listed, never on another of the agent's", () => {
+    const { lines } = homeSessionLinesOf(
+      [session("S1", ELOUGES, { runtimeUid: "01mgone0000000000000000000" })],
+      read,
+    );
+    const groups = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
+    expect(
+      groups.map((group) => [group.key, group.state, group.runtime?.uid]),
+    ).toEqual([
+      [ELOUGES, "stopped", undefined],
+      [`runtime:${RUNTIME_E}`, "running", RUNTIME_E],
+      [`runtime:${RUNTIME_H}`, "paused", RUNTIME_H],
+    ]);
   });
 
   it("lists a runtime that runs no listed session, with its actions", () => {
@@ -263,7 +345,7 @@ describe("the groups", () => {
       expect.arrayContaining(["new-session", "pause", "remove"]),
     );
     // Its own sessions' group holds it: it is not listed twice.
-    const { lines } = homeSessionLinesOf([session("S1", ELOUGES)], apps);
+    const { lines } = homeSessionLinesOf([session("S1", ELOUGES)], read);
     expect(
       homeSessionGroupsOf(lines, { agents, runtimeApps, apps }).map(
         (group) => group.key,
@@ -281,7 +363,10 @@ describe("the groups", () => {
       })),
     );
     const starting = changing.find((agent) => agent.phase === "starting");
-    const { lines } = homeSessionLinesOf([session("S1", ELOUGES)], apps);
+    const { lines } = homeSessionLinesOf(
+      [session("S1", ELOUGES, { runtimeUid: starting?.uid ?? "" })],
+      read,
+    );
     const groups = homeSessionGroupsOf(lines, {
       agents: changing,
       runtimeApps: { [starting?.uid ?? ""]: ELOUGES },
@@ -336,7 +421,7 @@ describe("the groups", () => {
           where: "On this machine — p",
         }),
       ],
-      apps,
+      read,
     );
     const groups = homeSessionGroupsOf(lines, {
       agents: [],
@@ -353,7 +438,13 @@ describe("the groups", () => {
       ["local:/p|writer", "running", ["local:/p:L1"]],
       ["local|writer", "stopped", ["local:/p:L2", "local:/p:L3"]],
     ]);
-    expect(lines[3]?.details).toBe("bills-reviewer · 1 turn");
+    // L2, listed by two runtimes, is one line: both views and the counts read it once.
+    expect(lines.map((line) => line.session.key)).toEqual([
+      "local:/p:L1",
+      "local:/p:L2",
+      "local:/p:L3",
+    ]);
+    expect(lines[2]?.details).toBe("bills-reviewer · 1 turn");
   });
 
   it("says the agents on and the sessions open and paused", () => {
@@ -363,7 +454,7 @@ describe("the groups", () => {
         session("S2", ELOUGES),
         session("S3", HENSIES, { state: "paused" }),
       ],
-      apps,
+      read,
     );
     const groups = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(nowSaid({ agents, runtimeApps }, groups)).toBe(
@@ -371,6 +462,35 @@ describe("the groups", () => {
     );
     expect(nowSaid({ agents: [], runtimeApps: {} }, [])).toBe(
       "0 agents on · 0 sessions open",
+    );
+  });
+
+  it("counts a local agent on only where a local runtime holds its open session", () => {
+    const local = {
+      kind: "local" as const,
+      folder: "/p",
+      folderName: "p",
+      url: "u",
+    };
+    const open = (held: boolean) =>
+      homeSessionLinesOf(
+        [
+          session("L1", "writer", {
+            key: "local:/p:L1",
+            place: local,
+            where: "On this machine — p",
+            heldIn: held ? "/p" : "",
+          }),
+        ],
+        read,
+      ).lines;
+    const none = { agents: [], runtimeApps: {}, apps };
+    const unheld = homeSessionGroupsOf(open(false), none);
+    expect(unheld[0]?.state).toBe("stopped");
+    // Open in another host: the session counts, its agent is not on here.
+    expect(nowSaid(none, unheld)).toBe("0 agents on · 1 session open");
+    expect(nowSaid(none, homeSessionGroupsOf(open(true), none))).toBe(
+      "1 agent on · 1 session open",
     );
   });
 });

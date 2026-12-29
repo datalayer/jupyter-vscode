@@ -12,7 +12,7 @@
  * *Agent*, how many, where it stands, its actions) with its open and paused
  * sessions under it — and **Separate**, the agents and the sessions in two
  * lists (the sessions cut to the first three and the last three past six,
- * with *show all*); *See all sessions* shows the Agent Studio view. The
+ * with *show all*); *See all sessions* shows the Agent Server view. The
  * choice is kept in the page's state.
  *
  * A session's row says its state, its details (its agent, its turns, where
@@ -221,8 +221,13 @@ export function AgentsAndSessions({
   }
 
   // The names, the groups and the line beside the heading: once per read.
+  // Both views list the same lines: a session listed twice is listed once.
   const { lines, notListed } = useMemo(
-    () => homeSessionLinesOf(state?.sessions ?? [], state?.apps ?? []),
+    () =>
+      homeSessionLinesOf(state?.sessions ?? [], {
+        apps: state?.apps ?? [],
+        appsRead: state?.appsRead ?? false,
+      }),
     [state],
   );
   const groups = useMemo(
@@ -378,6 +383,7 @@ export function AgentsAndSessions({
                 title={WORDS.chatHint}
                 aria-label={`${WORDS.chat} ${title}`}
                 data-home-session-link="chat"
+                disabled={busy !== null}
                 sx={{ fontSize: 1, fontWeight: "semibold" }}
                 onClick={() => onSession(session.key, "open")}
               >
@@ -578,17 +584,21 @@ export function AgentsAndSessions({
     fontWeight: "semibold",
   } as const;
 
+  /** A list of Separate: it scrolls sideways when its rows' actions do not fit. */
+  const separateList = { minWidth: 0, overflowX: "auto" } as const;
+
   const separateLists = state ? (
     <Box
       sx={{
         display: "grid",
         gap: 4,
-        gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+        // A column never wider than the card: a narrow editor group gets one.
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
         px: 3,
         pb: 3,
       }}
     >
-      <Box as="section" aria-label={HOME_WORDS.agents}>
+      <Box as="section" aria-label={HOME_WORDS.agents} sx={separateList}>
         <Heading as="h3" sx={groupTitle}>
           {HOME_WORDS.agents}
         </Heading>
@@ -657,7 +667,7 @@ export function AgentsAndSessions({
         )}
       </Box>
 
-      <Box as="section" aria-label={HOME_WORDS.sessions}>
+      <Box as="section" aria-label={HOME_WORDS.sessions} sx={separateList}>
         <Heading as="h3" sx={groupTitle}>
           {HOME_WORDS.sessions}
         </Heading>
