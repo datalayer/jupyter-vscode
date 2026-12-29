@@ -19,11 +19,19 @@ const asked = vi.hoisted(() => ({ value: {} as Record<string, string> }));
 const page = vi.hoisted(() => ({
   host: undefined as undefined | { useTheme: () => unknown },
   worn: [] as unknown[],
+  // Who the deck's people list as the person, at each draw of the editor.
+  self: [] as unknown[],
 }));
+const decks = vi.hoisted(() => ({
+  self: undefined as undefined | React.Context<unknown>,
+}));
+// The deck's room as the page stands with it: none, unless a test joins one.
+const joined = vi.hoisted(() => ({ room: undefined as unknown }));
 vi.mock("@datalayer/decks", () => ({
   // The deck editor stands in as the engine does: it asks its host's theme.
   DeckEditor: () => {
     page.worn.push(page.host?.useTheme());
+    page.self.push(decks.self ? React.useContext(decks.self) : undefined);
     return null;
   },
   DecksHostProvider: ({
@@ -43,6 +51,15 @@ vi.mock("@datalayer/decks/plugin", () => ({
   DecksToolbarPlugin: {},
   useContributedDeckComponents: () => undefined,
   useDeckToolbarItems: () => [],
+}));
+vi.mock("@datalayer/decks/collab", async () => {
+  const { createContext } = await import("react");
+  decks.self = createContext<unknown>(null);
+  return { DeckSelfContext: decks.self };
+});
+vi.mock("../files/FileRoom", async (actual) => ({
+  ...(await actual<typeof import("../files/FileRoom")>()),
+  useFileRoom: () => joined.room,
 }));
 vi.mock("@datalayer/decks/plugin/design-svg", () => ({
   DecksDesignSvgPlugin: {},
@@ -114,5 +131,46 @@ describe("the deck editor's page", () => {
     expect(worn()).toEqual({ theme: "ivory", colorMode: "light" });
     says({ type: "theme-changed", theme: "dark" });
     expect(worn()).toEqual({ theme: "ivory", colorMode: "light" });
+  });
+});
+
+describe("the person in the deck's people", () => {
+  const open = (): void => {
+    document.body.className = "vscode-light";
+    vi.stubGlobal("acquireVsCodeApi", () => ({ postMessage: () => undefined }));
+    render(React.createElement(DeckFileEditor));
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "load", fileName: "a.deck", text: "slides: []" },
+        }),
+      );
+    });
+  };
+  const last = (): unknown => page.self[page.self.length - 1];
+
+  afterEach(() => {
+    joined.room = undefined;
+    page.self = [];
+    page.worn = [];
+    page.host = undefined;
+    document.body.className = "";
+  });
+
+  it("is the room's user in a joined room: listed first, before anybody comes", () => {
+    const user = { id: "u-1", name: "Ada", color: "#0969da" };
+    joined.room = {
+      id: "deck-1",
+      collaboration: { url: "wss://rooms.test", id: "deck-1", user },
+    };
+    open();
+    expect(page.self.length).toBeGreaterThan(0);
+    expect(last()).toBe(user);
+  });
+
+  it("is nobody for a deck of the workspace, with no room", () => {
+    open();
+    expect(page.self.length).toBeGreaterThan(0);
+    expect(last()).toBeNull();
   });
 });

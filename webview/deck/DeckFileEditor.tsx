@@ -52,6 +52,7 @@ import {
   useContributedDeckComponents,
   useDeckToolbarItems,
 } from "@datalayer/decks/plugin";
+import { DeckSelfContext } from "@datalayer/decks/collab";
 import { DecksDesignSvgPlugin } from "@datalayer/decks/plugin/design-svg";
 import { buildReactorFromPlugins } from "@datalayer/reactor";
 import { useReactor } from "@datalayer/reactor/react";
@@ -247,7 +248,11 @@ function DeckFile(): React.JSX.Element {
   }
   return (
     <PrimerVSCodeTheme colorMode={colorMode} style={{ minHeight: "100%" }}>
-      {body}
+      {/* The people in the bar list the person too, first: the stack is
+          there from the moment the item is joined, the others beside. */}
+      <DeckSelfContext.Provider value={room?.collaboration?.user ?? null}>
+        {body}
+      </DeckSelfContext.Provider>
     </PrimerVSCodeTheme>
   );
 }
