@@ -48,7 +48,9 @@ export type SessionChatHeader = {
 
 /** Where a session's sharing is read and saved: the extension host, which holds the token. */
 export interface SessionSharingApi {
+  /** Reads a session's sharing and the names of its people. */
   read: (address: string) => Promise<SessionSharingRead>;
+  /** Saves a session's sharing whole; rejects with the refusal's sentence. */
   save: (address: string, sharing: SessionSharing) => Promise<void>;
 }
 

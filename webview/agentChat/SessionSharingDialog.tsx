@@ -67,6 +67,7 @@ export interface SessionSharingDialogProps {
     uid: string,
     level: SessionLevel | undefined,
   ) => void;
+  /** The dialog closed. */
   onClose: () => void;
 }
 

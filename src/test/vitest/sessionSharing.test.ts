@@ -101,17 +101,17 @@ describe("a session’s sharing", () => {
     ]);
     const read = ok(await readSessionSharing(deps, ADDRESS));
     expect(fetched).toHaveBeenCalledTimes(2);
-    expect(fetched.mock.calls[0][0]).toBe(
+    expect(fetched.mock.calls[0]![0]).toBe(
       sessionSharingUrl(deps.aiAgentsUrl, ADDRESS),
     );
-    expect(fetched.mock.calls[0][1]).toMatchObject({
+    expect(fetched.mock.calls[0]![1]).toMatchObject({
       headers: { Authorization: "Bearer tok" },
     });
-    expect(fetched.mock.calls[1][0]).toBe(
+    expect(fetched.mock.calls[1]![0]).toBe(
       "https://iam.example/api/iam/v1/users/bulk",
     );
     expect(
-      JSON.parse(String((fetched.mock.calls[1][1] as RequestInit).body)),
+      JSON.parse(String((fetched.mock.calls[1]![1] as RequestInit).body)),
     ).toEqual({
       userIds: [OPENER, "u-other", READER].sort(),
     });
@@ -129,7 +129,7 @@ describe("a session’s sharing", () => {
       () => new Response("", { status: 500 }),
     ]);
     const read = ok(await readSessionSharing(deps, ADDRESS));
-    expect(sessionMembersOf(read)[0].name).toBe("@u-opener");
+    expect(sessionMembersOf(read)[0]!.name).toBe("@u-opener");
   });
 
   it("says the refusal, and asks nothing signed out", async () => {
@@ -182,7 +182,7 @@ describe("a session’s sharing", () => {
     const sharing = sessionSharingOf(ANSWER.sharing);
     const saved = world([() => Response.json({ success: true })]);
     await saveSessionSharing(saved.deps, ADDRESS, sharing);
-    const init = saved.fetched.mock.calls[0][1] as RequestInit;
+    const init = saved.fetched.mock.calls[0]![1] as RequestInit;
     expect(init.method).toBe("PUT");
     expect(JSON.parse(String(init.body))).toEqual(sharing);
     const refused = world([

@@ -113,6 +113,13 @@ export const SESSION_SHARING_WORDS = {
   reading: "Reading who it is shared with…",
   read: "Read",
   readAndWrite: "Read and write",
+  /**
+   * Said on the level picker of somebody, for a screen reader.
+   *
+   * @param name - Whom the picker is for.
+   *
+   * @returns The picker's label.
+   */
   levelOf: (name: string): string => `What ${name} does in it`,
   rules: "Whoever writes, the rules of the account the agent runs as apply.",
   signedOut: "Sign in to Datalayer to see who this session is shared with.",
@@ -509,10 +516,13 @@ export function namesOf(body: unknown): Record<string, string> {
 
 /** What a read of a session's sharing needs of the world. */
 export interface SessionSharingDeps {
+  /** The base URL of ai-agents. */
   aiAgentsUrl: string;
+  /** The base URL of IAM. */
   iamUrl: string;
   /** The person's token; `null` signed out. */
   token: string | null;
+  /** How the requests are sent. */
   fetch: typeof fetch;
 }
 
