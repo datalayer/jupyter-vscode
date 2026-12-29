@@ -874,7 +874,7 @@
         {
           "id": "datalayerAgentStudio",
           "name": "Agent Studio",
-          "icon": "$(hubot)",
+          "icon": "$(sparkle)",
           "contextualTitle": "Datalayer Agent Studio",
           "initialSize": 5
         },

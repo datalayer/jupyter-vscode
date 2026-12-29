@@ -47,6 +47,7 @@ import { DatalayerAuthProvider } from "../services/core/authProvider";
 import { DecksServerService } from "../services/decks/decksServerService";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import type { Reading } from "../services/products/reading";
+import { readStudioGroup } from "../services/products/studio";
 import { registerAgentChatCommands } from "./agentChat";
 import {
   type AgentReadyServices,
@@ -211,6 +212,23 @@ export function registerAllCommands(
       authProvider: services.authProvider,
       listRuntimes: () => getServiceContainer().datalayer.listRuntimes(),
       sources: sessionSourcesOf(services.authProvider, services.localRuntimes),
+      // The Agent Studio view's own read of the person's agents: one request.
+      apps: async () => {
+        const read = await readStudioGroup(
+          {
+            isAuthenticated: () => services.authProvider.isAuthenticated(),
+            getToken: () => services.authProvider.getToken(),
+            userUid: () => services.authProvider.getAuthState().user?.uid ?? "",
+          },
+          "agents",
+        );
+        if (read.state === "problem") {
+          throw new Error(read.problem);
+        }
+        return read.state === "read"
+          ? read.value.map(({ uid, name }) => ({ uid, name }))
+          : [];
+      },
       runtimesUrl: () => getValidatedSettingsGroup("services").runtimesUrl,
       changed: () => {
         services.sessionsTreeProvider.refresh();
@@ -243,7 +261,7 @@ export function registerAllCommands(
       {
         id: PRODUCT_VIEWS.studio,
         title: "Agent Studio",
-        icon: "hubot",
+        icon: "sparkle",
         // Drawn whole here: what the view has read, nothing asked for by
         // the page itself. Its refresh is asked by name: the five groups.
         provider: services.agentStudioTreeProvider.asRead(),

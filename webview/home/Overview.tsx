@@ -22,9 +22,9 @@ import {
   ArrowRightIcon,
   CheckCircleFillIcon,
   CircleIcon,
-  HubotIcon,
   MeterIcon,
   ServerIcon,
+  SparkleFillIcon,
   type Icon,
 } from "@primer/octicons-react";
 import type {
@@ -37,7 +37,7 @@ import type {
 
 const PRODUCT_ICONS: Record<ProductKey, Icon> = {
   ready: MeterIcon,
-  studio: HubotIcon,
+  studio: SparkleFillIcon,
   server: ServerIcon,
 };
 

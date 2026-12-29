@@ -265,7 +265,7 @@ export function hostedServerNodes(hosted: Hosted<HostedServer>): ProductNode[] {
           ]
             .filter(Boolean)
             .join(" · "),
-          icon: "hubot",
+          icon: "agent",
         })),
         ...read.byVia.map((via) => ({
           id: `server:hosted:traffic:via:${via.via}`,
