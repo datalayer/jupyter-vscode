@@ -54,7 +54,6 @@ import {
   PauseIcon,
   PencilIcon,
   PlayIcon,
-  NotebookIcon,
   PlusIcon,
   RowsIcon,
   SignInIcon,
@@ -111,7 +110,7 @@ const VIEW_ICONS: Record<HomeSessionsView, Icon> = {
 /** Each artifact's mark in the *New* button. */
 const ARTIFACT_ICONS: Record<HomeArtifact, Icon> = {
   document: FileIcon,
-  notebook: NotebookIcon,
+  notebook: RowsIcon,
   spreadsheet: TableIcon,
   deck: FileMediaIcon,
 };

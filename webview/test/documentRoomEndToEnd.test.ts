@@ -69,7 +69,7 @@ import {
   openDocumentRoom,
 } from "../services/documentRoom";
 
-const DOCUMENT = "01DOCUMENTUID";
+const DOCUMENT = "document-under-test";
 const ADA = { id: "u-ada", name: "Ada", color: "#123456" };
 const GRACE = { id: "u-grace", name: "Grace", color: "#654321" };
 

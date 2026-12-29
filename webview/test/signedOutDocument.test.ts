@@ -28,7 +28,7 @@ import { createLexicalStore, documentAccessOf } from "../stores/lexicalStore";
 
 const ROOM = {
   enabled: true as const,
-  documentId: "01DOCUMENTUID",
+  documentId: "document-under-test",
   user: { id: "u-ada", name: "Ada" },
 };
 
