@@ -26,6 +26,46 @@ export interface CollaborationConfig {
   documentId?: string;
   /** Who the person is in the room */
   user?: { id: string; name: string; avatarUrl?: string };
+  /**
+   * Why a document of a space has no room (its person signed out): the
+   * page is read only and says it. A file has none.
+   */
+  notice?: string;
+}
+
+/** What the page lets the person do with the document. */
+export interface DocumentAccess {
+  /** Whether the person may type in it. */
+  editable: boolean;
+  /** What the page says above the document, if anything. */
+  notice?: string;
+  /** Whether what is typed goes to the host to be saved: a file's edits. */
+  sendsEdits: boolean;
+}
+
+/**
+ * What the page lets the person do with the document. A document in its
+ * room is saved by the room; a document of a space without its room is
+ * read only and says why, its edits having nowhere to go; a file is saved
+ * by the host.
+ *
+ * @param collaboration - What the host said of the document's room.
+ * @param isEditable - Whether the host opened the document to be edited.
+ *
+ * @returns Whether the person may type, what the page says, and whether edits go to the host.
+ */
+export function documentAccessOf(
+  collaboration: CollaborationConfig,
+  isEditable: boolean,
+): DocumentAccess {
+  if (collaboration.notice !== undefined) {
+    return {
+      editable: false,
+      notice: collaboration.notice,
+      sendsEdits: false,
+    };
+  }
+  return { editable: isEditable, sendsEdits: !collaboration.enabled };
 }
 
 /**

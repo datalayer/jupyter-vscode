@@ -305,6 +305,11 @@ export interface LexicalEditorProps {
   showToolbar?: boolean;
   editable?: boolean;
   /**
+   * What the page says above the document, read only: why a document of
+   * a space has no room (its person signed out).
+   */
+  notice?: string;
+  /**
    * The document as a room, edited with others: its id, the room once its
    * door answered, or what the door said when it refused. Absent, the
    * document is a file edited alone.
@@ -505,6 +510,7 @@ export function LexicalEditor({
   className = "",
   showToolbar = true,
   editable = true,
+  notice,
   collaboration,
   userInfo,
   selectedRuntime,
@@ -654,6 +660,7 @@ export function LexicalEditor({
                 showToolbar={showToolbar}
                 collaboration={collaboration}
                 editable={editable}
+                notice={notice}
                 selectedRuntime={selectedRuntime}
                 showRuntimeSelector={showRuntimeSelector}
                 lexicalId={lexicalId}
@@ -691,6 +698,7 @@ function LexicalEditorInner({
   showToolbar,
   collaboration,
   editable,
+  notice,
   selectedRuntime,
   showRuntimeSelector,
   lexicalId,
@@ -798,6 +806,11 @@ function LexicalEditorInner({
             />
           )}
         </div>
+      )}
+      {notice && (
+        <Flash variant="warning" data-testid="document-notice">
+          {notice}
+        </Flash>
       )}
       {refusal ? (
         <Flash variant="danger">{refusal}</Flash>

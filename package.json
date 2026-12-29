@@ -876,7 +876,7 @@
         {
           "id": "datalayerAgentStudio",
           "name": "Agent Studio",
-          "icon": "$(sparkle)",
+          "icon": "$(star-full)",
           "contextualTitle": "Datalayer Agent Studio",
           "initialSize": 5
         },
@@ -3000,6 +3000,18 @@
             }
           }
         ]
+      }
+    ],
+    "colors": [
+      {
+        "id": "datalayer.spacesIconForeground",
+        "description": "The colour of the icons in the Datalayer Spaces tree.",
+        "defaults": {
+          "light": "#1ABC9C",
+          "dark": "#2ECC71",
+          "highContrast": "#2ECC71",
+          "highContrastLight": "#117A65"
+        }
       }
     ]
   }

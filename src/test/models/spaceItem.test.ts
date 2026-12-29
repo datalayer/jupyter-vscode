@@ -9,7 +9,7 @@ import * as assert from "assert";
 import * as vscode from "vscode";
 
 import type { Document, SpaceItemData } from "../../models/spaceItem";
-import { ItemType, SpaceItem } from "../../models/spaceItem";
+import { ItemType, SpaceItem, SPACES_ICON_COLOR } from "../../models/spaceItem";
 
 suite("SpaceItem Tests", () => {
   suite("ItemType enum", () => {
@@ -251,6 +251,25 @@ suite("SpaceItem Tests", () => {
       );
 
       assert.strictEqual((item.iconPath as vscode.ThemeIcon).id, "error");
+    });
+
+    test("every icon but loading and errors is in Datalayer's green", () => {
+      const colorOf = (type: ItemType) =>
+        (
+          new SpaceItem("x", vscode.TreeItemCollapsibleState.None, { type })
+            .iconPath as vscode.ThemeIcon
+        ).color?.id;
+      for (const type of [
+        ItemType.ROOT,
+        ItemType.SPACE,
+        ItemType.NOTEBOOK,
+        ItemType.DOCUMENT,
+        ItemType.FOLDER,
+      ]) {
+        assert.strictEqual(colorOf(type), SPACES_ICON_COLOR, type);
+      }
+      assert.strictEqual(colorOf(ItemType.LOADING), undefined);
+      assert.strictEqual(colorOf(ItemType.ERROR), undefined);
     });
   });
 

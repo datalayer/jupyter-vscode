@@ -21,6 +21,9 @@ import * as vscode from "vscode";
 
 import type { SpaceFile } from "../services/documents/spaceFiles";
 
+/** The colour of the Spaces tree's icons (contributed in package.json): Datalayer's green. */
+export const SPACES_ICON_COLOR = "datalayer.spacesIconForeground";
+
 /**
  * Type alias for any Datalayer document model (Notebook or Lexical).
  */
@@ -173,6 +176,28 @@ export class SpaceItem extends vscode.TreeItem {
    * @returns Theme icon matching the item type, the file icon of a deck or a spreadsheet, or undefined.
    */
   private getIcon():
+    vscode.ThemeIcon | { light: vscode.Uri; dark: vscode.Uri } | undefined {
+    const icon = this.getPlainIcon();
+    // Every item of the tree in Datalayer's green, as the deck and
+    // spreadsheet files are drawn; loading and errors keep their own look.
+    if (
+      icon instanceof vscode.ThemeIcon &&
+      this.data.type !== ItemType.LOADING &&
+      this.data.type !== ItemType.ERROR
+    ) {
+      return new vscode.ThemeIcon(
+        icon.id,
+        new vscode.ThemeColor(SPACES_ICON_COLOR),
+      );
+    }
+    return icon;
+  }
+
+  /**
+   * The item's icon before it is coloured.
+   * @returns Theme icon matching the item type, the file icon of a deck or a spreadsheet, or undefined.
+   */
+  private getPlainIcon():
     vscode.ThemeIcon | { light: vscode.Uri; dark: vscode.Uri } | undefined {
     switch (this.data.type) {
       case ItemType.ROOT:

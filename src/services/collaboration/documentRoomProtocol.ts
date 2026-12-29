@@ -265,3 +265,38 @@ export function documentRoomRefusalWords(
       return `The room of this ${kind} was refused (${status}).`;
   }
 }
+
+/** What a document of a space says, read only, once its person signed out. */
+export const SIGNED_OUT_NOTICE =
+  "Signed out: sign in to Datalayer to edit this document";
+
+/** What a document of a space says, read only, when its room cannot be named. */
+export const UNNAMED_ROOM_NOTICE =
+  "The room of this document cannot be named: open it again from its space to edit it";
+
+/**
+ * What an editor of a space is told after the sign-in changed: its room
+ * for the person signed in now, or why it has none. A document of a space
+ * is what its room holds, so without one it is read, never typed in: what
+ * is typed would go nowhere.
+ *
+ * @param room - The room for the person signed in now, if there is one.
+ * @param signedIn - Whether anybody is signed in.
+ *
+ * @returns The `collaboration-changed` message.
+ */
+export function roomChangedMessage<R extends { enabled: boolean }>(
+  room: R | undefined,
+  signedIn: boolean,
+): {
+  type: "collaboration-changed";
+  collaboration: R | { enabled: false; notice: string };
+} {
+  return {
+    type: "collaboration-changed",
+    collaboration: room ?? {
+      enabled: false,
+      notice: signedIn ? UNNAMED_ROOM_NOTICE : SIGNED_OUT_NOTICE,
+    },
+  };
+}

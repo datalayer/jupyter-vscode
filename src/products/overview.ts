@@ -349,7 +349,7 @@ export function homeOverview(facts: OverviewFacts): HomeOverview {
     key: "studio",
     name: "Agent Studio",
     says: "Build your agents, set the scene, put them on stage: your agents, the scenes, the stages, the battles and their rankings, as the Studio on datalayer.ai shows them.",
-    icon: "sparkle",
+    icon: "star-full",
     view: PRODUCT_VIEWS.studio,
     figures:
       facts.signedIn && facts.ownAgents !== undefined

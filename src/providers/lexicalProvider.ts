@@ -34,7 +34,10 @@ import {
   createDocumentRoomRelay,
   onDocumentRoomPersonChanged,
 } from "../services/collaboration/documentRoomHost";
-import { isDocumentRoomMessage } from "../services/collaboration/documentRoomProtocol";
+import {
+  isDocumentRoomMessage,
+  roomChangedMessage,
+} from "../services/collaboration/documentRoomProtocol";
 import type { DocumentRoomRelay } from "../services/collaboration/documentRoomRelay";
 import {
   LexicalCollaborationConfig,
@@ -281,7 +284,8 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
   /**
    * The signed-in person is another one, or nobody: every room is left at
    * once, then each open Datalayer document is told its room for the
-   * person signed in now, or that it has none.
+   * person signed in now, or why it has none: it is then read only, and
+   * joins its room again when somebody signs in.
    */
   public async refreshCollaborationConfigs(): Promise<void> {
     // Left before anything is awaited: no socket outlives its person.
@@ -315,11 +319,15 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
         }
 
         // The relay before the webview is told, so the room finds its door.
+        // Without a room the page is read only and says why: never an
+        // editor whose edits go nowhere.
         this.followRoom(uriString, collaborationConfig, entry.webviewPanel);
-        await entry.webviewPanel.webview.postMessage({
-          type: "collaboration-changed",
-          collaboration: collaborationConfig ?? { enabled: false },
-        });
+        await entry.webviewPanel.webview.postMessage(
+          roomChangedMessage(
+            collaborationConfig,
+            getServiceContainer().authProvider.getAuthState().isAuthenticated,
+          ),
+        );
       } catch (error) {
         console.error(
           `[LexicalProvider] Failed to refresh collaboration config for ${uriString}:`,

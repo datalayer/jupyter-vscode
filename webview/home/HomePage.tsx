@@ -92,6 +92,7 @@ import {
   SignInIcon,
   SpaceIcon,
   SparkleFillIcon,
+  StarFillIcon,
   SyncIcon,
   TableIcon,
   ThreeBarsIcon,
@@ -206,6 +207,8 @@ const ICONS: Record<string, Icon> = {
   plug: PlugIcon,
   shield: ShieldIcon,
   sparkle: SparkleFillIcon,
+  // Agent Studio: one star, as on the web and the desktop.
+  "star-full": StarFillIcon,
   graph: GraphIcon,
   "sign-in": SignInIcon,
   // The web's own: Agents, Sessions, Scenes, Stages, Battles, Connect.
