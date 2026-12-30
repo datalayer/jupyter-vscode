@@ -5,7 +5,7 @@
  */
 
 /**
- * A coding agent's diff, opened in the editor's diff view: two virtual
+ * A native agent's diff, opened in the editor's diff view: two virtual
  * documents on the `datalayer-diff:` scheme (served as `lspDocumentManager`
  * serves cells), compared with `vscode.diff` under the title
  * *<path> — before · after (<harness>, turn n)*.

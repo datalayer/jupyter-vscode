@@ -316,7 +316,7 @@ export class LocalApprovalSource implements vscode.Disposable {
       }
     }
     this.notifications.raised(
-      `The coding agent in ${entry.folderName}`,
+      `The native agent in ${entry.folderName}`,
       entry.pending,
       {
         decide: (id, approved) => this.decide(entry.url, id, approved),

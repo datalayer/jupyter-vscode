@@ -144,7 +144,7 @@ export const HOME_SESSIONS_WORDS = {
   },
   /** The By agent table's columns. */
   columns: {
-    /** The session's title. */
+    /** The session's name. */
     session: "Session",
     /** Open or paused. */
     state: "State",

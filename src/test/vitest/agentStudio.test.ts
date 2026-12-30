@@ -168,7 +168,7 @@ describe("the person's agents", () => {
   it("are rows with their state and version, opening the agent in the Studio", () => {
     const rows = agentNodes(studioAgentsOf(body, "me"));
     expect(rows.map((row) => [row.label, row.description])).toEqual([
-      ["Bookkeeper", "Running · no version yet · always on"],
+      ["Bookkeeper", "Running · no version yet · always-on"],
       ["Draft", "Draft · v3"],
       ["Bookkeeper", "Failed · no version yet"],
       ["Bookkeeper", "Paused · no version yet"],

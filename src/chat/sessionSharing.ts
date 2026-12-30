@@ -84,6 +84,8 @@ export type SessionSharingRead =
       mayShare: boolean;
       /** The people's names, by uid, as IAM said them. */
       names: Record<string, string>;
+      /** Who reads it: the person signed in, as the host knows them (no request). */
+      me: string;
     }
   | { ok: false; message: string };
 
@@ -522,6 +524,8 @@ export interface SessionSharingDeps {
   iamUrl: string;
   /** The person's token; `null` signed out. */
   token: string | null;
+  /** The uid of the person signed in; `""` signed out. */
+  me: string;
   /** How the requests are sent. */
   fetch: typeof fetch;
 }
@@ -604,6 +608,7 @@ export async function readSessionSharing(
     collaborators: collaboratorsOf(body.collaborators),
     everyone: body.everyone === true,
     mayShare: body.may_share === true,
+    me: deps.me,
   };
   const people = peopleOf(read);
   let names: Record<string, string> = {};
@@ -656,4 +661,127 @@ export async function saveSessionSharing(
       await sentenceOf(response, "The sharing could not be saved"),
     );
   }
+}
+
+/**
+ * A session's name as it is sent: trimmed, at most 200 characters
+ * (ai-agents' and the runtime's limit).
+ *
+ * @param name - The name typed.
+ *
+ * @returns The name sent.
+ *
+ * @throws When it is longer than 200 characters.
+ */
+export function checkedSessionName(name: string): string {
+  const said = name.trim();
+  if (said.length > 200) {
+    throw new Error(
+      `A session's name has at most 200 characters, not ${said.length}.`,
+    );
+  }
+  return said;
+}
+
+/**
+ * Whether the reader renames the session: its person alone. Said from the
+ * read the chat already holds, so drawing the name asks nothing.
+ *
+ * @param read - The session's sharing as read, or `null` while it is read.
+ *
+ * @returns Whether its name is edited in place.
+ */
+export const mayRenameSession = (read: SessionSharingRead | null): boolean =>
+  Boolean(read?.ok && read.opener && read.opener === read.me);
+
+/**
+ * Where a session is renamed when it ended, and where its information is read.
+ *
+ * @param aiAgentsUrl - The base URL of ai-agents.
+ * @param address - Where it is, `<AGENT_ULID>:<SESSION_ULID>`.
+ * @param part - `""` for the session, `"/info"` for its information.
+ *
+ * @returns The URL at ai-agents.
+ */
+export const platformSessionUrl = (
+  aiAgentsUrl: string,
+  address: string,
+  part: "" | "/info",
+): string =>
+  `${trimmed(aiAgentsUrl)}/api/ai-agents/v1/agents/sessions/${encodeURIComponent(address.toUpperCase())}${part}`;
+
+/**
+ * A session's information in one read (`GET …/sessions/{address}/info`):
+ * its agent and whom it runs as, timing, turns, tokens, credits, runtime
+ * and people, as ai-agents answers it. Read only when it is opened.
+ *
+ * @param deps - The addresses, the token, `fetch`.
+ * @param address - Where it is, `<AGENT_ULID>:<SESSION_ULID>`.
+ *
+ * @returns The answer, whole, for agent-runtimes' `sessionInfoOf`.
+ *
+ * @throws With the service's sentence when it refuses.
+ */
+export async function readSessionInfo(
+  deps: SessionSharingDeps,
+  address: string,
+): Promise<unknown> {
+  if (!deps.token) {
+    throw new Error(SESSION_SHARING_WORDS.signedOut);
+  }
+  const response = await deps.fetch(
+    platformSessionUrl(deps.aiAgentsUrl, address, "/info"),
+    {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${deps.token}`,
+      },
+    },
+  );
+  if (!response.ok) {
+    throw new Error(
+      await sentenceOf(response, "The session could not be read"),
+    );
+  }
+  return response.json();
+}
+
+/**
+ * Renames an ended session at ai-agents (`PATCH …/sessions/{address}`),
+ * its person's alone; one a runtime holds is renamed there.
+ *
+ * @param deps - The addresses, the token, `fetch`.
+ * @param address - Where it is, `<AGENT_ULID>:<SESSION_ULID>`.
+ * @param name - Its new name.
+ *
+ * @returns The name as ai-agents kept it.
+ *
+ * @throws With the service's sentence when it refuses.
+ */
+export async function renameEndedSession(
+  deps: SessionSharingDeps,
+  address: string,
+  name: string,
+): Promise<string> {
+  if (!deps.token) {
+    throw new Error(SESSION_SHARING_WORDS.signedOut);
+  }
+  const response = await deps.fetch(
+    platformSessionUrl(deps.aiAgentsUrl, address, ""),
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${deps.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ name: checkedSessionName(name) }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(
+      await sentenceOf(response, "The session could not be renamed"),
+    );
+  }
+  const body = (await response.json()) as { name?: unknown };
+  return typeof body.name === "string" ? body.name : name.trim();
 }

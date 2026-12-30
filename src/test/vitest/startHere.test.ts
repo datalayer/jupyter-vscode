@@ -5,7 +5,7 @@
  */
 
 /**
- * *Start a coding agent here*, the pure part: what is kept
+ * *Start a native agent here*, the pure part: what is kept
  * of the folder's own, what is refused, what is asked of the runtime, and
  * what the chat is handed.
  */
@@ -182,7 +182,7 @@ describe("the picks", () => {
 describe("the blank harness agent", () => {
   const app = blankHarnessApp({ id: "codex", name: "Codex" }, "repo");
 
-  it("is an agent/v1 spec extending the harness's coding agent, in the folder", () => {
+  it("is an agent/v1 spec extending the harness's native agent, in the folder", () => {
     expect(app.schema).toBe("agent/v1");
     expect(app.id).toBe("vscode-codex");
     expect(app.extends).toBe("coding-agent-codex");
@@ -288,7 +288,7 @@ describe("what the chat is handed", () => {
     );
     expect(started.agent).toBe("default");
     expect(started.state).toBe("open");
-    expect(started.title).toBe("Claude Code in repo");
+    expect(started.name).toBe("Claude Code in repo");
     expect(started.agentspecUid).toBe("");
     expect(started.host.context).toEqual(["page"]);
   });

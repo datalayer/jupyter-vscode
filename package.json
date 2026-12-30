@@ -3,7 +3,7 @@
   "publisher": "Datalayer",
   "displayName": "Datalayer",
   "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -88,7 +88,7 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.3",
     "@datalayer/agent-ready": "^0.0.12",
-    "@datalayer/agent-runtimes": "^1.14.23",
+    "@datalayer/agent-runtimes": "^1.14.26",
     "@datalayer/agent-server": "^0.0.8",
     "@datalayer/cells": "^1.0.14",
     "@datalayer/core": "^1.3.9",
@@ -624,6 +624,24 @@
         "icon": "$(link-external)"
       },
       {
+        "command": "datalayer.agentTeams.attachCopilot",
+        "title": "Attach Copilot to a Session",
+        "category": "Datalayer",
+        "icon": "$(copilot)"
+      },
+      {
+        "command": "datalayer.agentTeams.answer",
+        "title": "Answer in Session",
+        "category": "Datalayer",
+        "icon": "$(reply)"
+      },
+      {
+        "command": "datalayer.agentTeams.detach",
+        "title": "Detach Copilot from the Session",
+        "category": "Datalayer",
+        "icon": "$(debug-disconnect)"
+      },
+      {
         "command": "datalayer.sessions.refresh",
         "title": "Refresh Sessions",
         "category": "Datalayer Agent Server",
@@ -688,7 +706,7 @@
       },
       {
         "command": "datalayer.sessions.checkHarness",
-        "title": "Check a Coding Agent on This Machine",
+        "title": "Check a Native Agent on This Machine",
         "category": "Datalayer Agent Server",
         "icon": "$(checklist)"
       },
@@ -732,7 +750,7 @@
       },
       {
         "command": "datalayer.sessions.startHere",
-        "title": "Start a Coding Agent Here",
+        "title": "Start a Native Agent Here",
         "category": "Datalayer Agent Server",
         "icon": "$(terminal)"
       },
@@ -1442,6 +1460,11 @@
           "command": "datalayer.sessions.openInStudio",
           "when": "view == datalayerAgentServer && viewItem =~ /^session-.*-datalayer$/",
           "group": "4_extension@2"
+        },
+        {
+          "command": "datalayer.agentTeams.attachCopilot",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-open-datalayer$/",
+          "group": "4_extension@3"
         },
         {
           "command": "datalayer.sessions.open",
@@ -2728,7 +2751,7 @@
         "datalayer.local.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Start a local runtime (`agent run local:`) in a workspace folder when a session or a Try asks for it: a coding agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
+          "description": "Start a local runtime (`agent run local:`) in a workspace folder when a session or a Try asks for it: a native agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
         },
         "datalayer.local.agentPath": {
           "type": "string",
@@ -2764,6 +2787,12 @@
           "type": "boolean",
           "default": true,
           "description": "Say it when a call starts waiting at the Agent Server on this machine, with Grant, Refuse and Open on the notification. Off, the Agent Server view's badge and the status bar still count the calls that wait."
+        },
+        "datalayer.agentTeams.autoSubmit": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "With Copilot attached to a Datalayer session, send each mention to Copilot Chat at once. Off, a notification offers Open in Copilot Chat, its input filled and not sent. A mention is what other people wrote: on, it runs Copilot without your look. Read from your user settings only: a workspace cannot turn it on."
         }
       }
     },

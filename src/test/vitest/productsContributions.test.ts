@@ -437,6 +437,7 @@ describe("the products' commands", () => {
       "datalayer.snapshots.restore",
     ]);
     expect(inServer("=~ /^session-")).toEqual([
+      "datalayer.agentTeams.attachCopilot",
       "datalayer.sessions.end",
       "datalayer.sessions.export",
       "datalayer.sessions.fork",

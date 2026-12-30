@@ -350,7 +350,7 @@ export class AgentChatBridgeHandler {
  * - `focus-approval {id}` (host → chat) — *Show*: the chat focused on it.
  * - `open-diff {display, harness, turn, local}` — a diff row's *Open in the
  *   editor*, or a write's approval: opened in the diff view.
- * - `terminal-output {sessionKey, title, display}` — a terminal display as
+ * - `terminal-output {sessionKey, name, display}` — a terminal display as
  *   it stands: written to the session's terminal.
  * - `session-state {sessions}` — the chat's sessions (the one in front):
  *   the status bar and the finished turns.
@@ -378,7 +378,7 @@ export type SessionSurfaceMessage =
   | {
       type: "terminal-output";
       sessionKey: string;
-      title: string;
+      name: string;
       display: unknown;
     }
   | { type: "session-state"; sessions: unknown }
@@ -522,7 +522,7 @@ export class SessionSurfacesHandler {
         if (display && typeof raw.sessionKey === "string" && raw.sessionKey) {
           terminals.write(
             raw.sessionKey,
-            typeof raw.title === "string" ? raw.title : "",
+            typeof raw.name === "string" ? raw.name : "",
             display,
           );
         }

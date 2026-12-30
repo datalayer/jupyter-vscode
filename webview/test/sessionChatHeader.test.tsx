@@ -12,6 +12,7 @@
  * shared with, nothing for a new conversation.
  */
 
+import type { SessionInfo } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import { ThemeProvider } from "@primer/react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
@@ -26,6 +27,24 @@ import {
   type SessionSharingApi,
   useSessionChatHeader,
 } from "../agentChat/sessionChatHeader";
+
+const ADDRESS = "01HZY7N3Q2K8R5T6V9W0X1A2B3:01HZY7P4R6S8T0V2W4X6Y8Z0A2";
+
+const READ: SessionSharingRead = {
+  ok: true,
+  sharing: sessionSharingOf({
+    access: { view: { userUids: ["u-reader"] }, execute: {} },
+  }),
+  opener: "u-opener",
+  collaborators: [
+    { kind: "user", uid: "u-reader", level: "execute" },
+    { kind: "user", uid: "u-other", level: "execute" },
+  ],
+  everyone: false,
+  mayShare: true,
+  names: { "u-opener": "Ada", "u-reader": "Reader", "u-other": "Other" },
+  me: "u-opener",
+};
 
 // cspell:ignore vscpp vscppf
 // The tests compile JSX with the extension's `vscpp` and `vscppf`
@@ -49,23 +68,6 @@ vi.stubGlobal(
   },
 );
 
-const ADDRESS = "01HZY7N3Q2K8R5T6V9W0X1A2B3:01HZY7P4R6S8T0V2W4X6Y8Z0A2";
-
-const READ: SessionSharingRead = {
-  ok: true,
-  sharing: sessionSharingOf({
-    access: { view: { userUids: ["u-reader"] }, execute: {} },
-  }),
-  opener: "u-opener",
-  collaborators: [
-    { kind: "user", uid: "u-reader", level: "execute" },
-    { kind: "user", uid: "u-other", level: "execute" },
-  ],
-  everyone: false,
-  mayShare: true,
-  names: { "u-opener": "Ada", "u-reader": "Reader", "u-other": "Other" },
-};
-
 function Harness({
   api,
   address,
@@ -83,6 +85,17 @@ function Harness({
             ? "loading"
             : header.members.map((m) => `${m.name}:${m.role}`).join("|")}
       </div>
+      <div data-testid="name">{header?.name}</div>
+      {header?.rename ? (
+        <button type="button" onClick={() => void header.rename?.(" New ")}>
+          rename
+        </button>
+      ) : null}
+      {header ? (
+        <button type="button" onClick={() => void header.loadInfo()}>
+          info
+        </button>
+      ) : null}
       {header?.actions}
       {dialog}
     </ThemeProvider>
@@ -98,6 +111,10 @@ function apiOf(
     save: vi.fn(async (_address: string, sharing: SessionSharing) =>
       save(sharing),
     ),
+    info: vi.fn(
+      async (_address: string) => ({ turns: 2 }) as unknown as SessionInfo,
+    ),
+    rename: vi.fn(async (_address: string, name: string) => name.trim()),
   };
   return api;
 }
@@ -168,5 +185,38 @@ describe("a session’s chat title bar", () => {
     fireEvent.click(screen.getByRole("button", { name: /share/i }));
     await screen.findByText("Reader");
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("draws its name, renamed in place by its person alone", async () => {
+    const api = apiOf(READ);
+    render(<Harness api={api} address={ADDRESS} />);
+    expect(screen.getByTestId("name").textContent).toBe("A session");
+    fireEvent.click(await screen.findByRole("button", { name: "rename" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("name").textContent).toBe("New"),
+    );
+    expect(api.rename).toHaveBeenCalledWith(ADDRESS, " New ");
+    expect(api.read).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no rename to anybody else", async () => {
+    const api = apiOf({ ...READ, me: "u-reader" });
+    render(<Harness api={api} address={ADDRESS} />);
+    await waitFor(() =>
+      expect(screen.getByTestId("header").textContent).not.toBe("loading"),
+    );
+    expect(screen.queryByRole("button", { name: "rename" })).toBeNull();
+  });
+
+  it("reads its information only when it is opened", async () => {
+    const api = apiOf(READ);
+    render(<Harness api={api} address={ADDRESS} />);
+    await waitFor(() =>
+      expect(screen.getByTestId("header").textContent).not.toBe("loading"),
+    );
+    expect(api.info).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "info" }));
+    expect(api.info).toHaveBeenCalledTimes(1);
+    expect(api.info).toHaveBeenCalledWith(ADDRESS);
   });
 });

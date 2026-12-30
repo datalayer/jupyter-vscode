@@ -50,12 +50,12 @@ export async function showLocalRuntimeRefusal(error: unknown): Promise<void> {
  * @returns The folder, or undefined when there is none or the person cancelled.
  */
 export async function pickWorkspaceFolder(
-  placeholder = "Which folder is the coding agent's workspace?",
+  placeholder = "Which folder is the native agent's workspace?",
 ): Promise<vscode.WorkspaceFolder | undefined> {
   const folders = vscode.workspace.workspaceFolders ?? [];
   if (folders.length === 0) {
     void vscode.window.showErrorMessage(
-      "Open a folder first: a local runtime runs in a workspace folder, which is the coding agent's workspace.",
+      "Open a folder first: a local runtime runs in a workspace folder, which is the native agent's workspace.",
     );
     return undefined;
   }

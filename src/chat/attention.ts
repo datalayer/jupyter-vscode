@@ -44,7 +44,7 @@ export const ACTION_CLASSES: readonly ActionClass[] = [
 ];
 
 /**
- * A coding agent's ACP `kind`, as a class: `read`, `search`, `fetch` read;
+ * A native agent's ACP `kind`, as a class: `read`, `search`, `fetch` read;
  * `edit`, `move` write; `delete` deletes; `execute` executes; `other` is a
  * write (fail closed), as the Shield maps them.
  */
@@ -173,19 +173,19 @@ export const ATTENTION_WORDS = {
   /**
    * A finished turn of a session not in front, when its answer has no first line.
    *
-   * @param title - The session's title.
+   * @param name - The session's name.
    *
    * @returns The sentence.
    */
-  finished: (title: string): string => `${title} finished its turn.`,
+  finished: (name: string): string => `${name} finished its turn.`,
   /**
    * A session whose runtime no longer holds it.
    *
-   * @param title - The session's title.
+   * @param name - The session's name.
    *
    * @returns The sentence.
    */
-  runtimeGone: (title: string): string => `${title}: its runtime went away.`,
+  runtimeGone: (name: string): string => `${name}: its runtime went away.`,
 } as const;
 
 /**
@@ -289,7 +289,8 @@ export function decisionOutcome(
 export interface SessionAttention {
   /** What tells sessions apart: the session's uid, or the chat's choice. */
   key: string;
-  title: string;
+  /** The session's name; `""` when it has none. */
+  name: string;
   /** The agent bound to it. */
   agent: string;
   state: "open" | "paused" | "ended";
@@ -342,18 +343,18 @@ export function statusBarItem(
   const waiting = open.filter((session) => session.turn === "waiting");
   const running = open.filter((session) => session.turn === "running");
   const front = sessions.find((session) => session.inFront);
-  const tooltip = front ? `${front.title}: ${sessionSaid(front)}` : "";
+  const tooltip = front ? `${front.name}: ${sessionSaid(front)}` : "";
   if (waiting.length > 0) {
     return {
       text: ATTENTION_WORDS.waiting(waiting.length),
-      tooltip: tooltip || `${waiting[0]!.title}: ${sessionSaid(waiting[0]!)}`,
+      tooltip: tooltip || `${waiting[0]!.name}: ${sessionSaid(waiting[0]!)}`,
       first: waiting[0]!.key,
     };
   }
   if (running.length > 0) {
     return {
       text: ATTENTION_WORDS.working,
-      tooltip: tooltip || `${running[0]!.title}: ${sessionSaid(running[0]!)}`,
+      tooltip: tooltip || `${running[0]!.name}: ${sessionSaid(running[0]!)}`,
       first: running[0]!.key,
     };
   }
@@ -363,6 +364,7 @@ export function statusBarItem(
 /** A notification about a session's turn. */
 export interface TurnNotice {
   key: string;
+  /** The notice's title: the session's name, else its key. */
   title: string;
   said: string;
 }
@@ -395,12 +397,12 @@ export function finishedTurns(
     if (!earlier) {
       continue;
     }
-    const title = session.title || session.key;
+    const name = session.name || session.key;
     if (earlier.held !== false && session.held === false) {
       notices.push({
         key: session.key,
-        title,
-        said: ATTENTION_WORDS.runtimeGone(title),
+        title: name,
+        said: ATTENTION_WORDS.runtimeGone(name),
       });
       continue;
     }
@@ -411,8 +413,8 @@ export function finishedTurns(
     ) {
       notices.push({
         key: session.key,
-        title,
-        said: firstLine(session.lastAnswer) || ATTENTION_WORDS.finished(title),
+        title: name,
+        said: firstLine(session.lastAnswer) || ATTENTION_WORDS.finished(name),
       });
     }
   }

@@ -109,7 +109,7 @@ const operator = (state: string, runtimeUid: string) => () =>
       state,
       runtime_uid: runtimeUid,
       placement: { engine: "datalayer", runtimeUid },
-      title: "Fix",
+      name: "Fix",
       turns: 1,
       usage: {},
     },
@@ -143,7 +143,7 @@ describe("a session's conversation read in the chat", () => {
       sessionUid: SESSION,
       state: "paused",
       runtimeUid: "rt-2",
-      title: "",
+      name: "",
     });
     expect(() => operatorSessionOf({ success: true })).toThrow(
       "Runtimes answered no session.",

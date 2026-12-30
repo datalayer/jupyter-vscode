@@ -9,7 +9,7 @@
 
 # Datalayer for Visual Studio Code
 
-**Your Datalayer agents and their sessions, in VS Code.** Talk to the agents you deployed, decide their approvals from the editor, pick any conversation back up, and run a coding agent in your own folder behind the Shield. Notebooks and documents run on cloud runtimes when you need the compute.
+**Your Datalayer agents and their sessions, in VS Code.** Talk to the agents you deployed, decide their approvals from the editor, pick any conversation back up, and run a native agent in your own folder behind the Shield. Notebooks and documents run on cloud runtimes when you need the compute.
 
 <img src="https://images.datalayer.io/products/vscode/home.png" alt="The Datalayer page in VS Code: Agent Ready, Agent Studio and Agent Server at a glance, beside the Datalayer sidebar and the Datalayer Chat"/>
 
@@ -22,7 +22,7 @@
 Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**. **Home** holds _Open Datalayer_, your profile and your **Spaces**, with the notebooks, documents, decks and spreadsheets they hold.
 
 - **Agent Ready**: your websites, each with its score and the score it would have with an agent server, what to fix first, and the files agents look for.
-- **Agent Studio**: the groups of the Studio, in its order. **Agents** lists the agents you build, each with its state (Draft, Running, Paused, Failed) and its last version; **Scenes** and **Battles** list yours and the catalogue's; **Stages** lists your agents at an address on Datalayer, live or paused, and Datalayer's public stages; **Rankings** lists every Battle played in the last 7 days, each configuration with its wins and its win rate. A group is read when you open it, and a row opens its page on datalayer.ai. **Create an Agent** and **Start a Coding Agent Here** are in the view's title.
+- **Agent Studio**: the groups of the Studio, in its order. **Agents** lists the agents you build, each with its state (Draft, Running, Paused, Failed) and its last version; **Scenes** and **Battles** list yours and the catalogue's; **Stages** lists your agents at an address on Datalayer, live or paused, and Datalayer's public stages; **Rankings** lists every Battle played in the last 7 days, each configuration with its wins and its win rate. A group is read when you open it, and a row opens its page on datalayer.ai. **Create an Agent** and **Start a Native Agent Here** are in the view's title.
 - **Agent Server**: the calls waiting for you (counted on the view's badge), the actions agents can call, the activity and your site; then your running **Agents** and your **Sessions**, each a group with its own actions.
 
 Agent Ready and Agent Server run on your machine and need no account. Signed in, each view also shows what you have **On Datalayer**, beside what is on this machine: the websites you follow and their past audits in Agent Ready; your websites, the traffic that reached your agents, the actions and the calls waiting for you in Agent Server. The **Outline** view shows while the open notebook or document has an outline.
@@ -33,7 +33,7 @@ The status bar (bottom right) shows your last Agent Ready score and the number o
 
 ## Agent Ready
 
-**Datalayer Agent Ready: Audit a Website** audits a website from your machine with the open-source engine. The **Agent Ready** view shows its score out of 100, the score it would have with an agent server, the fixes that count most, the files agents look for, and the checks of the four layers (Discovery, Accessibility, Usability, Payments). Failed checks are said on the files they are about (`robots.txt`, `llms.txt`, the `.well-known` files) when your folder holds them. From a website's row: audit again, get the prompt that tells a coding agent what to fix, draft the missing files.
+**Datalayer Agent Ready: Audit a Website** audits a website from your machine with the open-source engine. The **Agent Ready** view shows its score out of 100, the score it would have with an agent server, the fixes that count most, the files agents look for, and the checks of the four layers (Discovery, Accessibility, Usability, Payments). Failed checks are said on the files they are about (`robots.txt`, `llms.txt`, the `.well-known` files) when your folder holds them. From a website's row: audit again, get the prompt that tells an agent what to fix, draft the missing files.
 
 [More about Agent Ready →](guides/agent-ready.md)
 
@@ -48,7 +48,7 @@ Check your `agent-server.yaml` as you write it (a refused configuration is under
 Pick an agent you deployed in the Datalayer Agent Studio in the **Datalayer Chat** sidebar and talk to it. The conversation is a session of the deployment, in your name.
 
 - **Approvals** when a rule says _ask me first_: in the chat, or from the editor's notification.
-- **Diffs** of what a coding agent changed, opened in the editor's diff view.
+- **Diffs** of what a native agent changed, opened in the editor's diff view.
 - **Terminals** showing what the agent ran, as it runs.
 - **The status bar** says when sessions are waiting for you.
 
@@ -60,17 +60,25 @@ The **Sessions** group of the **Agent Server** view lists your conversations, on
 
 [More about sessions →](guides/sessions.md)
 
-## A coding agent in your folder
+## Copilot in a Datalayer session
 
-Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.13.83 or later) once:
+Copilot joins a session on Datalayer as an agent of yours and answers its mentions from your editor. Signed in, it is one action: right-click an open session in the **Sessions** group and pick **Attach Copilot to a Session**, or run **Datalayer: Attach Copilot to a Session** and pick the session. The extension makes the invite and attaches Copilot; a code somebody gave you is pasted instead. A mention shows a notification with **Open in Copilot Chat** (filled, not sent), and **Datalayer: Answer in Session** posts the reply you select or copy.
+
+It needs `agent` (agent-runtimes), signed in as you: `datalayer sign in`.
+
+[More about Copilot in a session →](guides/sessions.md#copilot-in-a-datalayer-session)
+
+## A native agent in your folder
+
+Run Claude Code, Codex or another native agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.13.83 or later) once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
 ```
 
-Then **Datalayer Agent Server: Check a Coding Agent on This Machine**, and **Datalayer Agent Server: Start a Coding Agent Here**.
+Then **Datalayer Agent Server: Check a Native Agent on This Machine**, and **Datalayer Agent Server: Start a Native Agent Here**.
 
-[More about local coding agents →](guides/sessions.md#a-coding-agent-in-your-folder)
+[More about local native agents →](guides/sessions.md#a-native-agent-in-your-folder)
 
 ## Decks
 

@@ -34,7 +34,7 @@ Signed out, the catalogues, the public stages and the rankings are still listed;
 ## What the chat shows
 
 - **Approvals**: when one of its rules says _ask me first_, the request appears in the chat, where you approve or decline it. The editor also shows a notification naming the agent, the action and its class (_execute_, _write_, _delete_…), never what it would run, with **Approve**, **Decline** and **Show**. A decision from the notification is taken only after the chat has shown the request and the approval was read again; one answered elsewhere is said so.
-- **Diffs**: what a coding agent changed in a file is drawn in the chat as a diff. **Open in the editor** opens it in the diff view, _before_ and _after_. The editor reviews a diff; it never applies one.
+- **Diffs**: what a native agent changed in a file is drawn in the chat as a diff. **Open in the editor** opens it in the diff view, _before_ and _after_. The editor reviews a diff; it never applies one.
 - **Terminals**: what the agent ran is written, as it runs, to a read-only terminal named after the session: the command, its output, its exit.
 - **The status bar**: _Datalayer: 2 waiting for you_ while sessions wait on you (click to open the first), _Datalayer: working…_ while a turn runs. A session the chat does not show tells you when its turn finishes, in a notification.
 - **What it did**: under the chat, each tool it called, as a line, for example `Support Desk → odoo-accounting: odoo_accounting_aged_balance`.

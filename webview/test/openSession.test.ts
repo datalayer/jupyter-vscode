@@ -34,7 +34,7 @@ const local: OpenSessionRequest = {
   uid: "s-1",
   agentUid: AGENT,
   agent: "shield-mvp-claude-code",
-  title: "Fix the tests",
+  name: "Fix the tests",
   state: "paused",
   agentspecUid: "",
 };
@@ -44,7 +44,7 @@ const datalayer: OpenSessionRequest = {
   uid: "s-2",
   agentUid: AGENT,
   agent: "support-desk",
-  title: "A refund",
+  name: "A refund",
   state: "open",
   agentspecUid: "spec-1",
 };

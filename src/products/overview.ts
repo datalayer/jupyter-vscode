@@ -368,7 +368,7 @@ export function homeOverview(facts: OverviewFacts): HomeOverview {
       : [
           { label: "Sign In", command: "datalayer.login" },
           {
-            label: "Start a Coding Agent Here",
+            label: "Start a Native Agent Here",
             command: "datalayer.sessions.startHere",
           },
         ],

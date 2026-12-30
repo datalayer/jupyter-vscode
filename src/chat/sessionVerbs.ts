@@ -270,7 +270,8 @@ export interface OpenSessionRequest {
   /** Its agent's ULID, under which its sessions are addressed; `""` when the row names none. */
   agentUid: string;
   agent: string;
-  title: string;
+  /** The session's name; `""` when it has none. */
+  name: string;
   state: SessionRow["state"];
   /** The agentspec's uid at Datalayer, when the session's agent has one. */
   agentspecUid: string;
@@ -305,7 +306,7 @@ export function openSessionRequestOf(
     ...(row.address ? { address: row.address } : {}),
     agentUid: row.agentUid,
     agent: row.agent,
-    title: row.title,
+    name: row.name,
     state: row.state,
     agentspecUid: row.agentspecUid,
     ...(row.runsOn?.kind === "runtime" ? { runtimeUid: row.runsOn.uid } : {}),

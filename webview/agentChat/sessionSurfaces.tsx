@@ -10,7 +10,7 @@
  * to open, a terminal's output, the session's state) and what it answers
  * (a decision asked from a notification, the chat focused on an approval).
  *
- * The displays a coding agent's tool results carry are drawn by
+ * The displays a native agent's tool results carry are drawn by
  * agent-runtimes' own cards (`DiffCard`, `TerminalCard`, mounted as the
  * Shield's displays plugin mounts them, through a Reactor the chat reads
  * renderers from): the diff row gains *Open in the editor*, which opens it
@@ -80,7 +80,8 @@ export type SurfacePost =
   | {
       type: "terminal-output";
       sessionKey: string;
-      title: string;
+      /** The session's name, for its terminal's. */
+      name: string;
       display: TerminalShown;
     }
   | { type: "session-state"; sessions: SessionAttention[] }
@@ -98,7 +99,8 @@ export type SurfacePost =
 export interface SurfaceContext {
   /** What tells it apart: the session's uid, or the chat's choice. */
   sessionKey: string;
-  title: string;
+  /** The session's name. */
+  name: string;
   agent: string;
   /** The harness the agent runs on, or `''`. */
   harness: string;
@@ -229,7 +231,7 @@ export function reportToolResult(toolName: string, result: unknown): void {
     post({
       type: "terminal-output",
       sessionKey: shown.sessionKey,
-      title: shown.title,
+      name: shown.name,
       display,
     });
   }
@@ -250,7 +252,7 @@ export function reportToolDisplay(display: ProtocolDisplay): void {
   post({
     type: "terminal-output",
     sessionKey: shown.sessionKey,
-    title: shown.title,
+    name: shown.name,
     display,
   });
 }
@@ -277,7 +279,7 @@ export function reportSessionState(state: {
     sessions: [
       {
         key: shown.sessionKey,
-        title: shown.title,
+        name: shown.name,
         agent: shown.agent,
         state: "open",
         turn: state.turn,
@@ -402,7 +404,7 @@ export function ensureDisplayRenderers(): void {
     name: SESSION_SURFACES_PLUGIN_NAME,
     displayName: "Diffs and terminals in the editor",
     description:
-      "What a coding agent changed, opened in the diff view; what it ran, in the Terminal panel.",
+      "What a native agent changed, opened in the diff view; what it ran, in the Terminal panel.",
     octicon: "diff",
     emoji: "\u{1F6E1}",
     contributes: [

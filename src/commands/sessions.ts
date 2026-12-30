@@ -197,14 +197,14 @@ export function registerSessionsCommands(
       if (app === undefined) {
         return;
       }
-      const title = await vscode.window.showInputBox({
-        prompt: "Narrow to a title containing…; empty for all.",
-        value: current.title,
+      const name = await vscode.window.showInputBox({
+        prompt: "Narrow to a name containing…; empty for all.",
+        value: current.name,
       });
-      if (title === undefined) {
+      if (name === undefined) {
         return;
       }
-      const filter: SessionFilter = { app, state: state.state, title };
+      const filter: SessionFilter = { app, state: state.state, name };
       tree.setFilter(filter);
     }),
 
@@ -220,7 +220,7 @@ export function registerSessionsCommands(
             uid: item.seat.sessionUid,
             agentUid: "",
             agent: "",
-            title: `${item.run.team} · ${item.seat.seat}`,
+            name: `${item.run.team} · ${item.seat.seat}`,
             state: "open",
             agentspecUid: "",
             teamRun: item.run.executionId,
@@ -341,15 +341,15 @@ export function registerSessionsCommands(
         if (!client) {
           return;
         }
-        const title = await vscode.window.showInputBox({
-          prompt: `Fork ${item.row.title || item.row.uid}: a new session of the same agent sharing its whole history. Its title; empty takes the source's.`,
+        const name = await vscode.window.showInputBox({
+          prompt: `Fork ${item.row.name || item.row.uid}: a new session of the same agent sharing its whole history. Its name; empty takes the source's.`,
         });
-        if (title === undefined) {
+        if (name === undefined) {
           return;
         }
         try {
           const forked = await client.fork(item.row.uid, {
-            title: title.trim(),
+            name: name.trim(),
           });
           tree.refresh();
           void vscode.window.showInformationMessage(forkedSaid(forked));
@@ -540,15 +540,15 @@ export function registerSessionsCommands(
         if (!client) {
           return;
         }
-        const title = await vscode.window.showInputBox({
-          prompt: "The session's title; empty takes it back.",
-          value: item.row.title,
+        const name = await vscode.window.showInputBox({
+          prompt: "The session's name; empty takes it back.",
+          value: item.row.name,
         });
-        if (title === undefined) {
+        if (name === undefined) {
           return;
         }
         try {
-          await client.rename(item.row.uid, title.trim());
+          await client.rename(item.row.uid, name.trim());
           tree.refresh();
         } catch (error) {
           refused(error);
@@ -563,7 +563,7 @@ export function registerSessionsCommands(
           return;
         }
         const confirmed = await vscode.window.showWarningMessage(
-          `End ${item.row.title || item.row.uid}? What runs is cancelled and the session is deleted on its runtime, for good: export it first to keep its conversation.`,
+          `End ${item.row.name || item.row.uid}? What runs is cancelled and the session is deleted on its runtime, for good: export it first to keep its conversation.`,
           { modal: true },
           "End",
         );
@@ -653,7 +653,7 @@ export function registerSessionsCommands(
                 .join(" · "),
               facts: harness,
             })),
-            { placeHolder: "Which coding agent to check on this machine?" },
+            { placeHolder: "Which native agent to check on this machine?" },
           );
           facts = picked?.facts;
         }

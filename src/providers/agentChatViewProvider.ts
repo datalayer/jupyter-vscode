@@ -101,7 +101,9 @@ import {
 } from "../chat/sessionRecord";
 import {
   isSessionAddress,
+  readSessionInfo,
   readSessionSharing,
+  renameEndedSession,
   saveSessionSharing,
   type SessionSharingDeps,
   sessionSharingOf,
@@ -783,8 +785,9 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
   }
 
   /**
-   * Answers the page's messages of a session's sharing:
-   * `session-sharing-read` and `session-sharing-save`.
+   * Answers the page's messages of a session's sharing, information and
+   * name: `session-sharing-read`, `session-sharing-save`,
+   * `session-info-read` and `session-rename-ended`.
    *
    * @param type - What the page says the message is.
    * @param raw - The message, as the page posted it.
@@ -795,16 +798,25 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
     type: unknown,
     raw: object,
   ): Promise<boolean> {
-    if (type !== "session-sharing-read" && type !== "session-sharing-save") {
+    if (
+      type !== "session-sharing-read" &&
+      type !== "session-sharing-save" &&
+      type !== "session-info-read" &&
+      type !== "session-rename-ended"
+    ) {
       return false;
     }
-    const { requestId, address, sharing } = raw as {
+    const { requestId, address, sharing, name } = raw as {
       requestId?: unknown;
       address?: unknown;
       sharing?: unknown;
+      name?: unknown;
     };
     if (typeof requestId === "string") {
-      await this.answerSessionSharing(requestId, address, sharing, type);
+      await this.answerSessionSharing(requestId, address, type, {
+        sharing,
+        name,
+      });
     }
     return true;
   }
@@ -823,27 +835,39 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
       token: this.authProvider.isAuthenticated()
         ? this.authProvider.getToken() || null
         : null,
+      me: this.authProvider.isAuthenticated()
+        ? String(this.authProvider.getAuthState().user?.uid ?? "")
+        : "",
       fetch: (input, init) => fetch(input, init),
     };
   }
 
   /**
    * Answers the view's `session-sharing-read` (the session's sharing and
-   * the names of its people, two requests at most) and
-   * `session-sharing-save` (saved whole), as `session-sharing` under the
-   * request's id: the read, or the sentence of a refusal.
+   * the names of its people, two requests at most), `session-sharing-save`
+   * (saved whole), `session-info-read` (its information, when its (i)
+   * opens) and `session-rename-ended` (an ended session renamed at
+   * ai-agents), as `session-sharing` under the request's id: the answer,
+   * or the sentence of a refusal.
    *
    * @param requestId - The id the view's request is answered under.
    * @param address - The session's address, `<AGENT_ULID>:<SESSION_ULID>`.
-   * @param sharing - For a save, whom it is shared with at each level.
-   * @param type - Which of the two was asked.
+   * @param type - Which was asked.
+   * @param given - What the request carries.
+   * @param given.sharing - For a save, whom it is shared with at each level.
+   * @param given.name - For a rename, the new name.
    */
   private async answerSessionSharing(
     requestId: string,
     address: unknown,
-    sharing: unknown,
-    type: "session-sharing-read" | "session-sharing-save",
+    type:
+      | "session-sharing-read"
+      | "session-sharing-save"
+      | "session-info-read"
+      | "session-rename-ended",
+    given: { sharing: unknown; name: unknown },
   ): Promise<void> {
+    const { sharing, name } = given;
     let read: unknown = null;
     let error: string | null = null;
     try {
@@ -852,6 +876,17 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
       }
       if (type === "session-sharing-read") {
         read = await readSessionSharing(this.sessionSharingDeps(), address);
+      } else if (type === "session-info-read") {
+        read = await readSessionInfo(this.sessionSharingDeps(), address);
+      } else if (type === "session-rename-ended") {
+        if (typeof name !== "string") {
+          throw new Error("A session is renamed with a name.");
+        }
+        read = await renameEndedSession(
+          this.sessionSharingDeps(),
+          address,
+          name,
+        );
       } else {
         if (!sharing || typeof sharing !== "object") {
           throw new Error("A sharing is saved whole.");

@@ -45,13 +45,13 @@ export const OPEN_SESSION_WORDS = {
   /**
    * The session's conversation is open in the chat.
    *
-   * @param title - The session's title.
+   * @param name - The session's name.
    * @param state - Its state word.
    *
    * @returns The sentence.
    */
-  opened: (title: string, state: string): string =>
-    `${title || "This session"} (${state}): its conversation is open here.`,
+  opened: (name: string, state: string): string =>
+    `${name || "This session"} (${state}): its conversation is open here.`,
   /**
    * The local runtime of its folder is not listed.
    *
@@ -133,7 +133,7 @@ export function openSessionChoice(
   runtimes: readonly PickerRuntime[],
   deployments: readonly AppChatChoice[],
 ): { value: string | null; said: string; record?: RecordRead } {
-  const said = OPEN_SESSION_WORDS.opened(request.title, request.state);
+  const said = OPEN_SESSION_WORDS.opened(request.name, request.state);
   if (request.place.kind === "datalayer" && request.teamRun) {
     const why = OPEN_SESSION_WORDS.teamSeat(request.teamRun);
     return {

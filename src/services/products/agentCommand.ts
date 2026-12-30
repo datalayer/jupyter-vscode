@@ -32,6 +32,10 @@ export interface AgentCommandResult {
  * Where `agent` is.
  *
  * @param localRuntimes - The local runtimes, which find `agent`.
+ * @param options - What the command needs.
+ * @param options.localRuntime - Whether the command runs on this machine,
+ *   refused while local runtimes are turned off (`datalayer.local.enabled`);
+ *   true unsaid. False for a command that only reaches Datalayer.
  *
  * @returns Its path.
  *
@@ -39,8 +43,12 @@ export interface AgentCommandResult {
  */
 export async function agentPath(
   localRuntimes: LocalRuntimeService,
+  options: { localRuntime?: boolean } = {},
 ): Promise<string> {
-  const detected = await localRuntimes.detect();
+  const detected =
+    options.localRuntime === false
+      ? await localRuntimes.find()
+      : await localRuntimes.detect();
   if (!detected.ok) {
     throw new Error(detected.sentence);
   }

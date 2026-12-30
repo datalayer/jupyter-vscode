@@ -36,12 +36,12 @@ export const VSCODE_SESSION_ACTION_WORDS = {
   /**
    * Said after the Studio page was opened.
    *
-   * @param title - The session's title.
+   * @param name - The session's name.
    *
    * @returns The sentence.
    */
-  opened: (title: string): string =>
-    `${title || "This conversation"}: its agent's Plays are open in the browser.`,
+  opened: (name: string): string =>
+    `${name || "This conversation"}: its agent's Plays are open in the browser.`,
 } as const;
 
 /** What the entries post to the extension host. */
@@ -93,7 +93,7 @@ export function openInStudioAction(
     when: (session) => Boolean(session.agentspecUid),
     run: (session, context) => {
       post({ type: "open-studio", agentspecUid: session.agentspecUid });
-      context.say(VSCODE_SESSION_ACTION_WORDS.opened(session.title));
+      context.say(VSCODE_SESSION_ACTION_WORDS.opened(session.name));
     },
   };
 }

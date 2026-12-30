@@ -349,9 +349,9 @@ export class AgentsHome {
     const session = this.sessions.find((candidate) => candidate.key === key);
     const entry = this.entries.get(key);
     if (!session || !entry || !session.actions.includes(action)) {
-      return `${session?.title || key} does not offer ${action} now: refresh, then try again.`;
+      return `${session?.name || key} does not offer ${action} now: refresh, then try again.`;
     }
-    const title = session.title || session.uid;
+    const name = session.name || session.uid;
     if (action === "open") {
       await openSessionInChat(openSessionRequestOf(entry.place, entry.row));
       return "";
@@ -361,7 +361,7 @@ export class AgentsHome {
       const agent = this.agents.find((one) => one.uid === session.resumeAgent);
       await this.lifecycle().resume(session.resumeAgent);
       return HOME_WORDS.sessionResumedWithAgent(
-        title,
+        name,
         agent?.name ?? session.resumeAgent,
       );
     }
@@ -399,22 +399,22 @@ export class AgentsHome {
     switch (action) {
       case "pause":
         await pauseSession(client, session.uid);
-        return HOME_WORDS.sessionPaused(title);
+        return HOME_WORDS.sessionPaused(name);
       case "resume":
         await vscode.window.withProgress(
           {
             location: vscode.ProgressLocation.Notification,
-            title: `Resuming ${title}…`,
+            title: `Resuming ${name}…`,
           },
           () => client.resume(session.uid, { onEvent: () => undefined }),
         );
         await openSessionInChat(openSessionRequestOf(entry.place, entry.row));
-        return HOME_WORDS.sessionResumed(title);
+        return HOME_WORDS.sessionResumed(name);
       case "remove":
         await client.remove(session.uid);
-        return HOME_WORDS.sessionRemoved(title);
+        return HOME_WORDS.sessionRemoved(name);
       default:
-        return `${title} does not offer ${action}.`;
+        return `${name} does not offer ${action}.`;
     }
   }
 }

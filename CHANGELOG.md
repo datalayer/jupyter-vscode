@@ -2,7 +2,21 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
-## [0.1.22] - Unreleased
+## [0.1.23] - 2026-12-30
+
+### Added
+
+- **Copilot in a Datalayer session**: Datalayer: Attach Copilot to a Session is one action when you are signed in: on an open session's row in the Sessions group, or from the command palette with the session picked among your open ones, the extension makes the invite and attaches Copilot; it also takes an invite code somebody gave you; a mention of the attached agent shows a notification and opens in Copilot Chat, filled in and not sent (`datalayer.agentTeams.autoSubmit` sends it); Datalayer: Answer in Session posts the reply
+- **A session's name and its (i)**, in the chat's title bar of a session on Datalayer, as on the web: its person renames it in place (Enter saves, Esc cancels; an ended one at ai-agents, a live one on its runtime), and the (i) opens its information in one read (agent and whom it runs as, timing, turns, tokens, credits, runtime, people)
+- **Agents among a session's collaborators**, in the chat's title bar: beside its people, the stack shows the agents taking part in the session (an attached Copilot, Claude Code or Codex, and any agent that answered in it), each with whom it runs as, bright while it is here or working
+
+### Changed
+
+- **A session has a name, not a title**, as on the web and in the services: the Sessions view, the Home page, the chat, the status bar, the notifications and the session's terminal say its name; _Rename…_ and _Fork…_ ask for a name, and _Filter Sessions_ narrows by a piece of it
+- **Native agent, where coding agent was said**: Claude Code, Codex, VS Code Copilot and the like are native agents. The two commands are **Datalayer Agent Server: Check a Native Agent on This Machine** and **Datalayer Agent Server: Start a Native Agent Here** (their ids are unchanged, so keybindings keep working), the output channel is _Datalayer: native agents_, and the pickers, messages, approvals, README and guides say the same; the guide's section is _A native agent in your folder_
+- `@datalayer/agent-runtimes` 1.14.26 (team sessions: attached agents, the session's information and name)
+
+## [0.1.22] - 2026-12-29
 
 ### Fixed
 
@@ -177,7 +191,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ### Changed
 
-- **Sessions and running agents are in the Agent Server view**, no longer in Agent Studio. Agent Server is what runs and what is said to it: its own rows first (the calls waiting for you, the actions, the activity, your site, and what you have on Datalayer), then your running **Agents** with their snapshots, then your **Sessions**. Every action of a session, of a running agent and of a snapshot is on its row as before, and the actions of the two groups are on theirs; _Filter Sessions_, _Import a Conversation…_, _Check a Coding Agent on This Machine_, _Set a Harness Credential_ and _Start_ / _Stop the Local Runtime_ are in the Agent Server view's **…** menu, and its **Refresh** reads the agents and the sessions again too. **Agent Studio** is what you build: your **Spaces**, with _Create an Agent_ and _Start a Coding Agent Here_ in its title
+- **Sessions and running agents are in the Agent Server view**, no longer in Agent Studio. Agent Server is what runs and what is said to it: its own rows first (the calls waiting for you, the actions, the activity, your site, and what you have on Datalayer), then your running **Agents** with their snapshots, then your **Sessions**. Every action of a session, of a running agent and of a snapshot is on its row as before, and the actions of the two groups are on theirs; _Filter Sessions_, _Import a Conversation…_, _Check a Native Agent on This Machine_, _Set a Harness Credential_ and _Start_ / _Stop the Local Runtime_ are in the Agent Server view's **…** menu, and its **Refresh** reads the agents and the sessions again too. **Agent Studio** is what you build: your **Spaces**, with _Create an Agent_ and _Start a Native Agent Here_ in its title
 - **In the command palette, the commands of sessions, running agents, snapshots and the local runtime are under _Datalayer Agent Server_** (they were under _Datalayer Agent Studio_). No command id changed: a key bound to one still runs it
 - **Home counts your running agents and your sessions on the Agent Server card**, and lists them on its tab
 - **The Agent Server view offers to start an Agent Server, and the sign-in, each in a row** while none runs and nobody is signed in; the view has no empty state any more
@@ -210,11 +224,11 @@ All notable changes to the Datalayer VS Code extension are documented here.
 - **A notification when a call starts waiting at the Agent Server**, with **Grant**, **Refuse** and **Open**. `datalayer.agentServer.notifyApprovals` turns it off. A waiting call is also granted or refused from the command palette.
 - **Home is a dashboard**: the score today beside the score with Agent Server, the steps to get set up, then the three products, each with its figures and its actions; the sidebar's views follow, one tab each.
 - **The ring on Home**: Ready, Studio and Serve on one loop around your agent, at the top of the Home page; a step opens its view in the sidebar, and the three products below wear the ring's colours, in its order. The ring follows the editor's color theme, high contrast included, and stands still under reduced motion. The _Get Started_ walkthrough gains a step with the same ring
-- **Commands are under their product** in the command palette: **Datalayer Agent Ready**, **Datalayer Agent Studio**, **Datalayer Agent Server**, and **Datalayer** for the account, Home, notebooks and documents. Titles are written the same way throughout (_Try This Agent_, _Start a Coding Agent Here_, _Create a Space_).
+- **Commands are under their product** in the command palette: **Datalayer Agent Ready**, **Datalayer Agent Studio**, **Datalayer Agent Server**, and **Datalayer** for the account, Home, notebooks and documents. Titles are written the same way throughout (_Try This Agent_, _Start a Native Agent Here_, _Create a Space_).
 - **On Datalayer, beside this machine**: signed in, the Agent Ready view also lists the websites you follow on Datalayer with their past audits, and audits one there when you ask; the Agent Server view also lists the calls held for you (granted or refused from their row), the actions, the traffic and your websites. The badge, the status bar and the notifications count the calls waiting on Datalayer too. Signed out, both views show this machine only and offer the sign-in.
 - **An agent is called an agent** wherever the extension speaks of what you deployed: _Your agents_ in the Datalayer Chat, _Try This Agent_.
 
-- **Agent specs are `agent/v1`, as agent-runtimes 1.13.31 runs them**: _Start a coding agent here_ configures the blank harness agent as an `agent/v1` spec extending the catalogue's `coding-agent-<harness>` (deleting and running a command `ask_first`), and offers the folder's own `agent/v1` specs; _Try this application_ runs an `agent/v1` spec with `agent specs run --web --watch` and opens its Validate and Ship tabs at `/studio/agents/<uid>`. A file declaring the retired `loop.app/v1` is refused in a sentence: an agent spec declares `schema: agent/v1`. A deployed agent's spec is read from the version it runs at Runtimes (`/api/runtimes/v1/agents/<uid>/versions/<n>`), no longer from a Spacer item. `@datalayer/core` is `^1.3.0`
+- **Agent specs are `agent/v1`, as agent-runtimes 1.13.31 runs them**: _Start a native agent here_ configures the blank harness agent as an `agent/v1` spec extending the catalogue's `coding-agent-<harness>` (deleting and running a command `ask_first`), and offers the folder's own `agent/v1` specs; _Try this application_ runs an `agent/v1` spec with `agent specs run --web --watch` and opens its Validate and Ship tabs at `/studio/agents/<uid>`. A file declaring the retired `loop.app/v1` is refused in a sentence: an agent spec declares `schema: agent/v1`. A deployed agent's spec is read from the version it runs at Runtimes (`/api/runtimes/v1/agents/<uid>/versions/<n>`), no longer from a Spacer item. `@datalayer/core` is `^1.3.0`
 
 - **A session the chat cannot talk to is read from its conversation, and needs agent-runtimes 1.12.0 or later**: a team run's seat, or a session on Datalayer on no runtime of the picker, opens as a read-only transcript of its conversation (what you asked, what the agent answered, each tool call in one line). Where it is comes from its session at Runtimes; an open one is read from the runtime that holds it, with the question it waits on said under the transcript, and a paused or ended one from what Datalayer keeps of it
 - **The local runtime is `agent serve local:` and needs agent-runtimes 1.10.11 or later**: the command is `agent` (agent-runtimes renamed `loop`), and since 1.10.11 a bare `agent serve` launches a runtime on Datalayer, so the extension starts `agent serve local: --host 127.0.0.1 --port 0`. An older `agent` is refused with the install line, never started with the old arguments. The setting is `datalayer.local.agentPath` (was `datalayer.local.loopPath`, not read any more)
@@ -263,7 +277,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ### Changed
 
-- **A shorter README, about agents and sessions**: talking to your agents, picking up any session, a coding agent in your folder, then notebooks and documents; the details moved to guides under `guides/` (agents, sessions and local coding agents, notebooks and documents, commands and settings); a header image sized for the Marketplace
+- **A shorter README, about agents and sessions**: talking to your agents, picking up any session, a native agent in your folder, then notebooks and documents; the details moved to guides under `guides/` (agents, sessions and local native agents, notebooks and documents, commands and settings); a header image sized for the Marketplace
 - **The code documentation lives in the code**: the READMEs under `src/` and `webview/` became TSDoc in their source files
 
 ## [0.1.1] - 2026-10-22
@@ -286,7 +300,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 - **Talking to your deployed applications is on by default**: `datalayer.agentChat.enabled` is contributed `true`, so the Agent Chat sidebar lists your deployed applications as soon as you sign in; turn the setting off to list none and ask Datalayer nothing about them
 - **A session opened from the Sessions view is its own conversation** in the Datalayer Chat (agent-runtimes 1.5.68): read from its runtime by uid, with the thread's `⋯` menu — the chat's entries and the extension's _Reveal in Explorer_ and _Open in the Studio_ — drawn beside the header
-- **A local session's approvals**: an _ask me first_ request of a coding agent on this machine is read over the local runtime's websocket, said as an editor notification and listed in the chat's banner; decided from either over the same websocket, the notification's decision allowed once the chat has shown it
+- **A local session's approvals**: an _ask me first_ request of a native agent on this machine is read over the local runtime's websocket, said as an editor notification and listed in the chat's banner; decided from either over the same websocket, the notification's decision allowed once the chat has shown it
 - **The session's terminal is written as the command streams**, not when it ends; the Sessions view feeds the status bar, so a finished turn of a session the chat does not show is a notification
 - The local runtime (`loop`) must be agent-runtimes 1.5.69 or later; plain `http://127.0.0.1` to a local runtime running on this machine is let through the chat's network bridge, and nothing else over plain http
 
@@ -294,18 +308,18 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ### Added
 
-- **A coding agent in your folder**: `Datalayer: Start a coding agent here` starts Claude Code, Codex or another coding agent of the catalogue in the open folder on the local runtime, as the blank harness application or one of the folder's own Appspecs, and opens its session in the Datalayer Chat; your own `CLAUDE.md`/`AGENTS.md` is kept as it is and said — a coding agent whose own instructions file the folder already has reads yours, the application's written beside it under `.datalayer/` and handed to it with its first prompt (agent-runtimes 1.5.69); the open file reaches the agent only when it asks and the application lets it
+- **A native agent in your folder**: `Datalayer: Start a native agent here` starts Claude Code, Codex or another native agent of the catalogue in the open folder on the local runtime, as the blank harness application or one of the folder's own Appspecs, and opens its session in the Datalayer Chat; your own `CLAUDE.md`/`AGENTS.md` is kept as it is and said — a native agent whose own instructions file the folder already has reads yours, the application's written beside it under `.datalayer/` and handed to it with its first prompt (agent-runtimes 1.5.69); the open file reaches the agent only when it asks and the application lets it
 - **Try it here**: `Datalayer: Try this application` runs the Appspec or `app.py` open in the editor on your machine with hot reload (`loop apps run --web --watch`) and shows its page in a panel beside the editor; `Open this application's Validate tab` and `… Ship tab` open the application's pages in the browser
-- **Tests**: the pure modules under a vitest `pure` project (`src/test/vitest`, node), beside the webview's; the extension-host suite gains the coding agent and Try against a stub `loop` (`src/test/fixtures/stub-loop`), run by CI on three OSes
+- **Tests**: the pure modules under a vitest `pure` project (`src/test/vitest`, node), beside the webview's; the extension-host suite gains the native agent and Try against a stub `loop` (`src/test/fixtures/stub-loop`), run by CI on three OSes
 
 ### Added
 
 - **Sessions view**: your sessions on Datalayer and on this machine in the Datalayer sidebar, grouped by place then application, each with its state, agent, turns and lineage; a Teams group with your team runs and their seats; a filter by application, state and title; refreshed on sign-in, on a local runtime's start or stop and by the title's button, never polled; an unreachable place said in one row
 - **The seven verbs** on a session, from its context menu: Resume, Switch Agent…, Clone from Here…, Export…, Rename…, Archive, End, and Import a Session… in the title bar — the session API called from the extension host, every refusal the runtime's own sentence; Reveal in Explorer for a local session, Open in the Studio for one on Datalayer
 - **A local runtime** per workspace folder (`loop serve`, started when asked, never at startup): `loop` found on PATH, under uv tool's and pipx's bins or at `datalayer.local.loopPath`, refused in a sentence with the install line (`uv tool install 'agent-runtimes[shield]'`) when missing or too old; listed as a place in the Agent Chat picker; its output in the _Datalayer: Local runtime_ channel; Datalayer: Start/Stop the Local Runtime
-- **The coding agent checked** before it starts here: Datalayer: Check a Coding Agent on This Machine (binaries and Node's version, the adapter, the credential, the terms), `agent-shield setup` offered in a terminal with the command shown whole; Datalayer: Set a Harness Credential keeps it in VS Code's secret storage, never in settings
+- **The native agent checked** before it starts here: Datalayer: Check a Native Agent on This Machine (binaries and Node's version, the adapter, the credential, the terms), `agent-shield setup` offered in a terminal with the command shown whole; Datalayer: Set a Harness Credential keeps it in VS Code's secret storage, never in settings
 - **Settings** `datalayer.local.enabled`, `datalayer.local.loopPath`
-- **A session's approvals, diffs, terminals and status in the editor**: an _ask me first_ request is also an editor notification naming the application, the action and its class (never its arguments) — _Approve_, _Decline_ after the chat has shown it and the approval was read again, _Show_ focusing the chat; a diff a coding agent wrote opens in the editor's diff view from its row (_Open in the editor_), the _after_ side the file on disk when it holds what was written, reviewed and never applied; what the agent ran is written to a read-only terminal per session in the Terminal panel; the status bar says _Datalayer: n waiting for you_ or _Datalayer: working…_, and a finished turn of a session the chat does not show is a notification
+- **A session's approvals, diffs, terminals and status in the editor**: an _ask me first_ request is also an editor notification naming the application, the action and its class (never its arguments) — _Approve_, _Decline_ after the chat has shown it and the approval was read again, _Show_ focusing the chat; a diff a native agent wrote opens in the editor's diff view from its row (_Open in the editor_), the _after_ side the file on disk when it holds what was written, reviewed and never applied; what the agent ran is written to a read-only terminal per session in the Terminal panel; the status bar says _Datalayer: n waiting for you_ or _Datalayer: working…_, and a finished turn of a session the chat does not show is a notification
 - **Diffs and terminals drawn in the chat** as the web draws them, from the same displays
 - **The Sessions view opens a session in the chat** (its row, _Resume_): the chat set to the session's place — the local runtime of its folder, the deployment of its application — and the Sessions view read again after each answered turn; the thread's menu gains _Reveal in Explorer_ (a local session's folder) and _Open in the Studio_ (the application's Activity page)
 
@@ -317,7 +331,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ### Added
 
-- **Talk to your deployed applications** (preview, off by default): with `datalayer.agentChat.enabled` on, the Agent Chat sidebar lists your deployed applications; one kept always on is talked to over its runtime's session API, with its approvals, the tools it called and, when its Appspec lets it, the open file; any other is listed as closed, saying why ([#457](https://github.com/datalayer/vscode/pull/457))
+- **Talk to your deployed applications** (preview, off by default): with `datalayer.agentChat.enabled` on, the Agent Chat sidebar lists your deployed applications; an always-on one is talked to over its runtime's session API, with its approvals, the tools it called and, when its Appspec lets it, the open file; any other is listed as closed, saying why ([#457](https://github.com/datalayer/vscode/pull/457))
 - **Setting** `datalayer.services.aiAgentsUrl` for the ai-agents service ([#457](https://github.com/datalayer/vscode/pull/457))
 
 ## [0.0.19] - 2026-09-26

@@ -15,7 +15,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   isSessionAddress,
+  mayRenameSession,
+  readSessionInfo,
   readSessionSharing,
+  renameEndedSession,
   saveSessionSharing,
   SESSION_SHARING_WORDS,
   sessionMembersOf,
@@ -64,6 +67,7 @@ function world(answers: Array<() => Response>, token: string | null = "tok") {
       aiAgentsUrl: "https://agents.example/",
       iamUrl: "https://iam.example",
       token,
+      me: "u-opener",
       fetch: fetched as unknown as typeof fetch,
     },
   };
@@ -195,5 +199,48 @@ describe("a session’s sharing", () => {
     await expect(
       saveSessionSharing(refused.deps, ADDRESS, sharing),
     ).rejects.toThrow("Beyond the agent’s sharing.");
+  });
+
+  it("lets its person alone rename it, from the read held", async () => {
+    const { deps } = world([
+      () => Response.json(ANSWER),
+      () => Response.json({ users: [] }),
+    ]);
+    const read = ok(await readSessionSharing(deps, ADDRESS));
+    expect(read.me).toBe(OPENER);
+    expect(mayRenameSession(read)).toBe(true);
+    expect(mayRenameSession({ ...read, me: READER })).toBe(false);
+    expect(mayRenameSession(null)).toBe(false);
+  });
+
+  it("reads its information in one call, and renames an ended one at ai-agents", async () => {
+    const info = world([() => Response.json({ address: ADDRESS, turns: 3 })]);
+    expect(await readSessionInfo(info.deps, ADDRESS)).toEqual({
+      address: ADDRESS,
+      turns: 3,
+    });
+    expect(info.fetched.mock.calls[0]![0]).toBe(
+      `https://agents.example/api/ai-agents/v1/agents/sessions/${encodeURIComponent(ADDRESS)}/info`,
+    );
+    const renamed = world([() => Response.json({ name: "Q4 plan" })]);
+    expect(await renameEndedSession(renamed.deps, ADDRESS, "  Q4 plan ")).toBe(
+      "Q4 plan",
+    );
+    const init = renamed.fetched.mock.calls[0]![1] as RequestInit;
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(String(init.body))).toEqual({ name: "Q4 plan" });
+    await expect(
+      renameEndedSession(renamed.deps, ADDRESS, "x".repeat(201)),
+    ).rejects.toThrow("at most 200");
+    const refused = world([
+      () =>
+        Response.json(
+          { detail: "Only its person renames it." },
+          { status: 403 },
+        ),
+    ]);
+    await expect(
+      renameEndedSession(refused.deps, ADDRESS, "A"),
+    ).rejects.toThrow("Only its person renames it.");
   });
 });

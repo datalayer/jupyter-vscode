@@ -214,7 +214,7 @@ if (args[0] === "run") {
         turn: "idle",
         agent: "default",
         agent_spec_id: configured.id,
-        title: asked.title || configured.name || "",
+        name: asked.name || configured.name || "",
         turns: 0,
         held: true,
       };
