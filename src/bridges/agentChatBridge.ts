@@ -378,7 +378,7 @@ export type SessionSurfaceMessage =
   | {
       type: "terminal-output";
       sessionKey: string;
-      title: string;
+      name: string;
       display: unknown;
     }
   | { type: "session-state"; sessions: unknown }

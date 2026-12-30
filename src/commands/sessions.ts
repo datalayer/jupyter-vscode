@@ -220,7 +220,7 @@ export function registerSessionsCommands(
             uid: item.seat.sessionUid,
             agentUid: "",
             agent: "",
-            title: `${item.run.team} · ${item.seat.seat}`,
+            name: `${item.run.team} · ${item.seat.seat}`,
             state: "open",
             agentspecUid: "",
             teamRun: item.run.executionId,

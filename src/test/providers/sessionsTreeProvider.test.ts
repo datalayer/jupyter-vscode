@@ -255,7 +255,7 @@ suite("SessionsTreeProvider Tests", () => {
     provider.onDidChangeTreeData(() => {
       fired += 1;
     });
-    provider.setFilter({ app: "", state: "paused", title: "" });
+    provider.setFilter({ app: "", state: "paused", name: "" });
     const [datalayer] = await provider.getChildren();
     const [application] = await provider.getChildren(datalayer);
     assert.ok(application instanceof ApplicationItem);
