@@ -706,7 +706,7 @@
       },
       {
         "command": "datalayer.sessions.checkHarness",
-        "title": "Check a Coding Agent on This Machine",
+        "title": "Check a Native Agent on This Machine",
         "category": "Datalayer Agent Server",
         "icon": "$(checklist)"
       },
@@ -750,7 +750,7 @@
       },
       {
         "command": "datalayer.sessions.startHere",
-        "title": "Start a Coding Agent Here",
+        "title": "Start a Native Agent Here",
         "category": "Datalayer Agent Server",
         "icon": "$(terminal)"
       },
@@ -2751,7 +2751,7 @@
         "datalayer.local.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Start a local runtime (`agent run local:`) in a workspace folder when a session or a Try asks for it: a coding agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
+          "description": "Start a local runtime (`agent run local:`) in a workspace folder when a session or a Try asks for it: a native agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
         },
         "datalayer.local.agentPath": {
           "type": "string",

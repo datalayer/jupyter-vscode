@@ -27,7 +27,7 @@ A notebook, local or of a space, and a document's code blocks run on the kernel 
 - **Existing Jupyter Server…**: a Jupyter server you name by its URL with its token, as `jupyter server list` prints it (`http://localhost:8888/?token=…`). An address copied from JupyterLab in the browser (`…/lab/tree/a.ipynb?token=…`) is taken too: the server it belongs to is found. The notebook connects to a kernel the server already runs, or to the default kernel the server is asked to start when it runs none. A server that is not reached or refuses the token is said at once, and the notebook keeps the kernel it had. Leaving it (_Terminate Runtime_ in the picker) disconnects: the server and its kernel keep running.
 - **Datalayer Platform**: a cloud runtime, CPU or GPU; you sign in when you are not. See below.
 
-The local runtime (`agent run local:`, which the extension starts for a coding agent's session) is not a kernel: it serves no Jupyter kernels.
+The local runtime (`agent run local:`, which the extension starts for a native agent's session) is not a kernel: it serves no Jupyter kernels.
 
 ## Runtimes
 

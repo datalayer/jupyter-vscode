@@ -4,7 +4,7 @@ Agents now read the web for people. Agent Ready measures how well an AI agent ca
 
 ## Install the engine once
 
-Agent Ready runs through `agent`, the command the extension already uses for local coding agents:
+Agent Ready runs through `agent`, the command the extension already uses for local native agents:
 
 ```bash
 uv tool install 'agent-runtimes[shield]' --with datalayer_agent_ready
@@ -40,7 +40,7 @@ The site with the lowest score is listed first. The engine holds one report per 
 On a website's row:
 
 - **Audit again** (the icon on the row) after you publish a fix.
-- **Write the Fix Prompt** (also the icon on **Fix first**): opens a prompt that tells a coding agent what to fix, most valuable first. Paste it into the Datalayer Chat or any coding agent.
+- **Write the Fix Prompt** (also the icon on **Fix first**): opens a prompt that tells an agent what to fix, most valuable first. Paste it into the Datalayer Chat or any agent.
 - **Draft the Files Agents Look For** (also the icon on **Files agents look for**): writes drafts of the missing files under `agent-ready-files/<domain>/`. Read each, publish it at its path on your site, then audit again.
 
 ## Findings on your files

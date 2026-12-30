@@ -5,7 +5,7 @@
  */
 
 /**
- * *Start a coding agent here* in the extension host, against
+ * *Start a native agent here* in the extension host, against
  * the stub `agent`: the refusal when the folder's own instructions
  * file is the harness's, and a start on the fake harness — configured,
  * opened, listed, handed to the chat.
@@ -69,7 +69,7 @@ function withWindow(
     });
 }
 
-suite("Start a coding agent here", function () {
+suite("Start a native agent here", function () {
   this.timeout(90_000);
 
   suiteSetup(async () => {

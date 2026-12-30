@@ -653,7 +653,7 @@ export function registerSessionsCommands(
                 .join(" · "),
               facts: harness,
             })),
-            { placeHolder: "Which coding agent to check on this machine?" },
+            { placeHolder: "Which native agent to check on this machine?" },
           );
           facts = picked?.facts;
         }

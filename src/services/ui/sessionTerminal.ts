@@ -5,7 +5,7 @@
  */
 
 /**
- * What a coding agent ran, in the editor's Terminal panel: one read-only
+ * What a native agent ran, in the editor's Terminal panel: one read-only
  * terminal per session, named *Datalayer: <session name>*, written as the
  * session's terminal displays arrive — the command echoed with its prompt,
  * the output as it streams, the exit when it comes — and reused for the

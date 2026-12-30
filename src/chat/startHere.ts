@@ -5,9 +5,9 @@
  */
 
 /**
- * *Datalayer: Start a coding agent here*.
+ * *Datalayer: Start a native agent here*.
  *
- * A coding agent — Claude Code, Codex, any harness of the catalogue — is
+ * A native agent — Claude Code, Codex, any harness of the catalogue — is
  * started in the open workspace folder on the local runtime of that folder:
  * the person picks a harness (its terms shown, the machine checked first)
  * and an agent — the blank harness agent the extension composes (an
@@ -46,7 +46,7 @@ export const OWN_INSTRUCTIONS_FILES: readonly string[] = [
 export const BLANK_APP_PREFIX = "vscode-";
 
 /**
- * The catalogue's coding agent of a harness, which the blank one extends.
+ * The catalogue's native agent of a harness, which the blank one extends.
  *
  * @param harnessId - The harness's id (`claude-code`, `codex`, ...).
  *
@@ -57,7 +57,7 @@ export const codingAgentOf = (harnessId: string): string =>
 
 /** The sentence when no folder is open. */
 export const NO_FOLDER_SENTENCE =
-  "Open a folder first: a coding agent works in the open workspace folder, and none is open.";
+  "Open a folder first: a native agent works in the open workspace folder, and none is open.";
 
 /** The sentence when the catalogue lists no harness. */
 export const NO_HARNESS_SENTENCE =
@@ -230,7 +230,7 @@ export interface AppPick {
 }
 
 /**
- * The blank harness agent (`agent/v1`): extending the harness's coding agent
+ * The blank harness agent (`agent/v1`): extending the harness's native agent
  * of the catalogue, reading and editing in the folder done, deleting and
  * running a command asked first, the open file passed to it when it asks
  * (`host_context`), every action in the record.

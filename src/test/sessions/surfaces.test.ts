@@ -292,7 +292,7 @@ suite("A session's surfaces in the editor", function () {
       assert.strictEqual(notified.length, 1, JSON.stringify(said));
       assert.strictEqual(
         notified[0],
-        "The coding agent in fixtures asks to Run git push (execute)",
+        "The native agent in fixtures asks to Run git push (execute)",
       );
       // Approved before the chat showed it: refused, the chat focused.
       await new Promise((resolve) => setTimeout(resolve, 200));

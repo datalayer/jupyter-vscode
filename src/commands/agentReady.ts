@@ -11,7 +11,7 @@
  * `agent-ready-reports/<domain>/` of the workspace folder. The Agent Ready
  * view lists each audited site with its score, the fixes that count most,
  * the four layers and their checks; a site's row opens its report, audits it
- * again, asks the engine for the prompt that tells a coding agent what to
+ * again, asks the engine for the prompt that tells an agent what to
  * fix (`agent ready fix`) and drafts the files agents look for
  * (`agent ready generate-files`).
  *

@@ -10,7 +10,7 @@
  * to open, a terminal's output, the session's state) and what it answers
  * (a decision asked from a notification, the chat focused on an approval).
  *
- * The displays a coding agent's tool results carry are drawn by
+ * The displays a native agent's tool results carry are drawn by
  * agent-runtimes' own cards (`DiffCard`, `TerminalCard`, mounted as the
  * Shield's displays plugin mounts them, through a Reactor the chat reads
  * renderers from): the diff row gains *Open in the editor*, which opens it
@@ -404,7 +404,7 @@ export function ensureDisplayRenderers(): void {
     name: SESSION_SURFACES_PLUGIN_NAME,
     displayName: "Diffs and terminals in the editor",
     description:
-      "What a coding agent changed, opened in the diff view; what it ran, in the Terminal panel.",
+      "What a native agent changed, opened in the diff view; what it ran, in the Terminal panel.",
     octicon: "diff",
     emoji: "\u{1F6E1}",
     contributes: [

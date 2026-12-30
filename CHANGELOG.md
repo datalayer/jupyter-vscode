@@ -12,6 +12,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 ### Changed
 
 - **A session has a name, not a title**, as on the web and in the services: the Sessions view, the Home page, the chat, the status bar, the notifications and the session's terminal say its name; _Rename…_ and _Fork…_ ask for a name, and _Filter Sessions_ narrows by a piece of it
+- **Native agent, where coding agent was said**: Claude Code, Codex, Copilot and the like are native agents. The two commands are **Datalayer Agent Server: Check a Native Agent on This Machine** and **Datalayer Agent Server: Start a Native Agent Here** (their ids are unchanged, so keybindings keep working), the output channel is _Datalayer: native agents_, and the pickers, messages, approvals, README and guides say the same; the guide's section is _A native agent in your folder_
 
 ## [0.1.22] - 2026-12-29
 

@@ -336,7 +336,7 @@ export function auditArguments(url: string, out: string): string[] {
 }
 
 /**
- * `agent ready fix`, for a saved report: the prompt for a coding agent.
+ * `agent ready fix`, for a saved report: the prompt for an agent.
  *
  * @param reportFolder - The folder of a saved report.
  *

@@ -7,7 +7,7 @@
  */
 
 /**
- * A coding agent's displays in the editor: the display read from a tool's
+ * A native agent's displays in the editor: the display read from a tool's
  * result (an object or its JSON), the diff view's documents and title, the
  * *after* side's choice (the disk when it holds what the agent wrote), and
  * the terminal's writes from a sequence of displays.

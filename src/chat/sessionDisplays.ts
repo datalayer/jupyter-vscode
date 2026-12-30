@@ -5,7 +5,7 @@
  */
 
 /**
- * What a coding agent's displays become in the editor: pure, no `vscode`,
+ * What a native agent's displays become in the editor: pure, no `vscode`,
  * no React. The displays themselves are agent-runtimes' (`portable/displays`:
  * a **diff** `{path, oldText, newText, language}`, a **terminal**
  * `{terminalId, command, output, exitCode}`), read strictly from a tool's

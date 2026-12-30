@@ -315,7 +315,7 @@ export function registerAllCommands(
     localRuntimes: services.localRuntimes,
   });
 
-  // A coding agent in the open folder, and the Studio's journey from the editor.
+  // A native agent in the open folder, and the Studio's journey from the editor.
   registerStartHereCommands(context, services.localRuntimes);
   // Copilot attached to a Datalayer session, answering its mentions.
   registerTeamAttachCommands(context, services.localRuntimes, {

@@ -72,4 +72,4 @@ export function agentDetection(
 
 /** The sentence when the setting turns the local runtime off. */
 export const DISABLED_SENTENCE =
-  "The local runtime is turned off (datalayer.local.enabled): turn it on to start a coding agent in this folder.";
+  "The local runtime is turned off (datalayer.local.enabled): turn it on to start a native agent in this folder.";

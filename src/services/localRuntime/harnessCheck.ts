@@ -5,7 +5,7 @@
  */
 
 /**
- * The harness on this machine: before a coding agent starts in a
+ * The harness on this machine: before a native agent starts in a
  * folder, what `agent harness setup <id>` needs is checked here —
  * the binaries the register names (node and its version, git), the pinned
  * adapter in the harness home, the credential the harness declares

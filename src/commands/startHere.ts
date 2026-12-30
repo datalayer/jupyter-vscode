@@ -5,7 +5,7 @@
  */
 
 /**
- * *Datalayer: Start a coding agent here*.
+ * *Datalayer: Start a native agent here*.
  *
  * From the command palette, the Sessions view's title or a folder's context
  * menu: the person picks a harness of the catalogue (the machine checked
@@ -73,7 +73,7 @@ export function registerStartHereCommands(
   context: vscode.ExtensionContext,
   localRuntimes: LocalRuntimeService,
 ): void {
-  const output = vscode.window.createOutputChannel("Datalayer: coding agents");
+  const output = vscode.window.createOutputChannel("Datalayer: native agents");
   context.subscriptions.push(
     output,
     vscode.commands.registerCommand(
@@ -115,7 +115,7 @@ async function folderOf(
   if (folders.length === 1 && only) {
     return only;
   }
-  return pickWorkspaceFolder("Which folder does the coding agent work in?");
+  return pickWorkspaceFolder("Which folder does the native agent work in?");
 }
 
 /**
@@ -158,7 +158,7 @@ async function workspaceAgentSpecs(
 }
 
 /**
- * Starts a coding agent in the folder: the harness picked and checked, the
+ * Starts a native agent in the folder: the harness picked and checked, the
  * application configured, the session opened and handed to the chat.
  *
  * @param localRuntimes - The local runtimes, one started for the folder.
@@ -191,7 +191,7 @@ async function startHere(
   const harnessPick = await vscode.window.showQuickPick(
     harnessPicks(harnesses),
     {
-      placeHolder: "Which coding agent works in this folder?",
+      placeHolder: "Which native agent works in this folder?",
       matchOnDescription: true,
       matchOnDetail: true,
     },
