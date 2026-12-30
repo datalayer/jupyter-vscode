@@ -63,6 +63,87 @@ export function inviteCodeOf(pasted: string | undefined): string | undefined {
   return code;
 }
 
+/** The pick that takes a code somebody else made, under the sessions. */
+export const PASTE_CODE = "Paste an invite's code…";
+
+/** The client an invite made here is for. */
+export const COPILOT_CLIENT = "copilot";
+
+/**
+ * Where a session's invites are made, at ai-agents.
+ *
+ * @param aiAgentsUrl - The base URL of ai-agents.
+ * @param address - The session's address, `<AGENT_ULID>:<SESSION_ULID>`.
+ *
+ * @returns Where the invite is posted.
+ */
+export function sessionInvitesUrl(
+  aiAgentsUrl: string,
+  address: string,
+): string {
+  let base = aiAgentsUrl;
+  // By hand: a `/\/+$/` replace backtracks on many slashes.
+  while (base.endsWith("/")) {
+    base = base.slice(0, -1);
+  }
+  return `${base}/api/ai-agents/v1/agents/sessions/${encodeURIComponent(address.toUpperCase())}/invites`;
+}
+
+/**
+ * The code in ai-agents' answer to an invite made (`{invite, code}`).
+ *
+ * @param answered - What ai-agents answered.
+ *
+ * @returns The invite's code, checked as a pasted one is.
+ *
+ * @throws Error when the answer holds no code.
+ */
+export function inviteCodeOfAnswer(answered: unknown): string {
+  const said =
+    answered && typeof answered === "object"
+      ? (answered as { code?: unknown }).code
+      : undefined;
+  const code = inviteCodeOf(typeof said === "string" ? said : undefined);
+  if (!code) {
+    throw new Error("ai-agents answered no invite's code.");
+  }
+  return code;
+}
+
+/** A session Copilot can be attached to, as the pick shows it. */
+export interface AttachableSession {
+  /** The session's address, `<AGENT_ULID>:<SESSION_ULID>`. */
+  address: string;
+  /** The session's name, or what stands for it. */
+  label: string;
+  /** Its agent, said under the name. */
+  description: string;
+}
+
+/**
+ * The sessions Copilot can be attached to among those listed: the open ones
+ * that have an agent, in the order listed. A paused or ended session holds
+ * no connection to attach to.
+ *
+ * @param listed - The sessions on Datalayer, as the Sessions list reads them.
+ *
+ * @returns One entry per open session.
+ */
+export function attachableSessionsOf(
+  listed: ReadonlyArray<{
+    row: { uid: string; agentUid?: string; state: string; name?: string };
+    application: { name?: string };
+  }>,
+): AttachableSession[] {
+  return listed
+    .filter((one) => one.row.state === "open" && one.row.agentUid)
+    .map((one) => ({
+      address: `${one.row.agentUid}:${one.row.uid}`,
+      label: one.row.name || one.row.uid,
+      description: one.application.name || "",
+    }));
+}
+
 /**
  * Whether each mention is sent to Copilot Chat at once: only when the person
  * turned `datalayer.agentTeams.autoSubmit` on in their own user settings. A

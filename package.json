@@ -1462,6 +1462,11 @@
           "group": "4_extension@2"
         },
         {
+          "command": "datalayer.agentTeams.attachCopilot",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-open-datalayer$/",
+          "group": "4_extension@3"
+        },
+        {
           "command": "datalayer.sessions.open",
           "when": "view == datalayerAgentServer && viewItem == seat-session",
           "group": "1_verbs@1"

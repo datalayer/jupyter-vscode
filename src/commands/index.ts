@@ -318,7 +318,15 @@ export function registerAllCommands(
   // A coding agent in the open folder, and the Studio's journey from the editor.
   registerStartHereCommands(context, services.localRuntimes);
   // Copilot attached to a Datalayer session, answering its mentions.
-  registerTeamAttachCommands(context, services.localRuntimes);
+  registerTeamAttachCommands(context, services.localRuntimes, {
+    isAuthenticated: () => services.authProvider.isAuthenticated(),
+    getToken: () => services.authProvider.getToken(),
+    sessions: () =>
+      sessionSourcesOf(
+        services.authProvider,
+        services.localRuntimes,
+      ).datalayer(),
+  });
   registerAppsCommands(context, services.localRuntimes);
 
   // Agent Ready (the audit of a website), Agent Server (the one in front of

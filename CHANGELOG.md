@@ -6,7 +6,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ### Added
 
-- **Copilot in a Datalayer session**: Datalayer: Attach Copilot to a Session takes an invite code; a mention of the attached agent shows a notification and opens in Copilot Chat, filled in and not sent (`datalayer.agentTeams.autoSubmit` sends it); Datalayer: Answer in Session posts the reply
+- **Copilot in a Datalayer session**: Datalayer: Attach Copilot to a Session is one action when you are signed in: on an open session's row in the Sessions group, or from the command palette with the session picked among your open ones, the extension makes the invite and attaches Copilot; it also takes an invite code somebody gave you; a mention of the attached agent shows a notification and opens in Copilot Chat, filled in and not sent (`datalayer.agentTeams.autoSubmit` sends it); Datalayer: Answer in Session posts the reply
 - **A session's name and its (i)**, in the chat's title bar of a session on Datalayer, as on the web: its person renames it in place (Enter saves, Esc cancels; an ended one at ai-agents, a live one on its runtime), and the (i) opens its information in one read (agent and whom it runs as, timing, turns, tokens, credits, runtime, people)
 
 ### Changed

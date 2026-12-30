@@ -62,7 +62,9 @@ The **Sessions** group of the **Agent Server** view lists your conversations, on
 
 ## Copilot in a Datalayer session
 
-Invited into a session on Datalayer, Copilot answers its mentions from your editor: **Datalayer: Attach Copilot to a Session** takes the invite's code, a mention shows a notification with **Open in Copilot Chat** (filled, not sent), and **Datalayer: Answer in Session** posts the reply you select or copy.
+Copilot joins a session on Datalayer as an agent of yours and answers its mentions from your editor. Signed in, it is one action: right-click an open session in the **Sessions** group and pick **Attach Copilot to a Session**, or run **Datalayer: Attach Copilot to a Session** and pick the session. The extension makes the invite and attaches Copilot; a code somebody gave you is pasted instead. A mention shows a notification with **Open in Copilot Chat** (filled, not sent), and **Datalayer: Answer in Session** posts the reply you select or copy.
+
+It needs `agent` (agent-runtimes), signed in as you: `datalayer sign in`.
 
 [More about Copilot in a session →](guides/sessions.md#copilot-in-a-datalayer-session)
 

@@ -14,6 +14,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  attachableSessionsOf,
   type AttachedMention,
   autoSubmitOf,
   BridgeSlot,
@@ -21,7 +22,9 @@ import {
   chatQueryOf,
   firstLineOf,
   inviteCodeOf,
+  inviteCodeOfAnswer,
   mentionOfChannel,
+  sessionInvitesUrl,
   TeamAttachClient,
 } from "../../chat/teamAttach";
 
@@ -230,5 +233,54 @@ describe("BridgeSlot", () => {
     expect(slot.current).toBe("new");
     expect(slot.release("new")).toBe("new");
     expect(slot.busy).toBe(false);
+  });
+});
+
+describe("the invite the extension makes for the person signed in", () => {
+  it("is posted to the session's invites at ai-agents, the address in capitals", () => {
+    expect(
+      sessionInvitesUrl("https://run1.datalayer.run//", SESSION.toLowerCase()),
+    ).toBe(
+      `https://run1.datalayer.run/api/ai-agents/v1/agents/sessions/${encodeURIComponent(SESSION)}/invites`,
+    );
+  });
+
+  it("reads the code ai-agents answers, and refuses an answer without one", () => {
+    expect(
+      inviteCodeOfAnswer({ invite: { uid: "I" }, code: " dlai_x7Q2 " }),
+    ).toBe("dlai_x7Q2");
+    expect(() => inviteCodeOfAnswer({ invite: {} })).toThrow(
+      /no invite's code/,
+    );
+    expect(() => inviteCodeOfAnswer(null)).toThrow(/no invite's code/);
+    expect(() => inviteCodeOfAnswer({ code: "dlai_x; rm -rf ~" })).toThrow(
+      /not an invite's code/,
+    );
+  });
+
+  it("offers the open sessions that have an agent, by name, in the order listed", () => {
+    const [agent, session] = SESSION.split(":");
+    const listed = [
+      {
+        row: { uid: session, agentUid: agent, state: "open", name: "Release" },
+        application: { name: "Assistant" },
+      },
+      {
+        row: { uid: "PAUSED", agentUid: agent, state: "paused", name: "Old" },
+        application: { name: "Assistant" },
+      },
+      {
+        row: { uid: "LOCAL", agentUid: "", state: "open", name: "Local" },
+        application: { name: "" },
+      },
+      {
+        row: { uid: "UNNAMED", agentUid: agent, state: "open", name: "" },
+        application: { name: "" },
+      },
+    ];
+    expect(attachableSessionsOf(listed)).toEqual([
+      { address: SESSION, label: "Release", description: "Assistant" },
+      { address: `${agent}:UNNAMED`, label: "UNNAMED", description: "" },
+    ]);
   });
 });

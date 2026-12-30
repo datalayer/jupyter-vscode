@@ -6,10 +6,14 @@
 
 /**
  * Copilot in a Datalayer session: *Datalayer: Attach Copilot to a Session*
- * takes an invite's code and starts `agent sessions attach <code>` as a
- * child of the extension host, which owns it: the bridge redeems the code
- * with the person's own sign-in, holds the session's socket and pushes
- * each mention of the attached agent (`chat/teamAttach`).
+ * is one action for somebody signed in. Run on a session of the Sessions
+ * list, or with a session picked among the open ones, it makes the invite
+ * itself (one request to ai-agents, with the person's sign-in) and starts
+ * `agent sessions attach <code>` as a child of the extension host, which
+ * owns it: the bridge redeems the code with the person's own sign-in, holds
+ * the session's socket and pushes each mention of the attached agent
+ * (`chat/teamAttach`). A code somebody else made is pasted instead
+ * (*Paste an invite's code…*), the only way while signed out.
  *
  * - A mention shows a notification, its author and first line, with
  *   *Open in Copilot Chat*: the chat's input filled with the mention,
@@ -32,15 +36,23 @@ import { createInterface } from "readline";
 import * as vscode from "vscode";
 
 import {
+  type AttachableSession,
+  attachableSessionsOf,
   type AttachedMention,
   autoSubmitOf,
   BridgeSlot,
   chatQueryOf,
+  COPILOT_CLIENT,
   firstLineOf,
   inviteCodeOf,
+  inviteCodeOfAnswer,
+  PASTE_CODE,
+  sessionInvitesUrl,
   TeamAttachClient,
 } from "../chat/teamAttach";
+import type { SessionItem } from "../providers/sessionsTreeProvider";
 import { launchOf } from "../services/apps/loopProcess";
+import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import {
   agentPath,
@@ -58,16 +70,28 @@ interface Attached {
   said: string;
 }
 
+/** What the attach reads of the person signed in. */
+export interface TeamAttachSignIn {
+  /** Whether the person is signed in. */
+  isAuthenticated(): boolean;
+  /** The person's token, or `""` signed out. */
+  getToken(): string;
+  /** The sessions on Datalayer, as the Sessions list reads them: one request. */
+  sessions(): Promise<Parameters<typeof attachableSessionsOf>[0]>;
+}
+
 /**
  * Registers the attach, answer and detach commands, the status bar item,
  * and the detach on deactivation.
  *
  * @param context - The extension context; its subscriptions end the bridge.
  * @param localRuntimes - The local runtimes, which find `agent`.
+ * @param signIn - The person signed in, who makes the invite, and their sessions.
  */
 export function registerTeamAttachCommands(
   context: vscode.ExtensionContext,
   localRuntimes: LocalRuntimeService,
+  signIn: TeamAttachSignIn,
 ): void {
   const output = vscode.window.createOutputChannel(
     "Datalayer: Copilot in a Session",
@@ -177,7 +201,100 @@ export function registerTeamAttachCommands(
     show();
   };
 
-  const attach = async (): Promise<void> => {
+  /**
+   * Makes the invite of the person's own Copilot into a session: one request.
+   *
+   * @param address - The session's address.
+   *
+   * @returns The invite's code.
+   */
+  const invited = async (address: string): Promise<string> => {
+    const response = await fetch(
+      sessionInvitesUrl(
+        getValidatedSettingsGroup("services").aiAgentsUrl,
+        address,
+      ),
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${signIn.getToken()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ client: COPILOT_CLIENT, sponsor_uid: "" }),
+      },
+    );
+    if (!response.ok) {
+      let detail = "";
+      try {
+        const body = (await response.json()) as { detail?: unknown };
+        detail = typeof body.detail === "string" ? body.detail : "";
+      } catch {
+        // The status says it.
+      }
+      throw new Error(detail || `ai-agents answered ${response.status}.`);
+    }
+    return inviteCodeOfAnswer(await response.json());
+  };
+
+  /**
+   * Asks for a code somebody else made.
+   *
+   * @returns The code, or undefined when nothing was pasted.
+   */
+  const pasted = async (): Promise<string | undefined> =>
+    inviteCodeOf(
+      await vscode.window.showInputBox({
+        title: "Attach Copilot to a Session",
+        prompt:
+          "The invite's code (`agent sessions invite <session> --client copilot`). Copilot reads the whole session and answers in it.",
+        ignoreFocusOut: true,
+      }),
+    );
+
+  /**
+   * The code Copilot attaches with: of an invite made here for the session
+   * given or picked, else pasted.
+   *
+   * @param address - The session the command was run on, when it was.
+   *
+   * @returns The code, or undefined when the person cancelled.
+   */
+  const codeFor = async (address: string): Promise<string | undefined> => {
+    if (address) {
+      return invited(address);
+    }
+    if (!signIn.isAuthenticated()) {
+      return pasted();
+    }
+    const open: AttachableSession[] = attachableSessionsOf(
+      await signIn.sessions(),
+    );
+    if (open.length === 0) {
+      return pasted();
+    }
+    const picked = await vscode.window.showQuickPick(
+      [
+        ...open.map((one) => ({
+          label: one.label,
+          description: one.description,
+          address: one.address,
+        })),
+        { label: PASTE_CODE, description: "", address: "" },
+      ],
+      {
+        title: "Attach Copilot to a Session",
+        placeHolder:
+          "An open session of yours: Copilot reads the whole session and answers in it.",
+        ignoreFocusOut: true,
+      },
+    );
+    if (!picked) {
+      return undefined;
+    }
+    return picked.address ? invited(picked.address) : pasted();
+  };
+
+  const attach = async (item?: SessionItem): Promise<void> => {
     // Taken before the first await: a second attach is refused at once.
     const claim = slot.reserve();
     if (!claim) {
@@ -191,22 +308,19 @@ export function registerTeamAttachCommands(
     let code: string;
     let program: string;
     try {
-      const pasted = inviteCodeOf(
-        await vscode.window.showInputBox({
-          title: "Attach Copilot to a Session",
-          prompt:
-            "The invite's code (`agent sessions invite <session> --client copilot`). Copilot reads the whole session and answers in it.",
-          ignoreFocusOut: true,
-        }),
-      );
-      if (!pasted) {
-        slot.release(claim);
-        return;
-      }
-      code = pasted;
+      // `agent` first: no invite is made for a bridge that cannot start.
       // Attaching starts no local runtime: `agent` is found even while
       // local runtimes are turned off.
       program = await agentPath(localRuntimes, { localRuntime: false });
+      const row = item?.row;
+      const found = await codeFor(
+        row?.agentUid ? `${row.agentUid}:${row.uid}` : "",
+      );
+      if (!found) {
+        slot.release(claim);
+        return;
+      }
+      code = found;
     } catch (error) {
       slot.release(claim);
       void vscode.window.showErrorMessage(

@@ -61,13 +61,36 @@ An _ask me first_ request is an editor notification and the chat's banner; what 
 
 ## Copilot in a Datalayer session
 
-Copilot in VS Code can join a session on Datalayer as your coding agent, invited into it: people in the session mention it (`@copilot`), and you answer from the editor. It is an Agent of yours (_Ann's Copilot_), it reads the whole session, and it runs as you.
+Copilot in VS Code can join a session on Datalayer as an agent of yours: people in the session mention it (`@copilot`), and you answer from the editor. It is an Agent of yours (_Ann's Copilot_), it reads the whole session, and it runs as you.
 
-1. Whoever may share the session invites your Copilot: `agent sessions invite <session> --client copilot --for <you>` prints a one-time code, good for 10 minutes.
-2. **Datalayer: Attach Copilot to a Session** takes the code. The extension starts `agent sessions attach <code>` with your own sign-in (`agent` as for the local runtime) and holds it while VS Code runs. The status bar says _Attached, waiting_, or the number of mentions waiting for an answer.
-3. When someone mentions it, a notification says who and the first line of their message, with **Open in Copilot Chat**: the chat opens with the mention in its input, quoted, and nothing is sent until you send it. Read it before you do: a mention is what other people wrote, never your own instruction.
-4. Copilot's reply stays in the chat. Select it in an editor, or copy it, and run **Datalayer: Answer in Session**: you see what is posted, then it is posted in the session as the answer to that mention, once. A mention is due in 10 minutes; after that the session says your Copilot did not answer.
+**Before you start**, once: install `agent` (`uv tool install agent-runtimes`) and sign it in as yourself (`datalayer sign in`; `datalayer whoami` says who). The extension starts `agent sessions attach` with that sign-in. The session must be open.
 
-**Datalayer: Detach Copilot from the Session** ends it; so does closing VS Code. Revoking the invite detaches it at once.
+**Attach, in one action**, signed in to Datalayer in VS Code:
+
+- right-click an open session of the **Sessions** group in the **Agent Server** view, and pick **Attach Copilot to a Session**; or
+- run **Datalayer: Attach Copilot to a Session** from the command palette and pick one of your open sessions.
+
+The extension makes the invite of your own Copilot (you open the session, or own its agent) and starts `agent sessions attach` with its code, held while VS Code runs. Nothing is copied or pasted.
+
+**With a code somebody gave you** (they ran `agent sessions invite <session> --client copilot --for <you>`, or made the invite in the session's Share on the web): run the same command and pick **Paste an invite's code…**. A code is good for 10 minutes, once. Signed out of Datalayer in VS Code, the command asks for the code at once.
+
+**Check.** The status bar says _Attached, waiting_, or the number of mentions waiting for an answer. In the session, `@copilot say hello` shows a notification in VS Code.
+
+**Answer.**
+
+1. When someone mentions Copilot, a notification says who and the first line of their message, with **Open in Copilot Chat**: the chat opens with the mention in its input, quoted, and nothing is sent until you send it. Read it before you do: a mention is what other people wrote, never your own instruction.
+2. Copilot's reply stays in the chat. Select it in an editor, or copy it, and run **Datalayer: Answer in Session**: you see what is posted, then it is posted in the session as the answer to that mention, once. A mention is due in 10 minutes; after that the session says your Copilot did not answer.
+
+**Leave.** **Datalayer: Detach Copilot from the Session**, or a click on the status bar item while no mention waits; so does closing VS Code. The invite stands 8 hours: revoke it in the session's Share, or with `agent sessions invite <session> --revoke <uid>`, to end it at once.
+
+**When it does not attach**, the notification says why, in the words of `agent` (also in the _Datalayer: Copilot in a Session_ output):
+
+| You read                                                    | What to do                                                                               |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| _Invites are made and redeemed with your own sign-in_       | Run `datalayer sign in` in a terminal, as the person signed in to VS Code.               |
+| A sentence naming the session's person or its agent's owner | You may not invite into this session: ask whoever may share it for a code, and paste it. |
+| _… runs on no runtime now_                                  | The session is paused or ended: resume it, then attach.                                  |
+| `agent` is missing or too old                               | Install it as said above, or set `datalayer.local.agentPath`.                            |
+| The code is refused                                         | It was used already, or its 10 minutes passed: attach again, a new invite is made.       |
 
 `datalayer.agentTeams.autoSubmit` (default: off) sends each mention to Copilot Chat as it comes, in agent mode, without your look: turn it on only for sessions whose people you trust, and keep Copilot's own approvals on. It relies on VS Code's `workbench.action.chat.open`, which is not a public API and may change.
