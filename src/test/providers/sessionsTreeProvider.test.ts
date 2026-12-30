@@ -34,7 +34,7 @@ const RECORDED = listedSessionsOf({
     {
       uid: "e67a52b2",
       agentspec_uid: "app-1",
-      title: "The refactor",
+      name: "The refactor",
       agent: "shield-mvp-codex",
       harness: "codex",
       state: "open",
@@ -48,7 +48,7 @@ const RECORDED = listedSessionsOf({
     {
       uid: "c1a9f0e3",
       agentspec_uid: "app-1",
-      title: "Before the refactor",
+      name: "Before the refactor",
       agent: "shield-mvp-claude-code",
       harness: "claude-code",
       state: "paused",
@@ -81,7 +81,7 @@ const HELD = listedSessionsOf({
       turn: "running",
       held: true,
       turns: 1,
-      title: "",
+      name: "",
       runs_on: { kind: "runtime", uid: "local" },
       lineage: { forked_from: null, imported_from: null },
       archived: false,
