@@ -155,7 +155,13 @@ export function attachableSessionsOf(
  * @returns True only when the user settings say true.
  */
 export function autoSubmitOf(
-  inspected: { globalValue?: unknown } | undefined,
+  inspected:
+    | {
+        globalValue?: unknown;
+        workspaceValue?: unknown;
+        workspaceFolderValue?: unknown;
+      }
+    | undefined,
 ): boolean {
   return inspected?.globalValue === true;
 }

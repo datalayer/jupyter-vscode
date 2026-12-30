@@ -259,7 +259,8 @@ describe("the invite the extension makes for the person signed in", () => {
   });
 
   it("offers the open sessions that have an agent, by name, in the order listed", () => {
-    const [agent, session] = SESSION.split(":");
+    const agent = SESSION.slice(0, SESSION.indexOf(":"));
+    const session = SESSION.slice(SESSION.indexOf(":") + 1);
     const listed = [
       {
         row: { uid: session, agentUid: agent, state: "open", name: "Release" },
