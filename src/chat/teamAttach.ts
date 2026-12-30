@@ -103,7 +103,8 @@ export function attachArgsOf(address: string): string[] {
   return ["sessions", "attach", address, "--client", COPILOT_CLIENT, "--wait"];
 }
 
-/** An approval code as ai-agents writes it: `ABCD-EFGH`, no 0, O, 1, I or L. */
+/** An approval code as ai-agents writes it: `ABCD-2345`, no 0, O, 1, I or L. */
+// cspell:disable-next-line
 const APPROVAL_CODE = "[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}";
 
 /** The bridge's sentence that asks for an approval ends with the command that gives it. */
@@ -129,7 +130,8 @@ export function joinWordOf(line: string): JoinWord | undefined {
     return { kind: "attached", said };
   }
   const asked = APPROVAL_ASKED.exec(said);
-  return asked ? { kind: "approval", code: asked[1] } : undefined;
+  const code = asked?.[1];
+  return code ? { kind: "approval", code } : undefined;
 }
 
 /**
@@ -145,7 +147,7 @@ export function joinWordOf(line: string): JoinWord | undefined {
  */
 export function approveCommandOf(code: string): string {
   if (!new RegExp(`^${APPROVAL_CODE}$`).test(code)) {
-    throw new Error("That is not an approval code (ABCD-EFGH).");
+    throw new Error("That is not an approval code (ABCD-2345).");
   }
   return `agent attached approve ${code}`;
 }
