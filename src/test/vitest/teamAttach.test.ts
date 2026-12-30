@@ -5,8 +5,10 @@
  */
 
 /**
- * Copilot attached to a session: the MCP client of the bridge. The
- * handshake, each mention pushed once and held until answered or late,
+ * Copilot attached to a session: how the bridge is started and what it
+ * says while it joins (attached, or an approval to give for this machine's
+ * key), what the person signed in is shown before approving, and the MCP
+ * client of the bridge. The handshake, each mention pushed once and held until answered or late,
  * the answer posted as `session_post` with `reply_to`, and the query put
  * in Copilot Chat keeping the mention quoted.
  */
@@ -14,17 +16,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  approvalDetailOf,
+  approveCommandOf,
   attachableSessionsOf,
+  attachArgsOf,
   type AttachedMention,
+  attachRequestUrl,
   autoSubmitOf,
   BridgeSlot,
   CHANNEL_NOTIFICATION,
   chatQueryOf,
   firstLineOf,
-  inviteCodeOf,
-  inviteCodeOfAnswer,
+  joinAskedOf,
+  joinWordOf,
   mentionOfChannel,
-  sessionInvitesUrl,
+  sessionAddressOf,
   TeamAttachClient,
 } from "../../chat/teamAttach";
 
@@ -177,24 +183,148 @@ describe("autoSubmitOf", () => {
   });
 });
 
-describe("inviteCodeOf", () => {
-  it("trims a code, and is undefined for nothing", () => {
-    expect(inviteCodeOf("  dlai_Ab3-x_Z9\n")).toBe("dlai_Ab3-x_Z9");
-    expect(inviteCodeOf("   ")).toBeUndefined();
-    expect(inviteCodeOf(undefined)).toBeUndefined();
+describe("sessionAddressOf", () => {
+  it("trims an address, in capitals, and is undefined for nothing", () => {
+    expect(sessionAddressOf(`  ${SESSION.toLowerCase()}\n`)).toBe(SESSION);
+    expect(sessionAddressOf("   ")).toBeUndefined();
+    expect(sessionAddressOf(undefined)).toBeUndefined();
   });
 
-  it("refuses a code with a shell's syntax in it", () => {
-    for (const pasted of [
-      'dlai_x" & calc',
-      "dlai_x%PATH%",
-      "dlai_x!y",
-      "dlai_x y",
-      "dlai_x;rm -rf ~",
-      "dlai_x\ny",
+  it("refuses what is not two ULIDs, and a shell's syntax", () => {
+    for (const typed of [
+      SESSION.slice(0, 26),
+      `${SESSION}:X`,
+      `${SESSION.slice(0, 52)}"`,
+      `${SESSION} & calc`,
+      `${SESSION.slice(0, 27)}%PATH%`,
+      `${SESSION};rm -rf ~`,
+      `--server=${SESSION}`,
+      "dlai_Ab3-x_Z9",
     ]) {
-      expect(() => inviteCodeOf(pasted)).toThrow(/not an invite's code/);
+      expect(() => sessionAddressOf(typed)).toThrow(/not a session's address/);
     }
+  });
+});
+
+describe("the bridge Copilot joins with", () => {
+  it("is started with the session's address and the client, waiting for its approval", () => {
+    expect(attachArgsOf(SESSION)).toEqual([
+      "sessions",
+      "attach",
+      SESSION,
+      "--client",
+      "copilot",
+      "--wait",
+    ]);
+  });
+
+  it("reads the bridge's word that it is attached", () => {
+    const said = `Attached as Ann's Copilot to session ${SESSION}, until 2026-12-29T18:00:00Z: it reads the whole session and posts in it.`;
+    expect(joinWordOf(`${said}\r`)).toEqual({ kind: "attached", said });
+  });
+
+  it("reads the approval the bridge asks for, by its code", () => {
+    expect(
+      joinWordOf(
+        `Copilot on this machine is not approved for session ${SESSION} yet. Approve it where you are signed in, within 10 minutes: agent attached approve ABCD-EF23`,
+      ),
+    ).toEqual({ kind: "approval", code: "ABCD-EF23" });
+  });
+
+  it("reads nothing in any other line, nor a code no approval has", () => {
+    for (const line of [
+      "",
+      "✗ Session X runs on no runtime now: an agent attaches to an open session.",
+      `Nobody approved this machine in time: run \`agent sessions attach ${SESSION} --client copilot\` again.`,
+      "agent attached approve ABCD-EF23 && calc",
+      "agent attached approve ABCD-EFG0",
+      "agent attached approve abcd-ef23",
+      "agent attached approve ABCDEF23",
+    ]) {
+      expect(joinWordOf(line)).toBeUndefined();
+    }
+  });
+
+  it("says the terminal command of an approval code, and of nothing else", () => {
+    expect(approveCommandOf("ABCD-EF23")).toBe(
+      "agent attached approve ABCD-EF23",
+    );
+    for (const code of ["ABCD-EF23; rm -rf ~", "ABCD-EF2", "", "$(x)-ABCD"]) {
+      expect(() => approveCommandOf(code)).toThrow(/not an approval code/);
+    }
+  });
+});
+
+describe("the approval the person signed in gives", () => {
+  const request = {
+    session: SESSION,
+    name: "Release",
+    client: "copilot",
+    label: "ann-laptop",
+    fingerprint: "Zx9cT4vB7nM2qW5eR8tY1uI3oP6aS0dF_gH-jKlZxCv",
+    expires_in: 580,
+  };
+
+  it("is read and given at ai-agents' attach requests", () => {
+    expect(attachRequestUrl("https://run1.datalayer.run//", "shown")).toBe(
+      "https://run1.datalayer.run/api/ai-agents/v1/agents/attach/requests/shown",
+    );
+    expect(attachRequestUrl("https://run1.datalayer.run", "approve")).toBe(
+      "https://run1.datalayer.run/api/ai-agents/v1/agents/attach/requests/approve",
+    );
+  });
+
+  it("shows the machine, its key's thumbprint, the code and the session", () => {
+    const asked = joinAskedOf({ request }, SESSION.toLowerCase());
+    expect(asked).toEqual({
+      session: SESSION,
+      name: "Release",
+      label: "ann-laptop",
+      fingerprint: request.fingerprint,
+    });
+    const detail = approvalDetailOf(asked, "ABCD-EF23");
+    expect(detail).toContain("Machine: ann-laptop");
+    expect(detail).toContain("Key: Zx9cT4vB7nM2qW5e\n");
+    expect(detail).toContain("Approval code: ABCD-EF23");
+    expect(detail).toContain(`Session: Release (${SESSION})`);
+    expect(approvalDetailOf({ ...asked, name: "" }, "ABCD-EF23")).toContain(
+      `Session: ${SESSION}\n`,
+    );
+  });
+
+  it("refuses a request of another session, of another client, or with no key", () => {
+    const other = `${SESSION.slice(0, 51)}9`;
+    for (const answered of [
+      { request: { ...request, session: other } },
+      { request: { ...request, client: "claude-code" } },
+      { request: { ...request, fingerprint: "" } },
+      { request: null },
+      {},
+      null,
+      "request",
+    ]) {
+      expect(() => joinAskedOf(answered, SESSION)).toThrow(
+        /not the one this VS Code made/,
+      );
+    }
+  });
+
+  it("shows what a machine said of itself on one bounded line", () => {
+    const asked = joinAskedOf(
+      {
+        request: {
+          ...request,
+          label: `lap\ntop\u0007${"x".repeat(100)}`,
+          name: "",
+        },
+      },
+      SESSION,
+    );
+    expect(asked.label).toHaveLength(64);
+    expect(asked.label.startsWith("lap top x")).toBe(true);
+    expect(
+      joinAskedOf({ request: { ...request, label: 7 } }, SESSION).label,
+    ).toBe("a machine");
   });
 });
 
@@ -236,28 +366,7 @@ describe("BridgeSlot", () => {
   });
 });
 
-describe("the invite the extension makes for the person signed in", () => {
-  it("is posted to the session's invites at ai-agents, the address in capitals", () => {
-    expect(
-      sessionInvitesUrl("https://run1.datalayer.run//", SESSION.toLowerCase()),
-    ).toBe(
-      `https://run1.datalayer.run/api/ai-agents/v1/agents/sessions/${encodeURIComponent(SESSION)}/invites`,
-    );
-  });
-
-  it("reads the code ai-agents answers, and refuses an answer without one", () => {
-    expect(
-      inviteCodeOfAnswer({ invite: { uid: "I" }, code: " dlai_x7Q2 " }),
-    ).toBe("dlai_x7Q2");
-    expect(() => inviteCodeOfAnswer({ invite: {} })).toThrow(
-      /no invite's code/,
-    );
-    expect(() => inviteCodeOfAnswer(null)).toThrow(/no invite's code/);
-    expect(() => inviteCodeOfAnswer({ code: "dlai_x; rm -rf ~" })).toThrow(
-      /not an invite's code/,
-    );
-  });
-
+describe("the sessions Copilot can be attached to", () => {
   it("offers the open sessions that have an agent, by name, in the order listed", () => {
     const agent = SESSION.slice(0, SESSION.indexOf(":"));
     const session = SESSION.slice(SESSION.indexOf(":") + 1);
