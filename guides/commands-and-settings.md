@@ -55,7 +55,7 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 
 **Copilot in a session**
 
-- `datalayer.nexus.autoSubmit`: send each mention of your attached Copilot to Copilot Chat at once (default: off). Off, a notification offers **Open in Copilot Chat**, its input filled and not sent.
+- `datalayer.agentTeams.autoSubmit`: send each mention of your attached Copilot to Copilot Chat at once (default: off). Off, a notification offers **Open in Copilot Chat**, its input filled and not sent.
 
 **Local runtime**
 

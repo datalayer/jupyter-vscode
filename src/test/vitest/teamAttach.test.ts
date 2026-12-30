@@ -22,8 +22,8 @@ import {
   firstLineOf,
   inviteCodeOf,
   mentionOfChannel,
-  NexusClient,
-} from "../../chat/nexusAttach";
+  TeamAttachClient,
+} from "../../chat/teamAttach";
 
 const SESSION = "01HZY7N3Q2K8R5T6V9W0X1A2B3:01HZY7P4R6S8T0V2W4X6Y8Z0A2";
 const NOW = Date.parse("2026-12-29T10:00:00Z");
@@ -43,7 +43,7 @@ function pushed(uid: string, deadline = "2026-12-29T10:10:00Z"): string {
 }
 
 function client(): {
-  nexus: NexusClient;
+  attached: TeamAttachClient;
   written: Array<Record<string, unknown>>;
   heard: AttachedMention[];
   changes: () => number;
@@ -51,7 +51,7 @@ function client(): {
   const written: Array<Record<string, unknown>> = [];
   const heard: AttachedMention[] = [];
   let changed = 0;
-  const nexus = new NexusClient(
+  const attached = new TeamAttachClient(
     (line) => written.push(JSON.parse(line) as Record<string, unknown>),
     {
       onMention: (mention) => heard.push(mention),
@@ -61,7 +61,7 @@ function client(): {
     },
     () => Date.now(),
   );
-  return { nexus, written, heard, changes: () => changed };
+  return { attached, written, heard, changes: () => changed };
 }
 
 afterEach(() => {
@@ -70,10 +70,10 @@ afterEach(() => {
 
 describe("Copilot attached to a session", () => {
   it("shakes hands, then says it is initialized", async () => {
-    const { nexus, written } = client();
-    const done = nexus.initialize();
+    const { attached, written } = client();
+    const done = attached.initialize();
     expect(written[0]).toMatchObject({ id: 1, method: "initialize" });
-    nexus.receive(JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }));
+    attached.receive(JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }));
     await done;
     expect(written[1]).toEqual({
       jsonrpc: "2.0",
@@ -83,28 +83,28 @@ describe("Copilot attached to a session", () => {
 
   it("holds each pushed mention once, until its deadline", () => {
     vi.useFakeTimers({ now: NOW });
-    const { nexus, heard } = client();
-    nexus.receive(pushed("m1"));
-    nexus.receive(pushed("m1"));
-    nexus.receive(pushed("late", "2026-12-29T09:00:00Z"));
-    nexus.receive("not json");
+    const { attached, heard } = client();
+    attached.receive(pushed("m1"));
+    attached.receive(pushed("m1"));
+    attached.receive(pushed("late", "2026-12-29T09:00:00Z"));
+    attached.receive("not json");
     expect(heard.map((one) => one.uid)).toEqual(["m1"]);
-    expect(nexus.mentions()).toHaveLength(1);
+    expect(attached.mentions()).toHaveLength(1);
     vi.advanceTimersByTime(10 * 60 * 1000);
-    expect(nexus.mentions()).toHaveLength(0);
+    expect(attached.mentions()).toHaveLength(0);
   }, 5_000);
 
   it("answers a mention once, as session_post replying to it", async () => {
     vi.useFakeTimers({ now: NOW });
-    const { nexus, written } = client();
-    nexus.receive(pushed("m1"));
-    const posted = nexus.answer("The fixture is missing.", "m1");
+    const { attached, written } = client();
+    attached.receive(pushed("m1"));
+    const posted = attached.answer("The fixture is missing.", "m1");
     const call = written[0] as { id: number; params: unknown };
     expect(call.params).toEqual({
       name: "session_post",
       arguments: { text: "The fixture is missing.", reply_to: "m1" },
     });
-    nexus.receive(
+    attached.receive(
       JSON.stringify({
         jsonrpc: "2.0",
         id: call.id,
@@ -112,15 +112,15 @@ describe("Copilot attached to a session", () => {
       }),
     );
     await posted;
-    expect(nexus.mentions()).toHaveLength(0);
+    expect(attached.mentions()).toHaveLength(0);
   }, 5_000);
 
   it("says the bridge's refusal, and keeps the mention", async () => {
     vi.useFakeTimers({ now: NOW });
-    const { nexus, written } = client();
-    nexus.receive(pushed("m1"));
-    const posted = nexus.answer("Too late?", "m1");
-    nexus.receive(
+    const { attached, written } = client();
+    attached.receive(pushed("m1"));
+    const posted = attached.answer("Too late?", "m1");
+    attached.receive(
       JSON.stringify({
         jsonrpc: "2.0",
         id: (written[0] as { id: number }).id,
@@ -131,15 +131,15 @@ describe("Copilot attached to a session", () => {
       }),
     );
     await expect(posted).rejects.toThrow("This session is ended.");
-    expect(nexus.mentions()).toHaveLength(1);
+    expect(attached.mentions()).toHaveLength(1);
   }, 5_000);
 
   it("refuses what waits once the bridge is gone", async () => {
-    const { nexus, changes } = client();
-    const done = nexus.initialize();
-    nexus.close("The invite was revoked.");
+    const { attached, changes } = client();
+    const done = attached.initialize();
+    attached.close("The invite was revoked.");
     await expect(done).rejects.toThrow("The invite was revoked.");
-    await expect(nexus.answer("x", "m1")).rejects.toThrow("revoked");
+    await expect(attached.answer("x", "m1")).rejects.toThrow("revoked");
     expect(changes()).toBe(1);
   }, 5_000);
 

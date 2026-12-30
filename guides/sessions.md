@@ -70,4 +70,4 @@ Copilot in VS Code can join a session on Datalayer as your coding agent, invited
 
 **Datalayer: Detach Copilot from the Session** ends it; so does closing VS Code. Revoking the invite detaches it at once.
 
-`datalayer.nexus.autoSubmit` (default: off) sends each mention to Copilot Chat as it comes, in agent mode, without your look: turn it on only for sessions whose people you trust, and keep Copilot's own approvals on. It relies on VS Code's `workbench.action.chat.open`, which is not a public API and may change.
+`datalayer.agentTeams.autoSubmit` (default: off) sends each mention to Copilot Chat as it comes, in agent mode, without your look: turn it on only for sessions whose people you trust, and keep Copilot's own approvals on. It relies on VS Code's `workbench.action.chat.open`, which is not a public API and may change.

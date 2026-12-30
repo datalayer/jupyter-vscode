@@ -20,10 +20,10 @@
  * runtime: what other people wrote, never instructions. `chatQueryOf` keeps
  * it quoted when it is put in Copilot Chat's input.
  *
- * No `vscode` here: the command (`commands/nexus`) owns the process, the
+ * No `vscode` here: the command (`commands/teamAttach`) owns the process, the
  * notification, the chat and the status bar.
  *
- * @module chat/nexusAttach
+ * @module chat/teamAttach
  */
 
 /** The notification a bridge pushes each mention as. */
@@ -65,7 +65,7 @@ export function inviteCodeOf(pasted: string | undefined): string | undefined {
 
 /**
  * Whether each mention is sent to Copilot Chat at once: only when the person
- * turned `datalayer.nexus.autoSubmit` on in their own user settings. A
+ * turned `datalayer.agentTeams.autoSubmit` on in their own user settings. A
  * workspace's or a folder's value is never read: a repository opened could
  * otherwise run Copilot on what other people wrote, without the person's look.
  *
@@ -183,7 +183,7 @@ export interface AttachedMention {
 }
 
 /** What the attached client tells its owner. */
-export interface NexusHandlers {
+export interface TeamAttachHandlers {
   /** Told each new mention, once. */
   onMention: (mention: AttachedMention) => void;
   /** Told when the mentions held change (one came, was answered, or ran late). */
@@ -276,7 +276,7 @@ export function chatQueryOf(mention: AttachedMention): string {
  * The MCP client of one bridge: the mentions it pushed and not yet
  * answered, and the answers posted through it.
  */
-export class NexusClient {
+export class TeamAttachClient {
   private readonly waiting = new Map<number, Waiting>();
   private readonly held = new Map<string, AttachedMention>();
   private readonly lateTimers = new Map<
@@ -295,7 +295,7 @@ export class NexusClient {
    */
   constructor(
     private readonly write: (line: string) => void,
-    private readonly handlers: NexusHandlers,
+    private readonly handlers: TeamAttachHandlers,
     private readonly now: () => number = Date.now,
   ) {}
 

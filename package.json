@@ -624,19 +624,19 @@
         "icon": "$(link-external)"
       },
       {
-        "command": "datalayer.nexus.attachCopilot",
+        "command": "datalayer.agentTeams.attachCopilot",
         "title": "Attach Copilot to a Session",
         "category": "Datalayer",
         "icon": "$(copilot)"
       },
       {
-        "command": "datalayer.nexus.answer",
+        "command": "datalayer.agentTeams.answer",
         "title": "Answer in Session",
         "category": "Datalayer",
         "icon": "$(reply)"
       },
       {
-        "command": "datalayer.nexus.detach",
+        "command": "datalayer.agentTeams.detach",
         "title": "Detach Copilot from the Session",
         "category": "Datalayer",
         "icon": "$(debug-disconnect)"
@@ -2783,7 +2783,7 @@
           "default": true,
           "description": "Say it when a call starts waiting at the Agent Server on this machine, with Grant, Refuse and Open on the notification. Off, the Agent Server view's badge and the status bar still count the calls that wait."
         },
-        "datalayer.nexus.autoSubmit": {
+        "datalayer.agentTeams.autoSubmit": {
           "type": "boolean",
           "default": false,
           "scope": "application",

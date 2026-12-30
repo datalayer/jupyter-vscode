@@ -9,12 +9,12 @@
  * takes an invite's code and starts `agent sessions attach <code>` as a
  * child of the extension host, which owns it: the bridge redeems the code
  * with the person's own sign-in, holds the session's socket and pushes
- * each mention of the attached agent (`chat/nexusAttach`).
+ * each mention of the attached agent (`chat/teamAttach`).
  *
  * - A mention shows a notification, its author and first line, with
  *   *Open in Copilot Chat*: the chat's input filled with the mention,
  *   quoted, not sent (`workbench.action.chat.open` with `isPartialQuery`).
- *   With `datalayer.nexus.autoSubmit` on in the user settings it is sent at
+ *   With `datalayer.agentTeams.autoSubmit` on in the user settings it is sent at
  *   once; a workspace's value is never read.
  * - Copilot's reply is not read by the extension: *Datalayer: Answer in
  *   Session* posts the selected text, or the text copied, as the answer to
@@ -23,7 +23,7 @@
  * - *Datalayer: Detach Copilot* ends the bridge; so does the extension's
  *   deactivation.
  *
- * @module commands/nexus
+ * @module commands/teamAttach
  */
 
 import { type ChildProcess, spawn } from "child_process";
@@ -38,8 +38,8 @@ import {
   chatQueryOf,
   firstLineOf,
   inviteCodeOf,
-  NexusClient,
-} from "../chat/nexusAttach";
+  TeamAttachClient,
+} from "../chat/teamAttach";
 import { launchOf } from "../services/apps/loopProcess";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import {
@@ -53,7 +53,7 @@ const CHAT_OPEN = "workbench.action.chat.open";
 /** One bridge, attached: its process, its client, what it said of itself. */
 interface Attached {
   child: ChildProcess;
-  client: NexusClient;
+  client: TeamAttachClient;
   /** The bridge's sentence on attaching ("Attached as ... to session ..."). */
   said: string;
 }
@@ -65,7 +65,7 @@ interface Attached {
  * @param context - The extension context; its subscriptions end the bridge.
  * @param localRuntimes - The local runtimes, which find `agent`.
  */
-export function registerNexusCommands(
+export function registerTeamAttachCommands(
   context: vscode.ExtensionContext,
   localRuntimes: LocalRuntimeService,
 ): void {
@@ -95,7 +95,9 @@ export function registerNexusCommands(
         : "Click to answer in the session."
     }`;
     status.command =
-      held === 0 ? "datalayer.nexus.detach" : "datalayer.nexus.answer";
+      held === 0
+        ? "datalayer.agentTeams.detach"
+        : "datalayer.agentTeams.answer";
     status.show();
   };
 
@@ -123,7 +125,7 @@ export function registerNexusCommands(
     );
     const autoSubmit = autoSubmitOf(
       vscode.workspace
-        .getConfiguration("datalayer.nexus")
+        .getConfiguration("datalayer.agentTeams")
         .inspect<boolean>("autoSubmit"),
     );
     if (autoSubmit) {
@@ -235,7 +237,7 @@ export function registerNexusCommands(
       );
       return;
     }
-    const client = new NexusClient(
+    const client = new TeamAttachClient(
       (line) => {
         child.stdin?.write(`${line}\n`);
       },
@@ -348,9 +350,12 @@ export function registerNexusCommands(
   context.subscriptions.push(
     output,
     status,
-    vscode.commands.registerCommand("datalayer.nexus.attachCopilot", attach),
-    vscode.commands.registerCommand("datalayer.nexus.answer", answer),
-    vscode.commands.registerCommand("datalayer.nexus.detach", detach),
+    vscode.commands.registerCommand(
+      "datalayer.agentTeams.attachCopilot",
+      attach,
+    ),
+    vscode.commands.registerCommand("datalayer.agentTeams.answer", answer),
+    vscode.commands.registerCommand("datalayer.agentTeams.detach", detach),
     // The extension's deactivation ends the bridge.
     { dispose: detach },
   );
