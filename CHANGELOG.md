@@ -4,6 +4,15 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [0.1.24] - Unreleased
 
+### Changed
+
+- **Copilot joins a session with your machine's key, and no code**: Datalayer: Attach Copilot to a Session starts `agent sessions attach <address> --client copilot`, which joins with a key made on your machine (kept by `agent`, never read by the extension). The first time, VS Code shows the machine, the fingerprint of its key, the session and the approval code, and you approve there, signed in; signed out, it gives you the terminal command (`agent attached approve <code>`), typed in a terminal for you to run. The status bar says _Attaching Copilot…_ meanwhile, and a click cancels. A session you were invited into is attached to by its address (**Enter a session's address…**). It takes `agent` (agent-runtimes) 1.14.29 or later
+- `@datalayer/agent-runtimes` 1.14.29
+
+### Removed
+
+- **Invite codes**: Team Sessions no longer hand out a one-time code, so **Paste an invite's code…** is gone, and the extension makes no invite of its own: approving your machine on a session you may share makes it
+
 ## [0.1.23] - 2026-12-30
 
 ### Added

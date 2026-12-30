@@ -32,12 +32,24 @@ describe("launchOf", () => {
     expect(
       launchOf(
         "C:\\Program Files\\agent\\agent.CMD",
-        ["sessions", "attach", "dlai_Ab3-x_Z9"],
+        [
+          "sessions",
+          "attach",
+          "01HZY7N3Q2K8R5T6V9W0X1A2B3:01HZY7P4R6S8T0V2W4X6Y8Z0A2",
+          "--client",
+          "copilot",
+        ],
         "win32",
       ),
     ).toEqual({
       command: '"C:\\Program Files\\agent\\agent.CMD"',
-      args: ['"sessions"', '"attach"', '"dlai_Ab3-x_Z9"'],
+      args: [
+        '"sessions"',
+        '"attach"',
+        '"01HZY7N3Q2K8R5T6V9W0X1A2B3:01HZY7P4R6S8T0V2W4X6Y8Z0A2"',
+        '"--client"',
+        '"copilot"',
+      ],
       shell: true,
     });
     expect(launchOf("C:\\bin\\agent.bat", ["a & b"], "win32").args).toEqual([

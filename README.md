@@ -62,9 +62,9 @@ The **Sessions** group of the **Agent Server** view lists your conversations, on
 
 ## Copilot in a Datalayer session
 
-Copilot joins a session on Datalayer as an agent of yours and answers its mentions from your editor. Signed in, it is one action: right-click an open session in the **Sessions** group and pick **Attach Copilot to a Session**, or run **Datalayer: Attach Copilot to a Session** and pick the session. The extension makes the invite and attaches Copilot; a code somebody gave you is pasted instead. A mention shows a notification with **Open in Copilot Chat** (filled, not sent), and **Datalayer: Answer in Session** posts the reply you select or copy.
+Copilot joins a session on Datalayer as an agent of yours and answers its mentions from your editor. It is one action: right-click an open session in the **Sessions** group and pick **Attach Copilot to a Session**, or run **Datalayer: Attach Copilot to a Session** and pick the session (or type its address). Copilot joins with a key made on your machine, which you approve once for the session: VS Code shows the machine, its key's fingerprint, the session and an approval code, and you approve there, signed in. No code is pasted anywhere. A mention shows a notification with **Open in Copilot Chat** (filled, not sent), and **Datalayer: Answer in Session** posts the reply you select or copy.
 
-It needs `agent` (agent-runtimes), signed in as you: `datalayer sign in`.
+It needs `agent` (agent-runtimes 1.14.29 or later). Signed out of Datalayer in VS Code, you approve in a terminal where you are signed in (`datalayer sign in`), with the command VS Code gives you.
 
 [More about Copilot in a session →](guides/sessions.md#copilot-in-a-datalayer-session)
 
