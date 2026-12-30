@@ -608,6 +608,7 @@ export async function readSessionSharing(
     collaborators: collaboratorsOf(body.collaborators),
     everyone: body.everyone === true,
     mayShare: body.may_share === true,
+    me: deps.me,
   };
   const people = peopleOf(read);
   let names: Record<string, string> = {};
@@ -624,7 +625,7 @@ export async function readSessionSharing(
       names = {};
     }
   }
-  return { ...read, names, me: deps.me };
+  return { ...read, names };
 }
 
 /**
