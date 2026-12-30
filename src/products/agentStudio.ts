@@ -538,7 +538,7 @@ export function agentNodes(agents: readonly StudioAgent[]): ProductNode[] {
     const said = [
       agent.state,
       version,
-      ...(agent.alwaysOn ? ["always on"] : []),
+      ...(agent.alwaysOn ? ["always-on"] : []),
     ];
     return pageNode(
       {

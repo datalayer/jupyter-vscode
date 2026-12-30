@@ -24,7 +24,7 @@ Right-click a session. These are the same verbs `agent sessions` and the web cha
 
 | Verb                                | What it does                                                                                     |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Resume**                          | Opens the session in the Datalayer Chat and continues it.                                        |
+| **Resume**                          | A paused session: resumes it and opens it in the Datalayer Chat.                                 |
 | **Switch Agent…**                   | Another agent of the runtime goes on with the conversation; it is told so in a sentence you see. |
 | **Fork…**                           | A new session of the same agent, open, sharing the whole conversation so far.                    |
 | **Export…**                         | Saves the conversation as `<AGENT_ULID>-<SESSION_ULID>.conversation.json`.                       |
