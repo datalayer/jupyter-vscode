@@ -2,7 +2,7 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
-## [0.1.25] - Unreleased
+## [0.1.25] - 2026-12-31
 
 ### Added
 
