@@ -35,5 +35,3 @@ if (
 
 // Initialize RequireJS stub for ClassicWidgetManager
 initializeRequireJSStub();
-
-(globalThis as Record<string, unknown>).__ciRebuildMeasure = 1;

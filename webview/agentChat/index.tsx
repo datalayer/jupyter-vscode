@@ -40,5 +40,3 @@ import { vscode } from "./vscodeApi";
 installNetworkBridge(vscode);
 
 void import("./main");
-
-(globalThis as Record<string, unknown>).__ciRebuildMeasure = 1;
