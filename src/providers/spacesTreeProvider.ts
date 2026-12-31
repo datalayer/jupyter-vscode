@@ -30,6 +30,24 @@ import { SpaceFile } from "../services/documents/spaceFiles";
 type SpaceEntry = NotebookDTO | LexicalDTO | SpaceFile;
 
 /**
+ * The row a space file is shown as, by its kind.
+ *
+ * @param file - A deck, a spreadsheet or a board of a space.
+ *
+ * @returns The row's type, which its menu and its icon follow.
+ */
+function itemTypeOfFile(file: SpaceFile): ItemType {
+  switch (file.info.kind) {
+    case "deck":
+      return ItemType.DECK;
+    case "board":
+      return ItemType.BOARD;
+    default:
+      return ItemType.SPREADSHEET;
+  }
+}
+
+/**
  * Tree data provider for the Datalayer Spaces view.
  * Implements VS Code's TreeDataProvider interface to display spaces and documents
  * with caching for improved performance.
@@ -343,10 +361,9 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
 
       for (const item of items) {
         if (item instanceof SpaceFile) {
-          const deck = item.info.kind === "deck";
           result.push(
             new SpaceItem(item.fileName, vscode.TreeItemCollapsibleState.None, {
-              type: deck ? ItemType.DECK : ItemType.SPREADSHEET,
+              type: itemTypeOfFile(item),
               document: item,
               icon: this.fileIconOf(item),
               spaceName: spaceName,

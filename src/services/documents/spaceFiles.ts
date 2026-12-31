@@ -5,7 +5,7 @@
  */
 
 /**
- * The decks and the spreadsheets of a space, as Spacer keeps them.
+ * The decks, the boards and the spreadsheets of a space, as Spacer keeps them.
  *
  * A deck is an item of type `deck` whose content is its specification, as
  * YAML: it has routes of its own (`/decks`). A spreadsheet is an item of
@@ -15,7 +15,7 @@
  * notebooks and documents only, so these routes are called here, with the
  * token and the Spacer address of the signed-in client.
  *
- * A deck or a spreadsheet of a space is opened as a file of the
+ * A deck, a board or a spreadsheet of a space is opened as a file of the
  * `datalayer:` file system, at `/<space>/<uid>/<name>.deck` (or `.cells`):
  * the path alone says which item it is, so a tab VS Code restores reads it
  * again with nothing kept beside.
@@ -28,6 +28,7 @@
 import { API_BASE_PATHS } from "@datalayer/core/lib/api/constants";
 
 import {
+  BOARD_FILE,
   CELLS_FILE,
   DECK_FILE,
   type FileKindInfo,
@@ -40,24 +41,67 @@ export const DECK_ITEM_TYPE = "deck";
 /** What Spacer calls a spreadsheet (`type_s`). */
 export const SPREADSHEET_ITEM_TYPE = "spreadsheet";
 
-/** What a deck's specification is sent as: Spacer refuses any other type. */
-const DECK_CONTENT_TYPE = "application/yaml";
+/** What Spacer calls a board (`type_s`). */
+export const BOARD_ITEM_TYPE = "board";
+
+/** What a deck's or a board's specification is sent as: Spacer refuses any other type. */
+const SPEC_CONTENT_TYPE = "application/yaml";
 
 /** The kinds of files a space holds beside its notebooks and documents. */
 export const SPACE_FILE_KINDS: readonly FileKindInfo[] = [
   DECK_FILE,
   CELLS_FILE,
+  BOARD_FILE,
 ];
+
+/**
+ * The routes of a kind Spacer keeps as a specification written in YAML,
+ * with routes of its own: where they are, the name an item is answered
+ * under, and the form field that says the type at creation.
+ */
+interface SpecRoutes {
+  /** The routes' segment, under Spacer's API. */
+  readonly segment: string;
+  /** The key an item is answered under. */
+  readonly answer: string;
+  /** The form field naming the type when one is created. */
+  readonly typeField: string;
+}
+
+/**
+ * The routes of a kind kept as a YAML specification.
+ *
+ * @param info - The kind.
+ *
+ * @returns Its routes, or undefined for a spreadsheet, kept as a document.
+ */
+function specRoutesOf(info: FileKindInfo): SpecRoutes | undefined {
+  switch (info.kind) {
+    case "deck":
+      return { segment: "/decks", answer: "deck", typeField: "deckType" };
+    case "board":
+      return { segment: "/boards", answer: "board", typeField: "boardType" };
+    default:
+      return undefined;
+  }
+}
 
 /**
  * The item type of a kind of space file.
  *
- * @param info - The kind: a deck or a spreadsheet.
+ * @param info - The kind: a deck, a board or a spreadsheet.
  *
  * @returns What Spacer calls an item of the kind.
  */
 export function itemTypeOf(info: FileKindInfo): string {
-  return info.kind === "deck" ? DECK_ITEM_TYPE : SPREADSHEET_ITEM_TYPE;
+  switch (info.kind) {
+    case "deck":
+      return DECK_ITEM_TYPE;
+    case "board":
+      return BOARD_ITEM_TYPE;
+    default:
+      return SPREADSHEET_ITEM_TYPE;
+  }
 }
 
 /**
@@ -149,29 +193,33 @@ export function spaceFileOfPath(
 }
 
 /**
- * The room a space file is edited in with others: the `deck` or the
- * `spreadsheet` room of the item a `datalayer:` address names.
+ * The room a space file is edited in with others: the `deck`, the `board`
+ * or the `spreadsheet` room of the item a `datalayer:` address names.
  *
  * @param scheme - The scheme of the file's URI.
  * @param path - Its path.
  *
  * @returns The room's kind and the item's uid, or undefined for a file of
- * the workspace and for anything that is not a deck or a spreadsheet.
+ * the workspace and for anything that is not a deck, a board or a spreadsheet.
  */
 export function spaceFileRoomOf(
   scheme: string,
   path: string,
-): { kind: "deck" | "spreadsheet"; uid: string } | undefined {
+): { kind: "deck" | "spreadsheet" | "board"; uid: string } | undefined {
   if (scheme !== "datalayer") {
     return undefined;
   }
   const file = spaceFileOfPath(path);
-  return file
-    ? {
-        kind: file.info.kind === "deck" ? "deck" : "spreadsheet",
-        uid: file.uid,
-      }
-    : undefined;
+  if (!file) {
+    return undefined;
+  }
+  const kind =
+    file.info.kind === "deck"
+      ? "deck"
+      : file.info.kind === "board"
+        ? "board"
+        : "spreadsheet";
+  return { kind, uid: file.uid };
 }
 
 /**
@@ -202,7 +250,7 @@ export function renamedSpaceFilePath(
  *
  * @param fileName - The local file's name or path.
  *
- * @returns The kind (a deck or a spreadsheet) and the item's name, the file's
+ * @returns The kind (a deck, a board or a spreadsheet) and the item's name, the file's
  * name without its extension; undefined for any other file.
  */
 export function spaceFileCopyOf(
@@ -260,7 +308,7 @@ function answerOf(answer: unknown): RawItem {
 }
 
 /**
- * A deck or a spreadsheet of a space: what the Spaces tree shows, renames
+ * A deck, a board or a spreadsheet of a space: what the Spaces tree shows, renames
  * and deletes as it does a notebook or a document.
  */
 export class SpaceFile {
@@ -279,7 +327,7 @@ export class SpaceFile {
     public description: string,
   ) {}
 
-  /** What Spacer calls the item: `deck` or `spreadsheet`. */
+  /** What Spacer calls the item: `deck`, `board` or `spreadsheet`. */
   get type(): string {
     return itemTypeOf(this.info);
   }
@@ -292,7 +340,7 @@ export class SpaceFile {
   /**
    * Reads the item's content.
    *
-   * @returns The deck's YAML or the workbook's JSON.
+   * @returns The deck's or the board's YAML, or the workbook's JSON.
    */
   getContent(): Promise<string> {
     return this.files.read(this.info, this.uid);
@@ -323,7 +371,7 @@ export class SpaceFile {
   }
 }
 
-/** The routes of Spacer that list, create, read, save, rename and delete a space's decks and spreadsheets. */
+/** The routes of Spacer that list, create, read, save, rename and delete a space's decks, boards and spreadsheets. */
 export class SpaceFiles {
   /**
    * @param access - The signed-in client: its token and Spacer's address.
@@ -357,7 +405,7 @@ export class SpaceFiles {
     const token = this.access.getToken();
     if (!token) {
       throw new Error(
-        "Sign in to Datalayer to work on a space's decks and spreadsheets.",
+        "Sign in to Datalayer to work on a space's decks, boards and spreadsheets.",
       );
     }
     const answer = answerOf(
@@ -404,11 +452,11 @@ export class SpaceFiles {
   }
 
   /**
-   * Lists the decks and the spreadsheets of a space.
+   * Lists the decks, the boards and the spreadsheets of a space.
    *
    * @param spaceId - The space's uid.
    *
-   * @returns Its decks and spreadsheets, in the order Spacer lists its items.
+   * @returns Its decks, boards and spreadsheets, in the order Spacer lists its items.
    */
   async list(spaceId: string): Promise<SpaceFile[]> {
     const answer = await this.ask(
@@ -428,7 +476,7 @@ export class SpaceFiles {
   }
 
   /**
-   * Creates a deck or a spreadsheet in a space: a deck from Spacer's
+   * Creates a deck, a board or a spreadsheet in a space: a deck from Spacer's
    * starter, a spreadsheet from a workbook of one empty sheet (Spacer
    * creates a spreadsheet from its workbook only).
    *
@@ -449,15 +497,16 @@ export class SpaceFiles {
     form.append("spaceId", spaceId);
     form.append("name", name);
     form.append("description", description);
-    if (info.kind === "deck") {
-      form.append("deckType", DECK_ITEM_TYPE);
+    const spec = specRoutesOf(info);
+    if (spec) {
+      form.append(spec.typeField, itemTypeOf(info));
       const answer = await this.ask(
-        "/decks",
+        spec.segment,
         "POST",
-        "The deck was not created.",
+        `The ${info.noun} was not created.`,
         form,
       );
-      return this.fileOf(info, answerOf(answer.deck));
+      return this.fileOf(info, answerOf(answer[spec.answer]));
     }
     form.append("documentType", SPREADSHEET_ITEM_TYPE);
     form.append(
@@ -477,32 +526,37 @@ export class SpaceFiles {
   }
 
   /**
-   * Reads the content of a deck or a spreadsheet.
+   * Reads the content of a deck, a board or a spreadsheet.
    *
    * @param info - The item's kind.
    * @param uid - The item's uid.
    *
-   * @returns The deck's YAML or the workbook's JSON, as Spacer stores it.
+   * @returns The deck's or the board's YAML, or the workbook's JSON, as Spacer stores it.
    *
    * @throws When the item is not of the kind, or Spacer answers no content.
    */
   async read(info: FileKindInfo, uid: string): Promise<string> {
     const id = encodeURIComponent(uid);
-    const item =
-      info.kind === "deck"
-        ? answerOf(
-            (await this.ask(`/decks/${id}`, "GET", "The deck was not read."))
-              .deck,
-          )
-        : answerOf(
-            (
-              await this.ask(
-                `/lexicals/${id}`,
-                "GET",
-                "The spreadsheet was not read.",
-              )
-            ).document,
-          );
+    const spec = specRoutesOf(info);
+    const item = spec
+      ? answerOf(
+          (
+            await this.ask(
+              `${spec.segment}/${id}`,
+              "GET",
+              `The ${info.noun} was not read.`,
+            )
+          )[spec.answer],
+        )
+      : answerOf(
+          (
+            await this.ask(
+              `/lexicals/${id}`,
+              "GET",
+              "The spreadsheet was not read.",
+            )
+          ).document,
+        );
     // The documents route answers any document: a workbook is read from a
     // spreadsheet only, never from a document the editor would then overwrite.
     if (item.type_s !== itemTypeOf(info)) {
@@ -515,23 +569,24 @@ export class SpaceFiles {
   }
 
   /**
-   * Saves the content of a deck or a spreadsheet, whole.
+   * Saves the content of a deck, a board or a spreadsheet, whole.
    *
    * @param info - The item's kind.
    * @param uid - The item's uid.
-   * @param text - The deck's YAML or the workbook's JSON.
+   * @param text - The deck's or the board's YAML, or the workbook's JSON.
    *
    * @throws With Spacer's sentence when it refuses the content.
    */
   async save(info: FileKindInfo, uid: string, text: string): Promise<void> {
     const id = encodeURIComponent(uid);
-    if (info.kind === "deck") {
+    const spec = specRoutesOf(info);
+    if (spec) {
       await this.ask(
-        `/decks/${id}/model`,
+        `${spec.segment}/${id}/model`,
         "PUT",
-        "The deck was not saved.",
+        `The ${info.noun} was not saved.`,
         text,
-        { "Content-Type": DECK_CONTENT_TYPE },
+        { "Content-Type": SPEC_CONTENT_TYPE },
       );
       return;
     }
@@ -544,7 +599,7 @@ export class SpaceFiles {
   }
 
   /**
-   * Copies a deck or a spreadsheet into a space: the item is created (from
+   * Copies a deck, a board or a spreadsheet into a space: the item is created (from
    * the kind's starter, the only way Spacer creates one), then saved with
    * the content. An item whose content Spacer refuses is deleted again, so
    * a failed copy leaves no starter behind.
@@ -552,7 +607,7 @@ export class SpaceFiles {
    * @param info - The kind.
    * @param spaceId - The uid of the space that takes it.
    * @param name - Its name.
-   * @param text - The deck's YAML or the workbook's JSON.
+   * @param text - The deck's or the board's YAML, or the workbook's JSON.
    *
    * @returns The item created, holding the content.
    *
@@ -589,7 +644,7 @@ export class SpaceFiles {
   }
 
   /**
-   * Renames a deck or a spreadsheet.
+   * Renames a deck, a board or a spreadsheet.
    *
    * @param info - The item's kind.
    * @param uid - The item's uid.
@@ -604,7 +659,7 @@ export class SpaceFiles {
   ): Promise<void> {
     const id = encodeURIComponent(uid);
     await this.ask(
-      info.kind === "deck" ? `/decks/${id}` : `/lexicals/${id}`,
+      `${specRoutesOf(info)?.segment ?? "/lexicals"}/${id}`,
       "PUT",
       `The ${info.noun} was not renamed.`,
       { name, description },

@@ -1,0 +1,9 @@
+{
+  "name": "Datalayer Board",
+  "scopeName": "source.datalayer.board",
+  "patterns": [
+    {
+      "include": "source.yaml"
+    }
+  ]
+}

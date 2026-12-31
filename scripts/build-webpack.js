@@ -51,6 +51,7 @@ const CONFIG_NAMES = [
   "share",
   "deckEditor",
   "cellsEditor",
+  "boardEditor",
   "datasource",
   "datasource-edit",
   "agentChat",

@@ -5,7 +5,8 @@
  */
 
 /**
- * The custom editors of a deck (`.deck`) and of a spreadsheet (`.cells`).
+ * The custom editors of a deck (`.deck`), of a spreadsheet (`.cells`) and
+ * of a board (`.board`).
  *
  * Both files are text (a deck's YAML, a workbook's JSON), so each editor is
  * a custom *text* editor: VS Code holds the file as a text document, and
@@ -45,6 +46,7 @@ import type { DocumentRoomRelay } from "../services/collaboration/documentRoomRe
 import { spaceFileRoomOf } from "../services/documents/spaceFiles";
 import { fileEditorHtml } from "../ui/files/fileEditorHtml";
 import {
+  BOARD_EDITOR_PAGE,
   CELLS_EDITOR_PAGE,
   DECK_EDITOR_PAGE,
   type FileEditorHostMessage,
@@ -53,6 +55,7 @@ import {
   TextFileSync,
 } from "../ui/files/fileEditorProtocol";
 import {
+  BOARD_FILE,
   CELLS_FILE,
   DECK_FILE,
   type FileKindInfo,
@@ -99,7 +102,7 @@ export function roomOfFile(uri: vscode.Uri): DocumentRoomRequest | undefined {
 /** The custom text editor of one kind of file. */
 export class FileEditorProvider implements vscode.CustomTextEditorProvider {
   /**
-   * Registers the deck's and the spreadsheet's editors.
+   * Registers the deck's, the spreadsheet's and the board's editors.
    *
    * @param context - The extension context.
    *
@@ -119,6 +122,11 @@ export class FileEditorProvider implements vscode.CustomTextEditorProvider {
       vscode.window.registerCustomEditorProvider(
         CELLS_FILE.viewType,
         new FileEditorProvider(context, CELLS_FILE, CELLS_EDITOR_PAGE),
+        options,
+      ),
+      vscode.window.registerCustomEditorProvider(
+        BOARD_FILE.viewType,
+        new FileEditorProvider(context, BOARD_FILE, BOARD_EDITOR_PAGE),
         options,
       ),
     );

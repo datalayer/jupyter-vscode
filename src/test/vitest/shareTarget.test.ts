@@ -44,6 +44,9 @@ describe("where the sharing of something is read and changed", () => {
     expect(at("spreadsheet")).toBe(
       "https://spacer.example/api/spacer/v1/lexicals/01X/sharing",
     );
+    expect(at("board")).toBe(
+      "https://spacer.example/api/spacer/v1/boards/01X/sharing",
+    );
     expect(at("space")).toBe(
       "https://spacer.example/api/spacer/v1/spaces/01X/sharing",
     );

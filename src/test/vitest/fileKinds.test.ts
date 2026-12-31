@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 import {
+  BOARD_FILE,
   CELLS_FILE,
   DECK_FILE,
   deckIdOfFile,
@@ -112,6 +113,23 @@ describe("a new file", () => {
     expect(STARTER_WORKBOOK.sheets).toHaveLength(1);
   });
 
+  it("is a board's YAML: its title, three columns and no card", () => {
+    expect(fileKindOf("plans/Launch.BOARD")).toBe(BOARD_FILE);
+    expect(BOARD_FILE.viewType).toBe("datalayer.board-editor");
+    const spec = parse(starterTextOf(BOARD_FILE, "launch-plan.board")) as {
+      board: { title: string };
+      columns: { id: string; name: string }[];
+      cards: unknown[];
+    };
+    expect(spec.board.title).toBe("Launch plan");
+    expect(spec.columns.map((column) => column.name)).toEqual([
+      "To do",
+      "In progress",
+      "Done",
+    ]);
+    expect(spec.cards).toEqual([]);
+  });
+
   it("is a document's JSON: its title and a Lexical state that opens on it", () => {
     const file = JSON.parse(starterTextOf(DOCS_FILE, "plan.docs")) as {
       title: string;
@@ -173,7 +191,12 @@ describe("the extension's manifest", () => {
         }
       ).patterns;
       expect(patterns).toEqual([
-        { include: info.kind === "deck" ? "source.yaml" : "source.json" },
+        {
+          include:
+            info.kind === "deck" || info.kind === "board"
+              ? "source.yaml"
+              : "source.json",
+        },
       ]);
     }
   });
@@ -187,6 +210,7 @@ describe("the extension's manifest", () => {
     );
     expect(titles.get(DECK_FILE.newCommand)).toBe("New Deck");
     expect(titles.get(CELLS_FILE.newCommand)).toBe("New Spreadsheet");
+    expect(titles.get(BOARD_FILE.newCommand)).toBe("New Board");
     expect(titles.get(DOCS_FILE.newCommand)).toBe("New Document");
     expect(titles.has("datalayer.decks.openWithAgent")).toBe(true);
   });
@@ -197,7 +221,7 @@ describe("the extension's manifest", () => {
       /"command":"datalayer\.copyLocalFileToSpace","when":"(resourceExtname[^"]*)"/.exec(
         text,
       )?.[1];
-    for (const extension of [".ipynb", ".docs", ".deck", ".cells"]) {
+    for (const extension of [".ipynb", ".docs", ".deck", ".cells", ".board"]) {
       expect(when, extension).toContain(`resourceExtname == ${extension}`);
     }
   });

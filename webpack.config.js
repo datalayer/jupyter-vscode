@@ -911,8 +911,9 @@ const shareWebviewConfig = {
   ],
 };
 
-// Config shared by the editors of a `.deck` and of a `.cells` file
-// (`datalayer.deck-editor`, `datalayer.cells-editor`): the home page's build,
+// Config shared by the editors of a `.deck`, of a `.cells` and of a `.board`
+// file (`datalayer.deck-editor`, `datalayer.cells-editor`,
+// `datalayer.board-editor`): the home page's build,
 // with the parts the engines load on demand (a deck's Mermaid, its component
 // compiler, its video encoder) left as chunks beside the entry, loaded from
 // where the entry's own script was (`publicPath: "auto"`).
@@ -961,6 +962,9 @@ const deckEditorWebviewConfig = fileEditorWebviewConfig("deck");
 
 // Config for the spreadsheet editor's page (`webview/cells`).
 const cellsEditorWebviewConfig = fileEditorWebviewConfig("cells");
+
+// Config for the board editor's page (`webview/board`).
+const boardEditorWebviewConfig = fileEditorWebviewConfig("board");
 
 // Config for Datasource Edit Dialog webview
 const datasourceEditDialogConfig = {
@@ -1046,6 +1050,7 @@ const configs = [
   shareWebviewConfig,
   deckEditorWebviewConfig,
   cellsEditorWebviewConfig,
+  boardEditorWebviewConfig,
   datasourceDialogConfig,
   datasourceEditDialogConfig,
   agentChatWebviewConfig,
@@ -1062,6 +1067,7 @@ if (process.env.ANALYZE === "true") {
     "profile",
     "deckEditor",
     "cellsEditor",
+    "boardEditor",
     "datasource",
     "datasource-edit",
     "agentChat",
