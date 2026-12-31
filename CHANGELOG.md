@@ -14,6 +14,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 - **People and Share, at the same place in every editor**: the faces of who has the item open, then **Share**, end the first row of the editor at its right edge. The document's were on a row of their own above its toolbar: they end the toolbar now, as the notebook's do, and the notebook's faces are the size of the others'
 - The Datalayer Chat button of the editors' title bars is not shown on a notebook, whose robot opens it
+- **The notebook's file icon** is drawn in the green of the deck's, the spreadsheet's, the board's and the document's, where the file icon theme has no notebook icon of its own. The default theme (Seti) has one, blue, and keeps it: an extension cannot replace an icon of the theme you chose
 
 ### Fixed
 
