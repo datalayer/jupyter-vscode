@@ -33,7 +33,7 @@ runs:
         # a tree with the same of it is one to bring up to date.
         base="node-modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', '.npmrc', 'scripts/apply-patches.sh', 'scripts/downloadZmqBinaries.js', 'patches/**') }}-${published%-*}-"
         echo "base=${base}" >> "$GITHUB_OUTPUT"
-        echo "key=${base}${published##*-}" >> "$GITHUB_OUTPUT"
+        echo "key=${base}${published##*-}-probe" >> "$GITHUB_OUTPUT"
 
     # The night's run restores nothing: it installs afresh.
     - name: Restore node_modules
