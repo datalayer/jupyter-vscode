@@ -24,6 +24,7 @@
  * @module commands/startHere
  */
 
+import type { SessionMode } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import {
   agentSessionsClient,
   RuntimeRefusal,
@@ -35,7 +36,11 @@ import * as vscode from "vscode";
 import { parse as parseYaml } from "yaml";
 
 import { appHostOfSpec } from "../chat/appChat";
-import { listedAgentsOf, RUNTIME_AGENTS_PATH } from "../chat/sessions";
+import {
+  listedAgentsOf,
+  RUNTIME_AGENTS_PATH,
+  sessionModeChoices,
+} from "../chat/sessions";
 import {
   agentIdOf,
   appPicks,
@@ -256,6 +261,14 @@ async function startHere(
   if (!appPick) {
     return undefined;
   }
+  // The session's mode, fixed from then on: team mode first, taken on Enter.
+  const modePick = await vscode.window.showQuickPick(sessionModeChoices(), {
+    placeHolder: "The session's mode: a session keeps the mode it starts in.",
+    matchOnDetail: true,
+  });
+  if (!modePick) {
+    return undefined;
+  }
 
   // Configured on the local runtime, a session opened on its agent.
   const configured = await fetch(`${url}/api/v1/agents/configure`, {
@@ -274,7 +287,7 @@ async function startHere(
   }
   const agentId = agentIdOf(await configured.json());
   const agentUid = await agentUidOn(url, agentId);
-  const uid = await openSession(url, agentUid);
+  const uid = await openSession(url, agentUid, modePick.mode);
 
   const started = startedSession({
     folder: folder.uri.fsPath,
@@ -296,7 +309,7 @@ async function startHere(
     .filter(Boolean)
     .join(" ");
   output.appendLine(
-    `${started.name}: session ${uid} on ${url} in ${folder.uri.fsPath}. ${firstLine} ${credential}`.trim(),
+    `${started.name}: session ${uid} on ${url} in ${folder.uri.fsPath}, in ${modePick.label.toLowerCase()}. ${firstLine} ${credential}`.trim(),
   );
   void vscode.window.showInformationMessage(
     `${firstLine}${credential ? ` ${credential}` : ""}`,
@@ -349,12 +362,17 @@ async function agentUidOn(url: string, agentId: string): Promise<string> {
  *
  * @param url - The local runtime's address.
  * @param agentUid - The agent's ULID.
+ * @param mode - Its mode, team or session, fixed from then on.
  *
  * @returns The session's uid.
  *
  * @throws Error when the runtime refuses, or does not answer in time.
  */
-async function openSession(url: string, agentUid: string): Promise<string> {
+async function openSession(
+  url: string,
+  agentUid: string,
+  mode: SessionMode,
+): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SESSION_OPEN_TIMEOUT_MS);
   const sessionUid = generateSessionUid();
@@ -366,7 +384,7 @@ async function openSession(url: string, agentUid: string): Promise<string> {
       getAccessToken: () => undefined,
       fetch: (input, init) => fetch(input, init),
     }).start(
-      { opener: "", sessionUid },
+      { opener: "", sessionUid, mode },
       { onEvent: () => undefined, signal: controller.signal },
     );
     return sessionUid;

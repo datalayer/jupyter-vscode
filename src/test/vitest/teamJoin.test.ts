@@ -123,6 +123,7 @@ function vsCode(
               agentUid: AGENT,
               state: "open",
               name: "Release",
+              mode: "team",
             },
             application: { name: "Assistant" },
           },
@@ -132,6 +133,7 @@ function vsCode(
               agentUid: AGENT,
               state: "paused",
               name: "Old",
+              mode: "team",
             },
             application: { name: "Assistant" },
           },
@@ -202,26 +204,54 @@ describe("the prompts", () => {
 });
 
 describe("joinableSessionsOf", () => {
-  it("keeps the open sessions that have an agent, by name then uid", () => {
+  it("keeps the open sessions that have an agent, by name then uid, each with its mode", () => {
     expect(
       joinableSessionsOf([
         {
-          row: { uid: "A", agentUid: AGENT, state: "open", name: "Release" },
+          row: {
+            uid: "A",
+            agentUid: AGENT,
+            state: "open",
+            name: "Release",
+            mode: "team",
+          },
           application: { name: "Assistant" },
         },
         {
-          row: { uid: "B", agentUid: AGENT, state: "paused", name: "Old" },
+          row: {
+            uid: "B",
+            agentUid: AGENT,
+            state: "paused",
+            name: "Old",
+            mode: "team",
+          },
           application: {},
         },
-        { row: { uid: "C", agentUid: "", state: "open" }, application: {} },
         {
-          row: { uid: "UNNAMED", agentUid: AGENT, state: "open" },
+          row: { uid: "C", agentUid: "", state: "open", mode: "team" },
+          application: {},
+        },
+        {
+          row: {
+            uid: "UNNAMED",
+            agentUid: AGENT,
+            state: "open",
+            mode: "session",
+          },
           application: {},
         },
       ]),
     ).toEqual([
-      { address: `${AGENT}:A`, label: "Release", description: "Assistant" },
-      { address: `${AGENT}:UNNAMED`, label: "UNNAMED", description: "" },
+      {
+        address: `${AGENT}:A`,
+        label: "Release",
+        description: "Assistant · Team mode",
+      },
+      {
+        address: `${AGENT}:UNNAMED`,
+        label: "UNNAMED",
+        description: "Session mode",
+      },
     ]);
   });
 });

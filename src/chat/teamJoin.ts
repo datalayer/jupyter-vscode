@@ -27,6 +27,12 @@
  * @module chat/teamJoin
  */
 
+import {
+  modeOf,
+  modeSaid,
+  type SessionMode,
+} from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
+
 /** The id of the MCP server definition provider, as `package.json` contributes it. */
 export const TEAM_PROVIDER_ID = "datalayer.teamSessions";
 
@@ -79,13 +85,13 @@ export interface JoinableSession {
   address: string;
   /** The session's name, or what stands for it. */
   label: string;
-  /** Its agent, said under the name. */
+  /** Its agent and its mode (what a joining agent reads), said beside the name. */
   description: string;
 }
 
 /**
  * The sessions Copilot can join among those listed: the open ones that have
- * an agent, in the order listed.
+ * an agent, in the order listed, each with its mode as its row said it.
  *
  * @param listed - The sessions on Datalayer, as the Sessions list reads them.
  *
@@ -93,7 +99,13 @@ export interface JoinableSession {
  */
 export function joinableSessionsOf(
   listed: ReadonlyArray<{
-    row: { uid: string; agentUid?: string; state: string; name?: string };
+    row: {
+      uid: string;
+      agentUid?: string;
+      state: string;
+      name?: string;
+      mode: SessionMode;
+    };
     application: { name?: string };
   }>,
 ): JoinableSession[] {
@@ -102,7 +114,9 @@ export function joinableSessionsOf(
     .map((one) => ({
       address: `${one.row.agentUid}:${one.row.uid}`,
       label: one.row.name || one.row.uid,
-      description: one.application.name || "",
+      description: [one.application.name || "", modeSaid(modeOf(one.row.mode))]
+        .filter(Boolean)
+        .join(" · "),
     }));
 }
 

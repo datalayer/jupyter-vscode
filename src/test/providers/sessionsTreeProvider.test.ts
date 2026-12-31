@@ -29,66 +29,73 @@ import { LoggerManager } from "../../services/logging/loggerManager";
 import { ServiceLoggers } from "../../services/logging/loggers";
 import { createMockExtensionContext } from "../utils/mockFactory";
 
-const RECORDED = listedSessionsOf({
-  sessions: [
-    {
-      uid: "e67a52b2",
-      agentspec_uid: "app-1",
-      name: "The refactor",
-      agent: "shield-mvp-codex",
-      harness: "codex",
-      state: "open",
-      turn: "",
-      held: false,
-      turns: 5,
-      runs_on: { kind: "runtime", uid: "01m5d3e8" },
-      lineage: { forked_from: null, imported_from: null },
-      archived: false,
-    },
-    {
-      uid: "c1a9f0e3",
-      agentspec_uid: "app-1",
-      name: "Before the refactor",
-      agent: "shield-mvp-claude-code",
-      harness: "claude-code",
-      state: "paused",
-      turn: "idle",
-      held: false,
-      turns: 2,
-      runs_on: null,
-      lineage: {
-        forked_from: { uid: "e67a52b2", at_turn: 2 },
-        imported_from: null,
+// Read when a test asks, never as the file loads: a fixture the reader
+// refuses fails the tests that list it, not the whole suite.
+const recorded = () =>
+  listedSessionsOf({
+    sessions: [
+      {
+        uid: "e67a52b2",
+        agentspec_uid: "app-1",
+        name: "The refactor",
+        agent: "shield-mvp-codex",
+        harness: "codex",
+        state: "open",
+        mode: "team",
+        turn: "",
+        held: false,
+        turns: 5,
+        runs_on: { kind: "runtime", uid: "01m5d3e8" },
+        lineage: { forked_from: null, imported_from: null },
+        archived: false,
       },
-      archived: false,
-    },
-  ],
-  has_more: false,
-});
+      {
+        uid: "c1a9f0e3",
+        agentspec_uid: "app-1",
+        name: "Before the refactor",
+        agent: "shield-mvp-claude-code",
+        harness: "claude-code",
+        state: "paused",
+        mode: "team",
+        turn: "idle",
+        held: false,
+        turns: 2,
+        runs_on: null,
+        lineage: {
+          forked_from: { uid: "e67a52b2", at_turn: 2 },
+          imported_from: null,
+        },
+        archived: false,
+      },
+    ],
+    has_more: false,
+  });
 
-const HELD = listedSessionsOf({
-  sessions: [
-    {
-      uid: "7d2c4b10",
-      agentspec: {
-        id: "shield-mvp-claude-code",
-        name: "Shield MVP (Claude Code)",
+const held = () =>
+  listedSessionsOf({
+    sessions: [
+      {
+        uid: "7d2c4b10",
+        agentspec: {
+          id: "shield-mvp-claude-code",
+          name: "Shield MVP (Claude Code)",
+        },
+        instance: { agentspec_uid: "" },
+        agent: "shield-mvp-claude-code",
+        harness: "claude-code",
+        state: "open",
+        mode: "session",
+        turn: "running",
+        held: true,
+        turns: 1,
+        name: "",
+        runs_on: { kind: "runtime", uid: "local" },
+        lineage: { forked_from: null, imported_from: null },
+        archived: false,
       },
-      instance: { agentspec_uid: "" },
-      agent: "shield-mvp-claude-code",
-      harness: "claude-code",
-      state: "open",
-      turn: "running",
-      held: true,
-      turns: 1,
-      name: "",
-      runs_on: { kind: "runtime", uid: "local" },
-      lineage: { forked_from: null, imported_from: null },
-      archived: false,
-    },
-  ],
-  has_more: false,
-});
+    ],
+    has_more: false,
+  });
 
 const RUNS = teamRunsOf([
   {
@@ -126,7 +133,7 @@ const RUNS = teamRunsOf([
 function sources(overrides: Partial<SessionSources> = {}): SessionSources {
   return {
     signedIn: () => true,
-    datalayer: async () => RECORDED,
+    datalayer: async () => recorded(),
     local: () => [
       {
         place: {
@@ -135,7 +142,7 @@ function sources(overrides: Partial<SessionSources> = {}): SessionSources {
           folderName: "project",
           url: "http://127.0.0.1:41231",
         },
-        list: async () => HELD,
+        list: async () => held(),
       },
     ],
     teams: async () => RUNS,
@@ -186,7 +193,7 @@ suite("SessionsTreeProvider Tests", () => {
     assert.strictEqual(row.label, "The refactor");
     assert.strictEqual(
       row.description,
-      "Open · shield-mvp-codex (codex) · 5 turns · not held",
+      "Open · Team mode · shield-mvp-codex (codex) · 5 turns · not held",
     );
     assert.strictEqual(row.contextValue, "session-open-datalayer");
     assert.strictEqual(row.command?.command, "datalayer.sessions.open");
@@ -209,7 +216,9 @@ suite("SessionsTreeProvider Tests", () => {
     assert.ok(row instanceof SessionItem);
     assert.strictEqual(row.contextValue, "session-open-local");
     assert.strictEqual(row.label, "7d2c4b10");
-    assert.ok(String(row.description).startsWith("Open · answering"));
+    assert.ok(
+      String(row.description).startsWith("Open · answering · Session mode"),
+    );
     provider.dispose();
   });
 
@@ -247,6 +256,26 @@ suite("SessionsTreeProvider Tests", () => {
       String(noRuntime.label).startsWith("No local runtime is running"),
     );
     signedOut.dispose();
+  });
+
+  test("says a list with a session that says no mode in one row", async () => {
+    const provider = new SessionsTreeProvider(
+      sources({
+        datalayer: async () =>
+          listedSessionsOf({
+            sessions: [{ uid: "e67a52b2", state: "open" }],
+            has_more: false,
+          }),
+      }),
+    );
+    const [datalayer] = await provider.getChildren();
+    const [note] = await provider.getChildren(datalayer);
+    assert.ok(note instanceof NoteItem);
+    assert.strictEqual(
+      note.label,
+      "Datalayer did not answer for your sessions: A session says its mode (team or session); this one says none.",
+    );
+    provider.dispose();
   });
 
   test("narrows by state and says the filter, refreshed on change", async () => {

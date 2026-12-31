@@ -203,6 +203,11 @@ if (args[0] === "run") {
         return json(422, {
           detail: "The stub opens a session under the ULID its caller names.",
         });
+      if (asked.mode !== "team" && asked.mode !== "session")
+        return json(422, {
+          detail:
+            "The stub opens a session in the mode its caller names: team or session.",
+        });
       const uid = asked.session_uid;
       const session = {
         address: `${AGENT_UID}:${uid}`,
@@ -211,6 +216,7 @@ if (args[0] === "run") {
         uid,
         locality: "local",
         state: "open",
+        mode: asked.mode,
         turn: "idle",
         agent: "default",
         agent_spec_id: configured.id,

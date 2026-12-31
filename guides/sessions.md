@@ -6,7 +6,7 @@ The **Sessions** group of the **Agent Server** view, in the Datalayer sidebar, l
 - **On this machine**: the sessions of each agent of a local runtime running in one of your workspace folders.
 - **Teams**: your team runs with their seats. A seat's session opens by its uid.
 
-Each session shows its state (open, paused, ended, answering or waiting for you), its agent and the native agent it runs on, its turns, and where it comes from (forked from another session, or imported from an export). Filter by agent, state and name from the filter icon on the **Sessions** row; the row then says the filter. The group refreshes when you sign in, when a local runtime starts or stops, and with the view's refresh button. It never polls.
+Each session shows its state (open, paused, ended, answering or waiting for you), its mode (_Team mode_: each agent keeps its own session and agents work together by messages; _Session mode_: one shared session every agent in it reads whole), its agent and the native agent it runs on, its turns, and where it comes from (forked from another session, or imported from an export). Filter by agent, state and name from the filter icon on the **Sessions** row; the row then says the filter. The group refreshes when you sign in, when a local runtime starts or stops, and with the view's refresh button. It never polls.
 
 ## From the Home page
 
@@ -22,16 +22,16 @@ An agent starting, pausing or resuming is read again every few seconds until it 
 
 Right-click a session. These are the same verbs `agent sessions` and the web chat offer, sent to its agent's sessions on the runtime that holds it:
 
-| Verb                                | What it does                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Resume**                          | A paused session: resumes it and opens it in the Datalayer Chat.                                 |
-| **Switch Agent…**                   | Another agent of the runtime goes on with the conversation; it is told so in a sentence you see. |
-| **Fork…**                           | A new session of the same agent, open, sharing the whole conversation so far.                    |
-| **Export…**                         | Saves the conversation as `<AGENT_ULID>-<SESSION_ULID>.conversation.json`.                       |
-| **Rename…**                         | Gives the session a name.                                                                        |
-| **End**                             | Ends it and deletes it on its runtime, for good: export it first to keep its conversation.       |
-| **Reveal in Explorer**              | A local session: opens the folder its agent keeps its sessions in.                               |
-| **Open in Agent Studio on the Web** | A Datalayer session: opens its agent's Plays.                                                    |
+| Verb                                | What it does                                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Resume**                          | A paused session: resumes it and opens it in the Datalayer Chat.                                                                                                                           |
+| **Switch Agent…**                   | Another agent of the runtime goes on with the conversation; it is told so in a sentence you see.                                                                                           |
+| **Fork…**                           | A new session of the same agent, open, sharing the whole conversation so far. You give its name, then its mode: the source's is first, and the other one makes the fork in the other mode. |
+| **Export…**                         | Saves the conversation as `<AGENT_ULID>-<SESSION_ULID>.conversation.json`.                                                                                                                 |
+| **Rename…**                         | Gives the session a name.                                                                                                                                                                  |
+| **End**                             | Ends it and deletes it on its runtime, for good: export it first to keep its conversation.                                                                                                 |
+| **Reveal in Explorer**              | A local session: opens the folder its agent keeps its sessions in.                                                                                                                         |
+| **Open in Agent Studio on the Web** | A Datalayer session: opens its agent's Plays.                                                                                                                                              |
 
 **Import a Conversation…** in the view's **…** menu, or on a right-click of the **Sessions** row, imports a `.conversation.json` export as a new session of an agent of the runtime you choose (you pick the agent when the runtime runs several). Every refusal is the runtime's own sentence.
 
@@ -53,7 +53,7 @@ The extension finds it on your PATH, under uv tool's and pipx's bins, or where `
 
 - **Datalayer Agent Server: Start the Local Runtime** and **Stop the Local Runtime** are in the command palette and the Agent Server view's **…** menu. The runtime's output is in the _Datalayer: Local runtime_ channel. Its sessions live in `~/.datalayer/agent-runtimes/sessions`, one folder per agent, where `agent sessions ls` lists them too.
 - **Datalayer Agent Server: Check a Native Agent on This Machine** checks what a native agent needs: `node` and `git` and their versions, its adapter, its credential (`ANTHROPIC_API_KEY` for Claude Code, `OPENAI_API_KEY` for Codex). It says each missing part, offers a terminal with `agent harness setup <id>` typed for you, which installs its adapter into `~/.datalayer/harnesses`, and takes the credential with **Datalayer Agent Server: Set a Harness Credential**, which stores it in VS Code's secret storage, never in settings. The credential is taken from your environment first, the secret storage second, and the extension says which it used. A native agent whose terms serve third parties with an API key only is not started on a subscription login.
-- **Datalayer Agent Server: Start a Native Agent Here** starts one in the open folder (the harness from the catalogue; the agent the blank one, which extends the catalogue's `coding-agent-<harness>`, or one of the folder's `agent/v1` specs) and opens its session in the Datalayer Chat.
+- **Datalayer Agent Server: Start a Native Agent Here** starts one in the open folder (the harness from the catalogue; the agent the blank one, which extends the catalogue's `coding-agent-<harness>`, or one of the folder's `agent/v1` specs) and opens its session in the Datalayer Chat. You choose the session's mode, team mode first: a session keeps the mode it starts in.
 
 Your folder's own `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `.goosehints` is kept as it is: the native agent reads it as its own. The agent's instructions are written beside it, under `.datalayer/` (read-only to the agent), and handed to it ahead of the first prompt; the session's first line says so.
 

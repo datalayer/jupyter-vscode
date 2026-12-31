@@ -311,6 +311,7 @@ export function listedHomeSessionsOf(
       ...session,
       application: entry.application.key,
       agentSaid: sessionAgentSaid(entry.row),
+      mode: entry.row.mode,
       turns: entry.row.turns,
       lineageSaid: sessionLineageSaid(entry.row),
       startedAt: entry.row.startedAt,

@@ -32,6 +32,14 @@ import {
   type SessionState,
   sessionStateSaid,
 } from "@datalayer/agent-runtimes/lib/portable/activity";
+import {
+  DEFAULT_SESSION_MODE,
+  modeDescribed,
+  modeOf,
+  modeSaid,
+  SESSION_MODES,
+  type SessionMode,
+} from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import type {
   ListedSession,
   SessionApplication,
@@ -227,19 +235,52 @@ export function rowLabel(row: SessionRow): string {
  * A session's mode in words, fixed since it was created: in team mode each
  * agent keeps its own session and they work together by messages; in
  * session mode they share one. Read from the row as the platform said it
- * (`mode`); a row that says none says nothing.
+ * (`mode`): nothing is asked for it, and a row that says none is refused.
  *
  * @param row - What the list says of a session.
+ * @param row.mode - The mode it says.
  *
- * @returns `Team mode`, `Session mode`, or `""`.
+ * @returns `Team mode` or `Session mode`.
+ *
+ * @throws Error when the row says no mode, or one that is none.
  */
-export function sessionModeSaid(row: object): string {
-  const mode = (row as { mode?: unknown }).mode;
-  return mode === "team"
-    ? "Team mode"
-    : mode === "session"
-      ? "Session mode"
-      : "";
+export function sessionModeSaid(row: { mode?: unknown }): string {
+  return modeSaid(modeOf(row.mode));
+}
+
+/** One choice of a mode's quick pick. */
+export interface SessionModeChoice {
+  mode: SessionMode;
+  /** `Team mode`, `Session mode`. */
+  label: string;
+  /** What the mode is in a line. */
+  detail: string;
+  /** Why it is first: the default, or the source's. */
+  description: string;
+}
+
+/**
+ * The modes a person chooses from where a session is created, the one
+ * taken on Enter first: team mode for a new session, the source's for a
+ * fork. A session keeps the mode it starts in.
+ *
+ * @param first - The mode listed first.
+ * @param why - What is said beside it.
+ *
+ * @returns Both modes, `first` first.
+ */
+export function sessionModeChoices(
+  first: SessionMode = DEFAULT_SESSION_MODE,
+  why = "the default",
+): SessionModeChoice[] {
+  return [first, ...SESSION_MODES.filter((mode) => mode !== first)].map(
+    (mode) => ({
+      mode,
+      label: modeSaid(mode),
+      detail: modeDescribed(mode),
+      description: mode === first ? why : "",
+    }),
+  );
 }
 
 /**

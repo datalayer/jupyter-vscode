@@ -172,12 +172,22 @@ describe("the fork, the export, the import", () => {
       agent_uid: AGENT,
       session_uid: FORKED,
       state: "open",
+      mode: "team",
       ...raw,
     });
 
-  it("says what a fork answered", () => {
+  it("says what a fork answered, with the mode it keeps", () => {
     expect(forkedSaid(info({}))).toBe(
-      `Forked as ${AGENT}:${FORKED}, open: the source goes on as it was.`,
+      `Forked as ${AGENT}:${FORKED}, open in team mode: the source goes on as it was.`,
+    );
+    expect(forkedSaid(info({ mode: "session" }))).toBe(
+      `Forked as ${AGENT}:${FORKED}, open in session mode: the source goes on as it was.`,
+    );
+  });
+
+  it("refuses an answer that says no mode", () => {
+    expect(() => info({ mode: undefined })).toThrow(
+      "A session says its mode (team or session); this one says none.",
     );
   });
 
@@ -199,8 +209,8 @@ describe("the fork, the export, the import", () => {
       "Session e67a52b2 is answering turn 5: swap it when the turn is over, or interrupt it first.",
     );
     expect(refusalShown(new Error("fetch failed"))).toBe("fetch failed");
-    expect(importedSaid(info({ turns: 4 }))).toBe(
-      `Imported as ${AGENT}:${FORKED} (open, 4 turns).`,
+    expect(importedSaid(info({ turns: 4, mode: "session" }))).toBe(
+      `Imported as ${AGENT}:${FORKED} (open, session mode, 4 turns).`,
     );
   });
 });
@@ -235,6 +245,7 @@ describe("the request that opens a listed session", () => {
       agent: "writer",
       name: "A talk",
       state: "paused",
+      mode: "team",
       runs_on: { kind: "runtime", uid: "01m5d3e8" },
     });
     expect(openSessionRequestOf({ kind: "datalayer" }, row)).toEqual({
@@ -254,6 +265,7 @@ describe("the request that opens a listed session", () => {
     const row = sessionRowOf({
       uid: "S2",
       state: "open",
+      mode: "team",
       runs_on: { kind: "team_run", execution_id: "exec-1", seat: "writer" },
     });
     expect(openSessionRequestOf({ kind: "datalayer" }, row)).toMatchObject({

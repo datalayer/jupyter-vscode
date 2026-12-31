@@ -23,6 +23,7 @@
  */
 
 import type { SessionRow } from "@datalayer/agent-runtimes/lib/portable/activity";
+import { modeSaid } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import {
   agentRuntimesUrlOf,
   type AgentSessionInfo,
@@ -203,25 +204,26 @@ export function swappedSaid(answer: Record<string, unknown>): string {
 }
 
 /**
- * What a fork answered, in a sentence.
+ * What a fork answered, in a sentence: its address and the mode it keeps.
  *
  * @param forked - The new session, as the runtime describes it.
  *
  * @returns The sentence.
  */
 export function forkedSaid(forked: AgentSessionInfo): string {
-  return `Forked as ${forked.address}, open: the source goes on as it was.`;
+  return `Forked as ${forked.address}, open in ${modeSaid(forked.mode).toLowerCase()}: the source goes on as it was.`;
 }
 
 /**
- * What an import answered, in a sentence.
+ * What an import answered, in a sentence: its address, its state, the mode
+ * its export said, its turns.
  *
  * @param imported - The new session, as the runtime describes it.
  *
  * @returns The sentence.
  */
 export function importedSaid(imported: AgentSessionInfo): string {
-  return `Imported as ${imported.address} (${imported.state}, ${imported.turns} turn${imported.turns === 1 ? "" : "s"}).`;
+  return `Imported as ${imported.address} (${imported.state}, ${modeSaid(imported.mode).toLowerCase()}, ${imported.turns} turn${imported.turns === 1 ? "" : "s"}).`;
 }
 
 /** The web application, where the Studio's pages are. */

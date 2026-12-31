@@ -35,6 +35,7 @@ import {
   listedAgentsOf,
   RUNTIME_AGENTS_PATH,
   type SessionFilter,
+  sessionModeChoices,
 } from "../chat/sessions";
 import {
   type AgentChoice,
@@ -347,9 +348,22 @@ export function registerSessionsCommands(
         if (name === undefined) {
           return;
         }
+        // Its mode, fixed from then on: the source's first, taken on Enter.
+        const picked = await vscode.window.showQuickPick(
+          sessionModeChoices(item.row.mode, "the source's"),
+          {
+            placeHolder:
+              "The fork's mode: a session keeps the mode it starts in.",
+            matchOnDetail: true,
+          },
+        );
+        if (!picked) {
+          return;
+        }
         try {
           const forked = await client.fork(item.row.uid, {
             name: name.trim(),
+            mode: picked.mode,
           });
           tree.refresh();
           void vscode.window.showInformationMessage(forkedSaid(forked));

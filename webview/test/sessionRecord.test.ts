@@ -235,6 +235,7 @@ describe("a session's conversation read in the chat", () => {
           agent_uid: AGENT,
           session_uid: SESSION,
           state: "open",
+          mode: "team",
           turn: "waiting",
         }),
     });
