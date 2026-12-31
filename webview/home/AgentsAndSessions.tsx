@@ -15,7 +15,7 @@
  * with *show all*); *See all sessions* shows the Agent Server view. The
  * choice is kept in the page's state.
  *
- * A session's row says its state, its details (its agent, its turns, where
+ * A session's row says its state, its mode, its details (its agent, its turns, where
  * it runs), when it started, and its ways on: *Pause* or *Resume*, *Chat*
  * (the Datalayer Chat on it), *Plays* (its agent's plays on Datalayer, for
  * one of the person's agents) and *Remove*, confirmed by the host. An
@@ -69,6 +69,8 @@ import {
   type HomeAgent,
   STATE_MARKS,
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
+import { SessionModeLabel } from "@datalayer/agent-runtimes/lib/chat/base/SessionModeLabel";
+import { modeSaid } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import {
   type AgentsHomeState,
   type HomePageMessage,
@@ -322,12 +324,16 @@ export function AgentsAndSessions({
           {sessionName}
         </Box>
         <Box as="td" sx={{ ...CELL, whiteSpace: "nowrap" }}>
-          <Label
-            variant={session.state === "open" ? "accent" : "attention"}
-            data-session-state={session.state}
-          >
-            {WORDS.states[session.state]}
-          </Label>
+          {/* Its state, then its mode from the row already read: its mark alone, its name and line on hover. */}
+          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+            <Label
+              variant={session.state === "open" ? "accent" : "attention"}
+              data-session-state={session.state}
+            >
+              {WORDS.states[session.state]}
+            </Label>
+            <SessionModeLabel mode={session.mode} compact />
+          </Box>
         </Box>
         <Box
           as="td"
@@ -556,7 +562,12 @@ export function AgentsAndSessions({
               color: "fg.muted",
             }}
           >
-            {[line.appName, WORDS.states[session.state], line.details]
+            {[
+              line.appName,
+              WORDS.states[session.state],
+              modeSaid(session.mode),
+              line.details,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </Text>

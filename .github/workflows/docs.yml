@@ -7,6 +7,8 @@ on:
       - "src/**"
       - "webview/**"
       - "typedoc.json"
+      - ".github/actions/**"
+      - ".github/scripts/deps-key.mjs"
       - ".github/workflows/docs.yml"
   pull_request:
     branches: [main]
@@ -14,6 +16,8 @@ on:
       - "src/**"
       - "webview/**"
       - "typedoc.json"
+      - ".github/actions/**"
+      - ".github/scripts/deps-key.mjs"
       - ".github/workflows/docs.yml"
 
 concurrency:
@@ -24,23 +28,14 @@ jobs:
   docs:
     name: Generate Documentation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install system dependencies for keytar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
-
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
 
       - name: Generate TypeDoc documentation
         run: npm run docs

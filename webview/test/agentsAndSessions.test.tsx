@@ -84,6 +84,7 @@ const session = (
   why: "",
   application,
   agentSaid: "bills-reviewer",
+  mode: "team",
   turns: 1,
   lineageSaid: "",
   startedAt: "2026-12-29T03:00:00Z",
@@ -151,6 +152,27 @@ describe("AgentsAndSessions", () => {
     ]) {
       expect(within(table).getByText(column)).toBeTruthy();
     }
+  });
+
+  it("draws each session's mode after its state, from the row already read", () => {
+    draw({
+      ...STATE,
+      sessions: [
+        session("S1", APP),
+        session("S2", SHARED, { runtimeUid: "", mode: "session" }),
+      ],
+    });
+    const modeOfRow = (key: string) =>
+      document
+        .querySelector(`[data-home-session="${key}"] [data-session-mode]`)
+        ?.getAttribute("data-session-mode");
+    expect(modeOfRow("datalayer:S1")).toBe("team");
+    expect(modeOfRow("datalayer:S2")).toBe("session");
+    expect(
+      screen.getByLabelText(
+        "Session mode: One shared session: every agent in it reads the whole of it.",
+      ),
+    ).toBeTruthy();
   });
 
   it("sends a row's Chat, Plays and Pause, and See all sessions, to the host", () => {
@@ -327,7 +349,9 @@ describe("AgentsAndSessions", () => {
     expect(screen.queryByTestId("home-sessions-table")).toBeNull();
     // The agent's row, and its session's line.
     expect(screen.getByText("reports-agent")).toBeTruthy();
-    expect(screen.getByText(/^reports-agent · Open session · /)).toBeTruthy();
+    expect(
+      screen.getByText(/^reports-agent · Open session · Team mode · /),
+    ).toBeTruthy();
   });
 
   it("shows once in Separate a session two local runtimes list", () => {

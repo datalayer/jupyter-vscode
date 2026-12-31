@@ -31,8 +31,11 @@ jobs:
       - name: Install dependencies
         run: npm install -g npm@11 && npm install --ignore-engines
 
-      - name: Build extension
-        run: npm run compile
+      # The one build is the production build of "Package universal
+      # extension" (it empties dist first: a development build before it left
+      # nothing behind). What `npm run compile` checked besides is kept here.
+      - name: Check the Pyodide version
+        run: npm run sync:pyodide-version
 
       - name: Package universal extension
         run: npm run vsix

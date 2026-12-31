@@ -27,6 +27,7 @@ import type {
   HomeAgent,
   HomeSession,
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
+import type { SessionMode } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 
 import type { HomeOverview } from "../../products/overview";
 import { CELLS_FILE, DECK_FILE, DOCS_FILE } from "../files/fileKinds";
@@ -164,6 +165,11 @@ export interface HomeSessionListed extends HomeSession {
   application: string;
   /** The agent bound to it, with its harness (`sessionAgentSaid`). */
   agentSaid: string;
+  /**
+   * Its mode, fixed since it was created, as its row said it (`mode`):
+   * nothing is asked for it.
+   */
+  mode: SessionMode;
   /** The person's turns so far. */
   turns: number;
   /** Cloned or imported, in words (`sessionLineageSaid`); `""` otherwise. */

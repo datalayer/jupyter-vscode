@@ -437,7 +437,6 @@ describe("the products' commands", () => {
       "datalayer.snapshots.restore",
     ]);
     expect(inServer("=~ /^session-")).toEqual([
-      "datalayer.agentTeams.attachCopilot",
       "datalayer.sessions.end",
       "datalayer.sessions.export",
       "datalayer.sessions.fork",
@@ -446,6 +445,7 @@ describe("the products' commands", () => {
       "datalayer.sessions.resume",
       "datalayer.sessions.revealFolder",
       "datalayer.sessions.swap",
+      "datalayer.teamSessions.join",
     ]);
     expect(inServer("== seat-session")).toEqual(["datalayer.sessions.open"]);
     expect([...new Set(inServer("== server-sessions"))]).toEqual([

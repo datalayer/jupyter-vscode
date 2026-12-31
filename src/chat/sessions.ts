@@ -32,6 +32,14 @@ import {
   type SessionState,
   sessionStateSaid,
 } from "@datalayer/agent-runtimes/lib/portable/activity";
+import {
+  DEFAULT_SESSION_MODE,
+  modeDescribed,
+  modeOf,
+  modeSaid,
+  SESSION_MODES,
+  type SessionMode,
+} from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import type {
   ListedSession,
   SessionApplication,
@@ -224,9 +232,61 @@ export function rowLabel(row: SessionRow): string {
 }
 
 /**
+ * A session's mode in words, fixed since it was created: in team mode each
+ * agent keeps its own session and they work together by messages; in
+ * session mode they share one. Read from the row as the platform said it
+ * (`mode`): nothing is asked for it, and a row that says none is refused.
+ *
+ * @param row - What the list says of a session.
+ * @param row.mode - The mode it says.
+ *
+ * @returns `Team mode` or `Session mode`.
+ *
+ * @throws Error when the row says no mode, or one that is none.
+ */
+export function sessionModeSaid(row: { mode?: unknown }): string {
+  return modeSaid(modeOf(row.mode));
+}
+
+/** One choice of a mode's quick pick. */
+export interface SessionModeChoice {
+  mode: SessionMode;
+  /** `Team mode`, `Session mode`. */
+  label: string;
+  /** What the mode is in a line. */
+  detail: string;
+  /** Why it is first: the default, or the source's. */
+  description: string;
+}
+
+/**
+ * The modes a person chooses from where a session is created, the one
+ * taken on Enter first: team mode for a new session, the source's for a
+ * fork. A session keeps the mode it starts in.
+ *
+ * @param first - The mode listed first.
+ * @param why - What is said beside it.
+ *
+ * @returns Both modes, `first` first.
+ */
+export function sessionModeChoices(
+  first: SessionMode = DEFAULT_SESSION_MODE,
+  why = "the default",
+): SessionModeChoice[] {
+  return [first, ...SESSION_MODES.filter((mode) => mode !== first)].map(
+    (mode) => ({
+      mode,
+      label: modeSaid(mode),
+      detail: modeDescribed(mode),
+      description: mode === first ? why : "",
+    }),
+  );
+}
+
+/**
  * A row's description, as `loop sessions list` prints it: the state with the
- * turn phase, the agent with its harness, the turns, the lineage, *not held*
- * for an open session whose runtime is gone.
+ * turn phase, the mode, the agent with its harness, the turns, the lineage,
+ * *not held* for an open session whose runtime is gone.
  *
  * @param row - The session.
  *
@@ -237,6 +297,7 @@ export function rowDescription(row: SessionRow): string {
   const lineage = sessionLineageSaid(row);
   return [
     sessionStateSaid(row),
+    sessionModeSaid(row),
     sessionAgentSaid(row),
     turns,
     lineage ? lineage.charAt(0).toLowerCase() + lineage.slice(1) : "",

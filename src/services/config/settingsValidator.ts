@@ -51,6 +51,34 @@ function urlSchema(defaultValue: string): z.ZodType<string> {
 }
 
 /**
+ * URL schema for an address VS Code signs the person in to: `https`, or
+ * `http` on this machine only (`localhost`, `127.0.0.1`, `[::1]`). The same
+ * rule as `teamServersOf`, so an address it would refuse is replaced by the
+ * default and logged here, as any invalid setting is.
+ *
+ * @param defaultValue - The default URL used when the setting is missing.
+ *
+ * @returns A Zod string schema with the validation and a default value.
+ */
+function signedInUrlSchema(defaultValue: string): z.ZodType<string> {
+  return z
+    .string()
+    .refine((val) => {
+      try {
+        const parsed = new URL(val);
+        return (
+          parsed.protocol === "https:" ||
+          (parsed.protocol === "http:" &&
+            ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))
+        );
+      } catch {
+        return false;
+      }
+    }, "Must be an HTTPS URL (HTTP on this machine only)")
+    .default(defaultValue);
+}
+
+/**
  * WebSocket URL schema that validates strings as well-formed WebSocket URLs.
  * Uses `new URL()` for structural validation and enforces the ws:// or wss://
  * scheme. The default is used when the value is missing (undefined). Invalid
@@ -85,6 +113,8 @@ export const servicesSettingsSchema = z.object({
   spacerUrl: urlSchema("https://core1.datalayer.run"),
   /** ai-agents service URL: deployments, Tool Approvals, user tokens (core's `aiAgentsUrl`). */
   aiAgentsUrl: urlSchema("https://run1.datalayer.run"),
+  /** Datalayer's MCP server, over HTTP: the team tools Copilot joins a session with. */
+  mcpUrl: signedInUrlSchema("https://mcp.datalayer.run/mcp"),
   /** WebSocket URL for Spacer real-time collaboration. */
   spacerWsUrl: wsUrlSchema("wss://core1.datalayer.run"),
 });

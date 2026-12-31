@@ -123,6 +123,14 @@ suite("Start a native agent here", function () {
         (items) => items.find((item) => item.label === "Fake harness"),
         (items) =>
           items.find((item) => item.description === "the blank harness agent"),
+        // Both modes are offered, team mode first; the other one is taken.
+        (items) => {
+          assert.deepStrictEqual(
+            items.map((item) => item.label),
+            ["Team mode", "Session mode"],
+          );
+          return items.find((item) => item.label === "Session mode");
+        },
       ],
       async () => {
         started = await vscode.commands.executeCommand<
@@ -144,8 +152,12 @@ suite("Start a native agent here", function () {
     const listed = (await (
       await fetch(`${started.url}/api/v1/agents/${started.agentUid}/sessions`)
     ).json()) as {
-      sessions: { uid: string }[];
+      sessions: { uid: string; mode: string }[];
     };
-    assert.ok(listed.sessions.some((session) => session.uid === started?.uid));
+    // The session is opened in the mode chosen, and says it.
+    assert.strictEqual(
+      listed.sessions.find((session) => session.uid === started?.uid)?.mode,
+      "session",
+    );
   });
 });

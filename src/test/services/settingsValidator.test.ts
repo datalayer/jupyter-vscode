@@ -34,6 +34,7 @@ suite("Settings Validator - Schemas", () => {
         runtimesUrl: "https://runtimes.example.com",
         spacerUrl: "https://spacer.example.com",
         aiAgentsUrl: "https://ai-agents.example.com",
+        mcpUrl: "https://mcp.example.com/mcp",
         spacerWsUrl: "wss://spacer.example.com",
       };
       const result = servicesSettingsSchema.safeParse(input);
@@ -49,6 +50,7 @@ suite("Settings Validator - Schemas", () => {
       assert.strictEqual(result.data.spacerUrl, "https://core1.datalayer.run");
       assert.strictEqual(result.data.spacerWsUrl, "wss://core1.datalayer.run");
       assert.strictEqual(result.data.aiAgentsUrl, "https://run1.datalayer.run");
+      assert.strictEqual(result.data.mcpUrl, "https://mcp.datalayer.run/mcp");
     });
 
     test("invalid URLs fail validation", () => {
@@ -57,6 +59,21 @@ suite("Settings Validator - Schemas", () => {
       });
       assert.ok(!result.success);
       assert.ok(result.error.issues.some((i) => i.path.includes("iamUrl")));
+    });
+
+    test("the MCP server's address is https, or http on this machine", () => {
+      for (const mcpUrl of [
+        "http://localhost:8000/mcp",
+        "http://127.0.0.1:8000/mcp",
+        "http://[::1]:8000/mcp",
+      ]) {
+        assert.ok(servicesSettingsSchema.safeParse({ mcpUrl }).success, mcpUrl);
+      }
+      const result = servicesSettingsSchema.safeParse({
+        mcpUrl: "http://mcp.example.com/mcp",
+      });
+      assert.ok(!result.success);
+      assert.ok(result.error.issues.some((i) => i.path.includes("mcpUrl")));
     });
 
     test("invalid WebSocket URL fails validation", () => {

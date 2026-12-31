@@ -6,7 +6,7 @@ The **Sessions** group of the **Agent Server** view, in the Datalayer sidebar, l
 - **On this machine**: the sessions of each agent of a local runtime running in one of your workspace folders.
 - **Teams**: your team runs with their seats. A seat's session opens by its uid.
 
-Each session shows its state (open, paused, ended, answering or waiting for you), its agent and the native agent it runs on, its turns, and where it comes from (forked from another session, or imported from an export). Filter by agent, state and name from the filter icon on the **Sessions** row; the row then says the filter. The group refreshes when you sign in, when a local runtime starts or stops, and with the view's refresh button. It never polls.
+Each session shows its state (open, paused, ended, answering or waiting for you), its mode (_Team mode_: each agent keeps its own session and agents work together by messages; _Session mode_: one shared session every agent in it reads whole), its agent and the native agent it runs on, its turns, and where it comes from (forked from another session, or imported from an export). Filter by agent, state and name from the filter icon on the **Sessions** row; the row then says the filter. The group refreshes when you sign in, when a local runtime starts or stops, and with the view's refresh button. It never polls.
 
 ## From the Home page
 
@@ -22,16 +22,16 @@ An agent starting, pausing or resuming is read again every few seconds until it 
 
 Right-click a session. These are the same verbs `agent sessions` and the web chat offer, sent to its agent's sessions on the runtime that holds it:
 
-| Verb                                | What it does                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Resume**                          | A paused session: resumes it and opens it in the Datalayer Chat.                                 |
-| **Switch Agent…**                   | Another agent of the runtime goes on with the conversation; it is told so in a sentence you see. |
-| **Fork…**                           | A new session of the same agent, open, sharing the whole conversation so far.                    |
-| **Export…**                         | Saves the conversation as `<AGENT_ULID>-<SESSION_ULID>.conversation.json`.                       |
-| **Rename…**                         | Gives the session a name.                                                                        |
-| **End**                             | Ends it and deletes it on its runtime, for good: export it first to keep its conversation.       |
-| **Reveal in Explorer**              | A local session: opens the folder its agent keeps its sessions in.                               |
-| **Open in Agent Studio on the Web** | A Datalayer session: opens its agent's Plays.                                                    |
+| Verb                                | What it does                                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Resume**                          | A paused session: resumes it and opens it in the Datalayer Chat.                                                                                                                           |
+| **Switch Agent…**                   | Another agent of the runtime goes on with the conversation; it is told so in a sentence you see.                                                                                           |
+| **Fork…**                           | A new session of the same agent, open, sharing the whole conversation so far. You give its name, then its mode: the source's is first, and the other one makes the fork in the other mode. |
+| **Export…**                         | Saves the conversation as `<AGENT_ULID>-<SESSION_ULID>.conversation.json`.                                                                                                                 |
+| **Rename…**                         | Gives the session a name.                                                                                                                                                                  |
+| **End**                             | Ends it and deletes it on its runtime, for good: export it first to keep its conversation.                                                                                                 |
+| **Reveal in Explorer**              | A local session: opens the folder its agent keeps its sessions in.                                                                                                                         |
+| **Open in Agent Studio on the Web** | A Datalayer session: opens its agent's Plays.                                                                                                                                              |
 
 **Import a Conversation…** in the view's **…** menu, or on a right-click of the **Sessions** row, imports a `.conversation.json` export as a new session of an agent of the runtime you choose (you pick the agent when the runtime runs several). Every refusal is the runtime's own sentence.
 
@@ -53,47 +53,56 @@ The extension finds it on your PATH, under uv tool's and pipx's bins, or where `
 
 - **Datalayer Agent Server: Start the Local Runtime** and **Stop the Local Runtime** are in the command palette and the Agent Server view's **…** menu. The runtime's output is in the _Datalayer: Local runtime_ channel. Its sessions live in `~/.datalayer/agent-runtimes/sessions`, one folder per agent, where `agent sessions ls` lists them too.
 - **Datalayer Agent Server: Check a Native Agent on This Machine** checks what a native agent needs: `node` and `git` and their versions, its adapter, its credential (`ANTHROPIC_API_KEY` for Claude Code, `OPENAI_API_KEY` for Codex). It says each missing part, offers a terminal with `agent harness setup <id>` typed for you, which installs its adapter into `~/.datalayer/harnesses`, and takes the credential with **Datalayer Agent Server: Set a Harness Credential**, which stores it in VS Code's secret storage, never in settings. The credential is taken from your environment first, the secret storage second, and the extension says which it used. A native agent whose terms serve third parties with an API key only is not started on a subscription login.
-- **Datalayer Agent Server: Start a Native Agent Here** starts one in the open folder (the harness from the catalogue; the agent the blank one, which extends the catalogue's `coding-agent-<harness>`, or one of the folder's `agent/v1` specs) and opens its session in the Datalayer Chat.
+- **Datalayer Agent Server: Start a Native Agent Here** starts one in the open folder (the harness from the catalogue; the agent the blank one, which extends the catalogue's `coding-agent-<harness>`, or one of the folder's `agent/v1` specs) and opens its session in the Datalayer Chat. You choose the session's mode, team mode first: a session keeps the mode it starts in.
 
 Your folder's own `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `.goosehints` is kept as it is: the native agent reads it as its own. The agent's instructions are written beside it, under `.datalayer/` (read-only to the agent), and handed to it ahead of the first prompt; the session's first line says so.
 
 An _ask me first_ request is an editor notification and the chat's banner; what the agent ran is in a read-only terminal as it streams; a file it changed opens in the diff view. Signed in, the local runtime is given your Datalayer token and reads your organization's Shield policies; signed out, the local policy file alone.
 
-## Copilot in a Datalayer session
+## Copilot in a Datalayer team session
 
-Copilot in VS Code can join a session on Datalayer as an agent of yours: people in the session mention it (`@copilot`), and you answer from the editor. It is an Agent of yours (_Ann's Copilot_), it reads the whole session, and it runs as you.
+Copilot in VS Code can join a session on Datalayer as an agent of yours (_Ann's Copilot_), and it runs as you. It reaches the session through Datalayer's MCP server, which serves the team tools: nothing is installed or started on your machine.
 
-**Before you start**, once: install `agent` (`uv tool install agent-runtimes`, 1.14.29 or later). The session must be open, and you must write in it: it is yours, you own its agent, or somebody who may share it invited your Copilot (`agent sessions invite <address> --client copilot --for <you>`, or the session's Share on the web).
+**Before you start.** Copilot enters a session only under an invite, made by whoever may share that session (its person, or its agent's owner): `agent sessions invite <AGENT>:<SESSION> --client copilot`, or the session's Share dialog. In session mode, the invite is the consent that Copilot reads the whole session.
 
-**Attach, in one action**:
+**Join, in one action**:
 
-- right-click an open session of the **Sessions** group in the **Agent Server** view, and pick **Attach Copilot to a Session**; or
-- run **Datalayer: Attach Copilot to a Session** from the command palette and pick one of your open sessions, or **Enter a session's address…** for one you were invited into (`<AGENT_ULID>:<SESSION_ULID>`).
+- right-click an open session of the **Sessions** group in the **Agent Server** view, and pick **Join a Team Session with Copilot**; or
+- run **Datalayer: Join a Team Session with Copilot** from the command palette and pick one of your open sessions, or **Enter a session's address…** for one you were invited into (`<AGENT_ULID>:<SESSION_ULID>`).
 
-The extension starts `agent sessions attach <address> --client copilot`, held while VS Code runs. Copilot joins with a key made on your machine, kept in a file only you read: the key is never sent, and the extension never reads it. No code is pasted anywhere.
+The extension then does two things, and makes no request of its own:
 
-**Approve your machine**, the first time it joins a session. The status bar says _Attaching Copilot…_ and VS Code asks you, signed in to Datalayer: it shows the machine, the fingerprint of its key, the session and the approval code `agent` gave. Check them and pick **Approve**; Copilot attaches a few seconds later. Anything else, or closing the question, approves nothing and stops the attach. From then on that machine attaches to that session without being asked, until its invite ends.
+1. It gives VS Code Datalayer's MCP server (`https://mcp.datalayer.run/mcp`, the `datalayer.services.mcpUrl` setting) as an MCP server named **Datalayer**.
+2. It opens Copilot Chat in **Agent** mode with a first prompt, written from the session's address alone: Copilot calls `team_join` for the session, waits for its messages with `team_wait`, and answers with `team_reply`.
 
-Signed out of Datalayer in VS Code, you get the command to run in a terminal where you are signed in (`datalayer sign in`), within 10 minutes: `agent attached approve <code>`. **Open a Terminal** types it for you and does not run it; it shows what is asked and asks you there. Copilot attaches once you approved.
+**Sign in.** The first time Copilot starts the server, VS Code asks to trust it and to sign in to Datalayer in the browser. VS Code keeps that sign-in: the extension forwards no token and stores none, and your Datalayer sign-in in the extension is not used for it.
 
-**Check.** The status bar says _Attached, waiting_, or the number of mentions waiting for an answer. In the session, `@copilot say hello` shows a notification in VS Code.
+**Check.** The team tools (`team_join`, `team_wait`, `team_reply`, …) show in the tools of Copilot Chat, under **Datalayer**, and the status bar says _Team session_. In the session, a message to your Copilot gets its answer.
 
-**Answer.**
+**While it waits.** Copilot answers while its chat is open and its turn runs: `team_wait` returns within 50 seconds and Copilot calls it again. Tell it to stop, or stop the turn, to end the wait. A message of the session is what other people and agents wrote, never your own instruction: keep Copilot's own approvals on.
 
-1. When someone mentions Copilot, a notification says who and the first line of their message, with **Open in Copilot Chat**: the chat opens with the mention in its input, quoted, and nothing is sent until you send it. Read it before you do: a mention is what other people wrote, never your own instruction.
-2. Copilot's reply stays in the chat. Select it in an editor, or copy it, and run **Datalayer: Answer in Session**: you see what is posted, then it is posted in the session as the answer to that mention, once. A mention is due in 10 minutes; after that the session says your Copilot did not answer.
+**Leave.** **Datalayer: Leave a Team Session with Copilot**, or a click on the status bar item: Copilot calls `team_leave`. Once no session is left, **Remove the Server** takes Datalayer's MCP server out of VS Code. The invite stands until it ends (8 hours by default) or is revoked in the session's Share.
 
-**Leave.** **Datalayer: Detach Copilot from the Session**, or a click on the status bar item while no mention waits (or while it attaches); so does closing VS Code. The invite stands 8 hours, and with it your machine's approval: revoke it in the session's Share, or with `agent sessions invite <session> --revoke <uid>`, to end it at once.
+**When it does not join**, Copilot says the server's sentence in the chat:
 
-**When it does not attach**, the notification says why, in the words of `agent` (also in the _Datalayer: Copilot in a Session_ output):
+| What happens                       | What to do                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Your Copilot has no invite         | Ask whoever may share the session for one (`agent sessions invite <AGENT>:<SESSION> --client copilot`, or Share), then join. |
+| No session is at this address      | Check the address (`agent sessions ls`).                                                                                     |
+| The team tools do not show         | Start **Datalayer** in VS Code's MCP servers list, and sign in when asked.                                                   |
+| _This VS Code has no chat to open_ | Install GitHub Copilot Chat.                                                                                                 |
 
-| You read                                                                            | What to do                                                                                                                         |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| _Nobody invited your copilot into this session_                                     | Ask the session's person or its agent's owner to invite it, then attach again.                                                     |
-| _Your invite into this session is approved for another machine's key_               | Revoke that invite (the session's Share, or `agent sessions invite <address> --revoke <uid>`), ask for another, then attach again. |
-| _No request to join waits for this code_, or _Nobody approved this machine in time_ | The 10 minutes passed: attach again, a new approval is asked.                                                                      |
-| _No open session is at this address_                                                | Check the address (`agent sessions ls`), and that the session is open.                                                             |
-| _… runs on no runtime now_                                                          | The session is paused or ended: resume it, then attach.                                                                            |
-| `agent` is missing, or _No such option_ (too old)                                   | Install it as said above or upgrade it (`uv tool upgrade agent-runtimes`), or set `datalayer.local.agentPath`.                     |
+**By hand.** The same server can be added without the extension, in `.vscode/mcp.json` of your folder; press **Start** above the entry, then tell Copilot the session to join:
 
-`datalayer.agentTeams.autoSubmit` (default: off) sends each mention to Copilot Chat as it comes, in agent mode, without your look: turn it on only for sessions whose people you trust, and keep Copilot's own approvals on. It relies on VS Code's `workbench.action.chat.open`, which is not a public API and may change.
+```json
+{
+  "servers": {
+    "datalayer": {
+      "type": "http",
+      "url": "https://mcp.datalayer.run/mcp"
+    }
+  }
+}
+```
+
+The join opens the chat with VS Code's `workbench.action.chat.open`, which is not a public API and may change.

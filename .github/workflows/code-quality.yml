@@ -11,7 +11,7 @@ on:
       - "*.js"
       - "*.ts"
       - "*.mjs"
-      - ".github/workflows/code-quality.yml"
+      - ".github/**"
   pull_request:
     branches: [main]
     paths:
@@ -22,7 +22,7 @@ on:
       - "*.js"
       - "*.ts"
       - "*.mjs"
-      - ".github/workflows/code-quality.yml"
+      - ".github/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -32,23 +32,14 @@ jobs:
   format:
     name: Format Check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install system dependencies for keytar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
-
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
 
       - name: Check formatting
         run: npm run format:check
@@ -56,23 +47,14 @@ jobs:
   lint:
     name: Lint Check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install system dependencies for keytar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
-
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
 
       - name: Run linting
         run: npm run lint
@@ -80,23 +62,14 @@ jobs:
   type-check:
     name: Type Check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install system dependencies for keytar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
-
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
 
       - name: Run type checking
         run: npm run type-check
@@ -104,23 +77,14 @@ jobs:
   docs:
     name: Documentation Check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install system dependencies for keytar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
-
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
 
       - name: Generate and validate TypeDoc (0 warnings required)
         run: npm run docs
@@ -128,23 +92,14 @@ jobs:
   spelling:
     name: Spell Check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install system dependencies for keytar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
-
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
 
       - name: Check spelling
         run: npm run check:spelling

@@ -2,6 +2,24 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.25] - Unreleased
+
+### Added
+
+- **Datalayer: Join a Team Session with Copilot**: on an open session's row in the Sessions group, or from the command palette with the session picked among your open ones or its address typed. The extension gives VS Code the address of Datalayer's MCP server (`datalayer.services.mcpUrl`, `https://mcp.datalayer.run/mcp`) and opens Copilot Chat in agent mode with a first prompt: Copilot calls `team_join` for the session, waits for its messages with `team_wait` and answers with `team_reply`. VS Code signs you in to the server in the browser by itself: the extension forwards no token and keeps none. Nothing is installed or started on your machine. With no invite for the session, Copilot says the server's sentence and how an invite is made (`agent sessions invite <AGENT>:<SESSION> --client copilot`, or the session's Share dialog)
+- **Datalayer: Leave a Team Session with Copilot**: Copilot calls `team_leave`; once no session is left, **Remove the Server** takes Datalayer's MCP server out of VS Code. The status bar counts the team sessions joined from the window
+- **A session's mode**, _Team mode_ (each agent keeps its own session; agents work together by messages) or _Session mode_ (one shared session every agent in it reads whole), after its state wherever sessions are listed: the Sessions group, the Home page (by agent and separate) and the pick of **Join a Team Session with Copilot**. It is read from the row already listed: nothing more is asked
+- **The mode of a session you create**: **Start a Native Agent Here** asks for it, team mode first, and **Fork…** asks for the fork's, its source's first (the other one makes the fork in the other mode). A session keeps the mode it starts in; what a fork or an import answered says it
+
+### Changed
+
+- **Every session says its mode**: a list in which a session says none is not shown, and its place says so in one sentence (_A session says its mode (team or session); this one says none._). A local runtime lists its sessions with their mode from `agent` (agent-runtimes) 1.14.32
+- `@datalayer/agent-runtimes` 1.14.32
+
+### Removed
+
+- **The local bridge**: Datalayer: Attach Copilot to a Session, Answer in Session and Detach Copilot from the Session, the `agent sessions attach` process the extension held, the approval of your machine's key in VS Code, and the `datalayer.agentTeams.autoSubmit` setting. Copilot reaches a session through Datalayer's MCP server only; the same server can still be added by hand in `.vscode/mcp.json`
+
 ## [0.1.24] - 2026-12-30
 
 ### Changed

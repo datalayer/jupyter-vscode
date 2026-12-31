@@ -57,6 +57,7 @@ const listed = (over: Record<string, unknown> = {}): ListedSession =>
     agent: "bills-reviewer",
     title: "In one short sentence",
     state: "open",
+    mode: "team",
     turn: "",
     turns: 2,
     runs_on: { kind: "runtime", uid: RUNNING },
@@ -117,10 +118,27 @@ describe("AgentsHome.read", () => {
     expect(read.sessions[0]).toMatchObject({
       application: APP,
       agentSaid: "bills-reviewer",
+      mode: "team",
       turns: 2,
       lineageSaid: "",
       startedAt: "2026-12-20T10:00:00Z",
     });
+  });
+
+  it("says a session that says no mode as a list that could not be read, in the reader's sentence", async () => {
+    const read = await new AgentsHome(
+      services({
+        sources: {
+          datalayer: async () => [listed({ mode: undefined })],
+          local: () => [],
+        } as unknown as AgentsHomeServices["sources"],
+      }),
+    ).read();
+    expect(read.sessions).toEqual([]);
+    expect(read.problems).toHaveLength(1);
+    expect(read.problems[0]).toContain(
+      "A session says its mode (team or session); this one says none.",
+    );
   });
 
   it("reads every list at once", async () => {

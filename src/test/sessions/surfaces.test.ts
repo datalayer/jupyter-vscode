@@ -97,7 +97,7 @@ async function openStubSession(url: string): Promise<string> {
   const opened = await fetch(`${url}/api/v1/agents/${agentUid}/sessions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ opener: "", session_uid: uid }),
+    body: JSON.stringify({ opener: "", session_uid: uid, mode: "team" }),
   });
   assert.ok(opened.ok, `opening the session answered ${opened.status}`);
   await opened.text();

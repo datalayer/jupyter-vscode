@@ -33,6 +33,8 @@ import {
   rowDescription,
   rowLabel,
   seatOf,
+  sessionModeChoices,
+  sessionModeSaid,
   type SessionPlace,
   stateIconOf,
   teamOf,
@@ -60,6 +62,7 @@ const RECORDED = {
       agent: "shield-mvp-codex",
       harness: "codex",
       state: "open",
+      mode: "team",
       turn: "",
       held: false,
       turns: 5,
@@ -75,6 +78,7 @@ const RECORDED = {
       agent: "shield-mvp-claude-code",
       harness: "claude-code",
       state: "paused",
+      mode: "team",
       turn: "idle",
       held: false,
       turns: 2,
@@ -92,6 +96,7 @@ const RECORDED = {
       name: "Archived",
       agent: "notes",
       state: "ended",
+      mode: "team",
       turns: 1,
       lineage: { forked_from: null, imported_from: null },
       archived: true,
@@ -113,6 +118,7 @@ const HELD = {
       agent: "shield-mvp-claude-code",
       harness: "claude-code",
       state: "open",
+      mode: "session",
       turn: "running",
       held: true,
       turns: 1,
@@ -216,14 +222,60 @@ describe("the rows of two places", () => {
     expect(rowLabel(open!.row)).toBe("The refactor");
     expect(rowLabel(held!.row)).toBe("7d2c4b10");
     expect(rowDescription(open!.row)).toBe(
-      "Open · shield-mvp-codex (codex) · 5 turns · not held",
+      "Open · Team mode · shield-mvp-codex (codex) · 5 turns · not held",
     );
     expect(rowDescription(clone!.row)).toBe(
-      "Paused · shield-mvp-claude-code (claude-code) · 2 turns · cloned from e67a52b2 at turn 2",
+      "Paused · Team mode · shield-mvp-claude-code (claude-code) · 2 turns · cloned from e67a52b2 at turn 2",
     );
     expect(rowDescription(held!.row)).toBe(
-      "Open · answering · shield-mvp-claude-code (claude-code) · 1 turn · imported from a file exported 2026-10-20T09:00:00Z",
+      "Open · answering · Session mode · shield-mvp-claude-code (claude-code) · 1 turn · imported from a file exported 2026-10-20T09:00:00Z",
     );
+  });
+
+  it("says a session's mode after its state, and refuses a row that says none", () => {
+    expect(sessionModeSaid({ mode: "team" })).toBe("Team mode");
+    expect(sessionModeSaid({ mode: "session" })).toBe("Session mode");
+    expect(() => sessionModeSaid({})).toThrow(
+      "A session says its mode (team or session); this one says none.",
+    );
+    expect(() => sessionModeSaid({ mode: "other" })).toThrow(
+      'A session\'s mode is one of team, session, not "other".',
+    );
+    // A list with one row that says none is refused whole, in that sentence.
+    expect(() =>
+      listedSessionsOf({
+        sessions: [{ uid: "x", state: "open" }],
+        has_more: false,
+      }),
+    ).toThrow("A session says its mode (team or session); this one says none.");
+  });
+
+  it("offers both modes where a session is created, the one taken on Enter first", () => {
+    expect(sessionModeChoices()).toEqual([
+      {
+        mode: "team",
+        label: "Team mode",
+        detail:
+          "Each agent keeps its own session; agents work together by messages.",
+        description: "the default",
+      },
+      {
+        mode: "session",
+        label: "Session mode",
+        detail: "One shared session: every agent in it reads the whole of it.",
+        description: "",
+      },
+    ]);
+    // A fork: its source's mode first.
+    expect(
+      sessionModeChoices("session", "the source's").map((choice) => [
+        choice.mode,
+        choice.description,
+      ]),
+    ).toEqual([
+      ["session", "the source's"],
+      ["team", ""],
+    ]);
   });
 
   it("draws the state with the turn phase as its icon, and names the context per place", () => {
@@ -418,6 +470,7 @@ describe("the sessions as the status bar watches them", () => {
         {
           uid: "s-1",
           state: "open",
+          mode: "team",
           turn: "waiting",
           held: true,
           agent: "shield-mvp-claude-code",
@@ -430,6 +483,7 @@ describe("the sessions as the status bar watches them", () => {
         {
           uid: "s-2",
           state: "paused",
+          mode: "session",
           turn: "",
           held: null,
           agent: "desk",
