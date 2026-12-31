@@ -3005,6 +3005,16 @@
           "light": "./resources/files/docs-light.svg",
           "dark": "./resources/files/docs-dark.svg"
         }
+      },
+      {
+        "id": "jupyter",
+        "extensions": [
+          ".ipynb"
+        ],
+        "icon": {
+          "light": "./resources/files/notebook-light.svg",
+          "dark": "./resources/files/notebook-dark.svg"
+        }
       }
     ],
     "grammars": [
