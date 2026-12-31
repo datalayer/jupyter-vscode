@@ -21,7 +21,7 @@
  *
  * `package.json` and `.npmrc` are hashed by the caller (`hashFiles`).
  *
- * Usage: node .github/scripts/deps-key.mjs
+ * Usage: node .github/scripts/deps-key.mjs [--names]
  */
 
 import { createHash } from "node:crypto";
@@ -69,6 +69,12 @@ async function publishedVersions(name) {
   throw new Error(`The registry did not answer for ${name}: ${lastError}`);
 }
 
+// `--names` prints the packages the key follows, for `npm update`.
+if (process.argv.includes("--names")) {
+  process.stdout.write(`${ownPackages.join(" ")}\n`);
+  process.exit(0);
+}
+
 const published = await Promise.all(ownPackages.map(publishedVersions));
 
 const fingerprint = createHash("sha256")
@@ -80,4 +86,6 @@ const day = new Date(Date.now() - DAY_ROLLS_AT_UTC_HOUR * 3600 * 1000)
   .toISOString()
   .slice(0, 10);
 
-process.stdout.write(`abi${process.versions.modules}-${fingerprint}-${day}\n`);
+// The versions of our own packages last: what comes before them names the
+// trees that differ by those versions alone.
+process.stdout.write(`abi${process.versions.modules}-${day}-${fingerprint}\n`);
