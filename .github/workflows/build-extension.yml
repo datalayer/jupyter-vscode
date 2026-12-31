@@ -1,62 +1,95 @@
 name: Build - Extension
 
+# The VSIX is built once, on Ubuntu: it is the universal package a release
+# publishes (native binaries for every platform inside). Each platform then
+# takes that same file, checks what it holds (smoke tests) and activates it in
+# the current stable VS Code.
+
 on:
   push:
     branches: [main]
     paths:
       - "src/**"
       - "webview/**"
-      - "resources/icons/**"
-      - "scripts/build-icons.js"
-      - "package.json"
-      - "webpack.config.js"
+      - "resources/**"
+      - "scripts/**"
+      - "*.json"
+      - "*.js"
+      - "*.ts"
+      - ".npmrc"
+      - ".vscodeignore"
+      - ".github/actions/**"
+      - ".github/scripts/**"
       - ".github/workflows/build-extension.yml"
   pull_request:
     branches: [main]
     paths:
       - "src/**"
       - "webview/**"
-      - "resources/icons/**"
-      - "scripts/build-icons.js"
-      - "package.json"
-      - "webpack.config.js"
+      - "resources/**"
+      - "scripts/**"
+      - "*.json"
+      - "*.js"
+      - "*.ts"
+      - ".npmrc"
+      - ".vscodeignore"
+      - ".github/actions/**"
+      - ".github/scripts/**"
       - ".github/workflows/build-extension.yml"
+  # Every night, as a release builds: a fresh install of the day's
+  # dependencies and nothing read back from webpack's cache. The day's caches
+  # are made here.
+  schedule:
+    - cron: "7 3 * * *"
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
-    name: Build & Test Universal VSIX
+  build:
+    name: Build Universal VSIX
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read # Required for actions/checkout
+    env:
+      WEBPACK_CACHE_DIR: ${{ github.workspace }}/.webpack-cache
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
+
+      - name: Name webpack's cache
+        id: webpack-cache
+        run: echo "prefix=webpack-v1-${{ runner.os }}-${{ hashFiles('webpack.config.js', 'scripts/build-webpack.js') }}-" >> "$GITHUB_OUTPUT"
+
+      # The newest cache of this pull request, or else of main.
+      - name: Restore webpack's cache
+        if: github.event_name != 'schedule'
+        uses: actions/cache/restore@v6
         with:
-          fetch-depth: 0
+          path: .webpack-cache
+          key: ${{ steps.webpack-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ steps.webpack-cache.outputs.prefix }}
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
+      - name: Check the Pyodide version
+        run: npm run sync:pyodide-version
 
-      - name: Install system dependencies for keytar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
-
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
-
-      - name: Build VS Code extension
-        run: npm run compile
-
+      # The release's own command. Three bundles at a time: a runner has four
+      # cores and 16 GB, a developer's machine builds one at a time.
       - name: Package universal extension
-        run: npm run vsix
+        id: package
+        env:
+          WEBPACK_JOBS: "3"
+        run: |
+          started=$(date +%s)
+          npm run vsix
+          echo "seconds=$(( $(date +%s) - started ))" >> "$GITHUB_OUTPUT"
 
       - name: Get VSIX filename
         id: vsix-info
@@ -74,16 +107,41 @@ jobs:
           fi
         shell: bash
 
+      - name: Verify extension package
+        run: |
+          VSIX_FILE="${{ steps.vsix-info.outputs.vsix_filename }}"
+          echo "File size: $(stat -c%s "$VSIX_FILE") bytes"
+
+          # Verify it's a valid zip file (VSIX is a ZIP)
+          if ! unzip -t "$VSIX_FILE" > /dev/null 2>&1; then
+            echo "Error: Extension package is not a valid ZIP file"
+            exit 1
+          fi
+
+          echo "✅ Extension package validation successful"
+
+      # A VSIX is a ZIP already: stored as it is.
       - name: Upload universal VSIX artifact
         uses: actions/upload-artifact@v6
         with:
           name: vsix-universal
           path: "*.vsix"
           retention-days: 30
+          compression-level: 0
+
+      # main's and the night's builds are what pull requests start from. A pull
+      # request keeps its own only when its build had work to do (a build read
+      # back whole takes under two minutes).
+      - name: Save webpack's cache
+        if: github.event_name != 'pull_request' || steps.package.outputs.seconds > 120
+        uses: actions/cache/save@v6
+        with:
+          path: .webpack-cache
+          key: ${{ steps.webpack-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
 
   post-pr-comment:
     name: Post PR Comment with Artifact
-    needs: build-and-test
+    needs: build
     if: github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     permissions:
@@ -152,49 +210,15 @@ jobs:
             >
             > Build successful • Commit [`${{ github.event.pull_request.head.sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.event.pull_request.head.sha }}) • [View workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
 
-  test-installation:
-    name: Test Extension Installation
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download universal extension artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: vsix-universal
-          path: ./artifacts
-
-      - name: List downloaded artifacts
-        run: |
-          echo "Downloaded artifacts:"
-          find ./artifacts -name "*.vsix" -type f
-
-      - name: Verify extension package
-        run: |
-          VSIX_FILE=$(find ./artifacts -name "*.vsix" -type f | head -1)
-          if [ -z "$VSIX_FILE" ]; then
-            echo "Error: No .vsix file found in artifacts"
-            exit 1
-          fi
-
-          echo "Found extension package: $VSIX_FILE"
-          echo "File size: $(stat -c%s "$VSIX_FILE") bytes"
-
-          # Verify it's a valid zip file (VSIX is a ZIP)
-          if ! unzip -t "$VSIX_FILE" > /dev/null 2>&1; then
-            echo "Error: Extension package is not a valid ZIP file"
-            exit 1
-          fi
-
-          echo "✅ Extension package validation successful"
-
-  smoke-tests:
-    name: Smoke Tests - ${{ matrix.os }}
-    needs: build-and-test
-    runs-on: ${{ matrix.os }}
+  vsix-smoke-test:
+    name: VSIX Smoke Test (${{ matrix.os }})
+    needs: build
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -205,10 +229,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Download extension artifact
+      - name: Download universal extension artifact
         uses: actions/download-artifact@v7
         with:
-          name: ${{ needs.build-and-test.outputs.artifact-name }}
+          name: vsix-universal
           path: ./artifacts
 
       # The smoke tests extract the VSIX with unzip, which the
@@ -221,9 +245,59 @@ jobs:
         run: bash .github/scripts/run-smoke-tests.sh ./artifacts/*.vsix
         shell: bash
 
-      - name: Report results
-        if: failure()
+      # The current stable VS Code, as its users have it.
+      - name: Install VS Code (Ubuntu)
+        if: runner.os == 'Linux'
         run: |
-          echo "❌ Smoke tests failed on ${{ matrix.os }}"
-          echo "Check the logs above for details"
+          # What VS Code needs to start: on the runner's image already, but
+          # for an image that drops one.
+          packages="libsecret-1-0 xvfb libx11-xcb1 libxcb-dri3-0 libdrm2 libgbm1 libasound2t64 libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6"
+          if ! dpkg -s $packages > /dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y $packages
+          fi
+          curl -fsSL -o "$RUNNER_TEMP/vscode.tar.gz" "https://update.code.visualstudio.com/latest/linux-x64/stable"
+          tar -xzf "$RUNNER_TEMP/vscode.tar.gz" -C "$RUNNER_TEMP"
+          echo "VSCODE_CLI=$RUNNER_TEMP/VSCode-linux-x64/bin/code" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/VSCode-linux-x64/bin/code" --version
         shell: bash
+
+      - name: Install VS Code (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install --cask visual-studio-code
+          echo "/Applications/Visual Studio Code.app/Contents/Resources/app/bin" >> $GITHUB_PATH
+          "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" --version
+        shell: bash
+
+      # The archive, unpacked: a minute less than the installer.
+      - name: Install VS Code (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/vscode.zip" "https://update.code.visualstudio.com/latest/win32-x64-archive/stable"
+          7z x "$RUNNER_TEMP/vscode.zip" -o"$RUNNER_TEMP/vscode" -y > /dev/null
+          cli="$(cygpath -w "$RUNNER_TEMP/vscode/bin/code.cmd")"
+          echo "VSCODE_CLI=$cli" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/vscode/bin/code.cmd" --version
+        shell: bash
+
+      - name: Run VSIX activation test (Ubuntu with xvfb)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a node scripts/test-vsix-activation.js ./artifacts/*.vsix
+        shell: bash
+
+      - name: Run VSIX activation test (macOS/Windows)
+        if: runner.os != 'Linux'
+        run: node scripts/test-vsix-activation.js ./artifacts/*.vsix
+        shell: bash
+
+      - name: Upload test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-logs-${{ matrix.os }}
+          path: |
+            /tmp/vsix-test-*
+            ${{ runner.temp }}/vsix-test-*
+          retention-days: 7
+          if-no-files-found: ignore

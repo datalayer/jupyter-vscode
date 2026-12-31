@@ -1,6 +1,7 @@
 # Build outputs
 out/
 dist/
+.webpack-cache/
 lib/
 native/
 *.vsix

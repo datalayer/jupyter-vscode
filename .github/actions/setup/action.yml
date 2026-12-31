@@ -1,0 +1,68 @@
+name: Set up Node.js and node_modules
+description: >
+  Node.js 22 and the repository's node_modules. The tree is restored from the
+  cache while a fresh install would give the same one (see
+  .github/scripts/deps-key.mjs); otherwise it is installed and saved.
+
+inputs:
+  cache:
+    description: >
+      "true" restores and saves node_modules; "false" always installs afresh
+      (a release is built from a fresh install).
+    default: "true"
+
+outputs:
+  key:
+    description: The node_modules cache key.
+    value: ${{ steps.key.outputs.key }}
+  cache-hit:
+    description: '"true" when node_modules came from the cache.'
+    value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: "22"
+
+    - name: Compute the node_modules cache key
+      id: key
+      if: inputs.cache == 'true'
+      shell: bash
+      run: |
+        echo "key=node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', '.npmrc', 'scripts/apply-patches.sh', 'scripts/downloadZmqBinaries.js', 'patches/**') }}-$(node .github/scripts/deps-key.mjs)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore node_modules
+      id: restore
+      if: inputs.cache == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.key }}
+
+    # keytar is built from source when no prebuilt binary matches, and loads
+    # libsecret at run time: the headers for an install, the library always.
+    - name: Install libsecret (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        if [ "${{ steps.restore.outputs.cache-hit }}" = "true" ] && ldconfig -p | grep -q "libsecret-1.so.0"; then
+          echo "libsecret is present"
+        else
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev
+        fi
+
+    - name: Install dependencies
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm install -g npm@11 && npm install --ignore-engines
+
+    - name: Save node_modules
+      if: inputs.cache == 'true' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.key }}

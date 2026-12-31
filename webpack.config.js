@@ -1107,4 +1107,49 @@ for (const config of configs) {
   };
 }
 
+// A CI runner keeps webpack's work from one run to the next (WEBPACK_CACHE_DIR,
+// restored and saved by the workflow): the modules, the minified chunks and
+// their source maps that did not change are read back instead of being built.
+// A developer's build and a release's have no such directory and build
+// everything. What decides a file is read back or not is its content (a
+// checkout gives every file a new date), a package's name and version under
+// node_modules, and, for the whole cache, this file, the flags of the command
+// and the patches applied to node_modules.
+if (process.env.WEBPACK_CACHE_DIR) {
+  const crypto = require("crypto");
+  const fs = require("fs");
+  const version = crypto.createHash("sha256");
+  version.update(process.argv.slice(2).join(" "));
+  version.update(
+    `${process.env.WEBVIEW_DEBUG || ""}|${process.env.ANALYZE || ""}`,
+  );
+  const patches = path.resolve(__dirname, "patches");
+  if (fs.existsSync(patches)) {
+    for (const file of fs.readdirSync(patches).sort()) {
+      version.update(file);
+      version.update(fs.readFileSync(path.join(patches, file)));
+    }
+  }
+  const cacheVersion = version.digest("hex");
+  for (const config of configs) {
+    config.cache = {
+      type: "filesystem",
+      cacheDirectory: path.resolve(process.env.WEBPACK_CACHE_DIR),
+      version: cacheVersion,
+      buildDependencies: { config: [__filename] },
+      // The workflow's cache compresses the directory as a whole.
+      compression: false,
+      // What three days of runs did not read is dropped.
+      maxAge: 3 * 24 * 60 * 60 * 1000,
+    };
+    config.snapshot = {
+      ...config.snapshot,
+      module: { hash: true },
+      resolve: { hash: true },
+      buildDependencies: { hash: true },
+      resolveBuildDependencies: { hash: true },
+    };
+  }
+}
+
 module.exports = configs;

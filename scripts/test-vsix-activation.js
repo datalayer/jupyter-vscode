@@ -18,6 +18,11 @@ const os = require('os');
 
 // Detect VS Code CLI path (platform-specific)
 function getVSCodePath() {
+  // A VS Code that is not installed at a usual place (an unpacked archive)
+  if (process.env.VSCODE_CLI) {
+    return process.env.VSCODE_CLI;
+  }
+
   const platform = os.platform();
 
   if (platform === 'win32') {

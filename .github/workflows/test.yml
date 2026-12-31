@@ -6,68 +6,88 @@ on:
     paths:
       - "src/**"
       - "webview/**"
+      - "scripts/**"
       - "*.json"
+      - "*.js"
       - "*.ts"
       - ".vscode-test.mjs"
+      - ".npmrc"
+      - ".github/actions/**"
+      - ".github/scripts/deps-key.mjs"
       - ".github/workflows/test.yml"
   pull_request:
     branches: [main]
     paths:
       - "src/**"
       - "webview/**"
+      - "scripts/**"
       - "*.json"
+      - "*.js"
       - "*.ts"
       - ".vscode-test.mjs"
+      - ".npmrc"
+      - ".github/actions/**"
+      - ".github/scripts/deps-key.mjs"
       - ".github/workflows/test.yml"
+  # Every night, on a fresh install of the day's dependencies: the day's
+  # node_modules caches are made here, and a release of a dependency that
+  # breaks the tests is seen the next morning.
+  schedule:
+    - cron: "7 3 * * *"
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   extension-tests:
     name: Extension Tests (${{ matrix.os }})
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    # macOS runners take 18 to 21 minutes for the install, the build and the
-    # host suite; 20 cancelled green runs.
-    timeout-minutes: 40
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
+
+      # The VS Code the suite runs in (the version .vscode-test.mjs names).
+      - name: Restore the test VS Code
+        uses: actions/cache@v6
         with:
-          node-version: "22"
+          path: .vscode-test
+          key: vscode-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.vscode-test.mjs') }}
 
-      - name: Install system dependencies for keytar (Ubuntu only)
-        if: matrix.os == 'ubuntu-latest'
+      # What `npm test` runs first (`pretest`), less what the suite does not
+      # read: of the webpack bundles the extension host loads `extension` alone
+      # (the webviews' bundles are built and checked by "Build - Extension"),
+      # and the lint is "Code Quality"'s. The tests' compile and the bundle
+      # are independent: both at once.
+      - name: Compile the tests and the extension bundle
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
+          node scripts/fix-css-imports.js
+          npm run compile:prepare
+          npm run compile-tests &
+          tests_pid=$!
+          node scripts/build-webpack.js --configs extension
+          wait "$tests_pid"
+        shell: bash
 
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
-
-      - name: Compile tests
-        run: npm run compile-tests
-
+      # On Ubuntu the one run of the suite is the run with coverage: the same
+      # tests, and the coverage thresholds of .vscode-test.mjs.
       - name: Run extension tests
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then
-            xvfb-run -a npm test
+            xvfb-run -a npx vscode-test --coverage
           else
-            npm test
+            npx vscode-test
           fi
-        shell: bash
-
-      - name: Generate coverage report (Ubuntu only)
-        if: matrix.os == 'ubuntu-latest'
-        run: xvfb-run -a npm run test:coverage
         shell: bash
 
       - name: Upload extension coverage to Codecov
@@ -88,21 +108,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup
 
-      - name: Install system dependencies for keytar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev
-
-      - name: Install dependencies
-        run: npm install -g npm@11 && npm install --ignore-engines
-
+      # vitest.config.ts keeps one worker for a developer's shared machine; a
+      # runner has four cores for itself.
       - name: Run the webview and pure-module tests with coverage (both vitest projects)
-        run: npx vitest run --coverage
+        run: npx vitest run --coverage --maxWorkers=4
 
       - name: Upload webview coverage to Codecov
         uses: codecov/codecov-action@v5
