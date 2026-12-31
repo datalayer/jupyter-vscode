@@ -30,10 +30,16 @@ import type {
 import type { SessionMode } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 
 import type { HomeOverview } from "../../products/overview";
-import { CELLS_FILE, DECK_FILE, DOCS_FILE } from "../files/fileKinds";
+import {
+  BOARD_FILE,
+  CELLS_FILE,
+  DECK_FILE,
+  DOCS_FILE,
+} from "../files/fileKinds";
 
 /** What the Home's *New* button creates, in its menu's order. */
-export type HomeArtifact = "document" | "notebook" | "spreadsheet" | "deck";
+export type HomeArtifact =
+  "document" | "notebook" | "spreadsheet" | "deck" | "board";
 
 /**
  * The Home's *New* button: each artifact, its words and the command that
@@ -60,6 +66,7 @@ export const HOME_ARTIFACTS: readonly {
     command: CELLS_FILE.newCommand,
   },
   { artifact: "deck", label: "New deck", command: DECK_FILE.newCommand },
+  { artifact: "board", label: "New board", command: BOARD_FILE.newCommand },
 ];
 
 /** A command as a tree item carries it. */
@@ -233,7 +240,7 @@ export type HomePageMessage =
   | { type: "sessions-all" }
   /** One of the person's agents on Datalayer: its plays, or its page in the Studio. */
   | { type: "studio-app"; uid: string; page: StudioAppPage }
-  /** A new document, notebook, spreadsheet or deck, opened in its editor. */
+  /** A new document, notebook, spreadsheet, deck or board, opened in its editor. */
   | { type: "new"; artifact: HomeArtifact };
 
 /** Messages from the host to the page. */

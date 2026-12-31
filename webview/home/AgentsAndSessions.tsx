@@ -70,7 +70,10 @@ import {
   STATE_MARKS,
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
 import { SessionModeLabel } from "@datalayer/agent-runtimes/lib/chat/base/SessionModeLabel";
-import { modeSaid } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
+import {
+  modeSaid,
+  UNNAMED_SESSION,
+} from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import {
   type AgentsHomeState,
   type HomePageMessage,
@@ -298,7 +301,7 @@ export function AgentsAndSessions({
   /** One session's row of its agent's group. */
   const tableRow = (line: HomeSessionLine) => {
     const { session } = line;
-    const sessionName = session.name || session.uid;
+    const sessionName = session.name || UNNAMED_SESSION;
     const has = (action: HomeAction) => session.actions.includes(action);
     const goOn = has("pause") ? "pause" : has("resume") ? "resume" : null;
     return (
@@ -537,7 +540,7 @@ export function AgentsAndSessions({
 
   const sessionRow = (line: HomeSessionLine) => {
     const { session } = line;
-    const sessionName = session.name || session.uid;
+    const sessionName = session.name || UNNAMED_SESSION;
     return (
       <Box
         as="li"

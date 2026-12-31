@@ -22,7 +22,6 @@ import {
   NotebookCollaboratorsSelfContext,
   notebookStore,
 } from "@datalayer/jupyter-react";
-import { Box } from "@datalayer/primer-addons";
 import { MessageHandlerContext } from "../services/messageHandler";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 
@@ -33,7 +32,13 @@ import {
   KernelSelector,
 } from "../components/toolbar";
 import type { ToolbarAction } from "../components/toolbar";
-import { SHARE_MESSAGE, ShareButton } from "../components/ShareButton";
+import {
+  ROOM_AVATAR_MAX,
+  ROOM_AVATAR_SIZE,
+  ROOM_PEOPLE_WIDTH,
+  RoomPeople,
+} from "../components/RoomPeople";
+import { SHARE_MESSAGE } from "../components/ShareButton";
 
 /**
  * Props for the NotebookToolbar component
@@ -393,7 +398,7 @@ export const NotebookToolbar: React.FC<NotebookToolbarProps> = ({
   const reservedForCollaborative = isDatalayerNotebook ? 180 : 0;
   const reservedForKernel = 200;
   // The people (five faces and their "+N" at most) and the Share button.
-  const reservedForRoom = inRoom ? 240 : 0;
+  const reservedForRoom = inRoom ? ROOM_PEOPLE_WIDTH : 0;
   const reservedRightWidth =
     reservedForKernel + reservedForCollaborative + reservedForRoom;
 
@@ -474,28 +479,20 @@ export const NotebookToolbar: React.FC<NotebookToolbarProps> = ({
             {/* Who is in the notebook's room, then Share: read from the
                 room's own presence, so nothing is asked for them. */}
             {inRoom && (
-              <Box
-                data-testid="notebook-room-people"
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 2,
-                  paddingRight: 2,
-                }}
+              <RoomPeople
+                testId="notebook-room-people"
+                onShare={() => messageHandler?.send(SHARE_MESSAGE)}
               >
                 {/* The person is listed too, first: the stack is there from
                     the moment the notebook is joined, the others beside. */}
                 <NotebookCollaboratorsSelfContext.Provider value={true}>
                   <NotebookCollaborators
                     notebookId={notebookId}
-                    size={20}
-                    max={5}
+                    size={ROOM_AVATAR_SIZE}
+                    max={ROOM_AVATAR_MAX}
                   />
                 </NotebookCollaboratorsSelfContext.Provider>
-                <ShareButton
-                  onShare={() => messageHandler?.send(SHARE_MESSAGE)}
-                />
-              </Box>
+              </RoomPeople>
             )}
           </>
         }

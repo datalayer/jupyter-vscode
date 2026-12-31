@@ -17,6 +17,7 @@ import {
   fileEditorPolicy,
 } from "../../ui/files/fileEditorHtml";
 import {
+  BOARD_EDITOR_PAGE,
   CELLS_EDITOR_PAGE,
   DECK_EDITOR_PAGE,
   fileEditorPageMessageOf,
@@ -157,6 +158,16 @@ describe("the editor's page", () => {
     expect(policy.join(";")).not.toContain("'unsafe-inline' 'wasm");
   });
 
+  it("loads a board's page with its own scripts only", () => {
+    const html = fileEditorHtml({ ...input, page: BOARD_EDITOR_PAGE });
+    expect(html).toContain('data-kind="board"');
+    expect(html).toContain("<title>Datalayer Board</title>");
+    expect(BOARD_EDITOR_PAGE.script).toBe("boardEditor.js");
+    expect(fileEditorPolicy({ ...input, page: BOARD_EDITOR_PAGE })).toContain(
+      "script-src https://*.vscode-cdn.net 'wasm-unsafe-eval'",
+    );
+  });
+
   it("admits a deck's inline scripts, which its sandboxed component frames inherit", () => {
     const policy = fileEditorPolicy({ ...input, page: DECK_EDITOR_PAGE });
     expect(policy).toContain(
@@ -167,7 +178,11 @@ describe("the editor's page", () => {
   });
 
   it("connects to the extension's own files only: a room's traffic goes through the extension", () => {
-    for (const page of [CELLS_EDITOR_PAGE, DECK_EDITOR_PAGE]) {
+    for (const page of [
+      CELLS_EDITOR_PAGE,
+      DECK_EDITOR_PAGE,
+      BOARD_EDITOR_PAGE,
+    ]) {
       const policy = fileEditorPolicy({ ...input, page });
       expect(policy).toContain("connect-src https://*.vscode-cdn.net");
       expect(policy.join(";")).not.toMatch(

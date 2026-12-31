@@ -19,6 +19,7 @@
  * - `datalayer.createLexicalInSpace` - Creates new lexical document in selected space
  * - `datalayer.newRemoteDeckPrompt` - Creates a new deck in a space and opens it
  * - `datalayer.newRemoteSpreadsheetPrompt` - Creates a new spreadsheet in a space and opens it
+ * - `datalayer.newRemoteBoardPrompt` - Creates a new board in a space and opens it
  * - `datalayer.renameItem` - Renames documents with validation and confirmation
  * - `datalayer.deleteItem` - Deletes documents with mandatory confirmation dialog
  * - `datalayer.downloadDocument` - Downloads documents to local filesystem
@@ -41,6 +42,7 @@ import {
   showTwoStepConfirmation,
 } from "../ui/dialogs/confirmationDialog";
 import {
+  BOARD_FILE,
   CELLS_FILE,
   DECK_FILE,
   type FileKindInfo,
@@ -55,13 +57,14 @@ import {
   tabsOfSpaceFile,
 } from "./spaceFileTabs";
 
-/** The commands that create a deck and a spreadsheet in a space. */
+/** The commands that create a deck, a spreadsheet and a board in a space. */
 const NEW_SPACE_FILE_COMMANDS: readonly {
   info: FileKindInfo;
   command: string;
 }[] = [
   { info: DECK_FILE, command: "datalayer.newRemoteDeckPrompt" },
   { info: CELLS_FILE, command: "datalayer.newRemoteSpreadsheetPrompt" },
+  { info: BOARD_FILE, command: "datalayer.newRemoteBoardPrompt" },
 ];
 
 /**
@@ -482,7 +485,7 @@ export function registerDocumentCommands(
   );
 
   /**
-   * Commands: datalayer.newRemoteDeckPrompt, datalayer.newRemoteSpreadsheetPrompt
+   * Commands: datalayer.newRemoteDeckPrompt, datalayer.newRemoteSpreadsheetPrompt, datalayer.newRemoteBoardPrompt
    * Create a deck or a spreadsheet in a Datalayer space and open it in its editor.
    * From a space's row the space is the row's; from anywhere else it is asked.
    */
@@ -929,7 +932,7 @@ export function registerDocumentCommands(
 
           if (supportedFiles.length === 0) {
             vscode.window.showErrorMessage(
-              "No supported files selected. A notebook (.ipynb), a document (.docs), a deck (.deck) or a spreadsheet (.cells) is copied to a space.",
+              "No supported files selected. A notebook (.ipynb), a document (.docs), a deck (.deck), a spreadsheet (.cells) or a board (.board) is copied to a space.",
             );
             return;
           }
@@ -938,7 +941,7 @@ export function registerDocumentCommands(
           const filteredCount = filesToCopy.length - supportedFiles.length;
           if (filteredCount > 0) {
             vscode.window.showWarningMessage(
-              `${filteredCount} file(s) skipped: only .ipynb, .docs, .deck and .cells files are copied to a space.`,
+              `${filteredCount} file(s) skipped: only .ipynb, .docs, .deck, .cells and .board files are copied to a space.`,
             );
           }
 

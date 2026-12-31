@@ -45,6 +45,8 @@ export enum ItemType {
   DECK = "deck",
   /** A space's spreadsheet, opened in the spreadsheet editor */
   SPREADSHEET = "spreadsheet",
+  /** A space's board, opened in the board editor */
+  BOARD = "board",
   /** Folder container */
   FOLDER = "folder",
   /** Loading indicator */
@@ -62,7 +64,7 @@ export interface SpaceItemData {
   type: ItemType;
   /** Datalayer Space model instance (for SPACE type) */
   space?: SpaceDTO;
-  /** Datalayer Notebook or Lexical model instance (for NOTEBOOK/DOCUMENT types), the deck or the spreadsheet (for DECK/SPREADSHEET types) */
+  /** Datalayer Notebook or Lexical model instance (for NOTEBOOK/DOCUMENT types), the deck, the spreadsheet or the board (for DECK/SPREADSHEET/BOARD types) */
   document?: Document | SpaceFile;
   /** The file icon of a deck or a spreadsheet, per color theme */
   icon?: { light: vscode.Uri; dark: vscode.Uri };
@@ -158,6 +160,7 @@ export class SpaceItem extends vscode.TreeItem {
       case ItemType.DOCUMENT:
       case ItemType.DECK:
       case ItemType.SPREADSHEET:
+      case ItemType.BOARD:
         // For documents, use label + space name
         // Since we can't call async methods in getTooltip
         if (this.data.spaceName) {
@@ -216,6 +219,7 @@ export class SpaceItem extends vscode.TreeItem {
         return this.getDocumentIcon();
       case ItemType.DECK:
       case ItemType.SPREADSHEET:
+      case ItemType.BOARD:
         return this.data.icon;
       case ItemType.FOLDER:
         return new vscode.ThemeIcon("folder");
@@ -302,6 +306,12 @@ export class SpaceItem extends vscode.TreeItem {
       return {
         command: "datalayer.openDocument",
         title: "Open Spreadsheet",
+        arguments: [this.data.document, this.data.spaceName],
+      };
+    } else if (this.data.type === ItemType.BOARD && this.data.document) {
+      return {
+        command: "datalayer.openDocument",
+        title: "Open Board",
         arguments: [this.data.document, this.data.spaceName],
       };
     } else if (this.data.type === ItemType.ERROR) {

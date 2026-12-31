@@ -205,7 +205,7 @@ export class TextFileSync {
 /** What a kind's page is built from. */
 export interface FileEditorPage {
   /** The kind. */
-  readonly kind: Extract<FileKind, "deck" | "cells">;
+  readonly kind: Extract<FileKind, "deck" | "cells" | "board">;
   /** The page's script, in `dist`. */
   readonly script: string;
   /** The page's title. */
@@ -217,6 +217,13 @@ export const DECK_EDITOR_PAGE: FileEditorPage = {
   kind: "deck",
   script: "deckEditor.js",
   title: "Datalayer Deck",
+};
+
+/** The board editor's page. */
+export const BOARD_EDITOR_PAGE: FileEditorPage = {
+  kind: "board",
+  script: "boardEditor.js",
+  title: "Datalayer Board",
 };
 
 /** The spreadsheet editor's page. */

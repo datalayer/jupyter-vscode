@@ -3,7 +3,7 @@
   "publisher": "Datalayer",
   "displayName": "Datalayer",
   "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -89,15 +89,16 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.3",
     "@datalayer/agent-ready": "^0.0.12",
-    "@datalayer/agent-runtimes": "^1.14.32",
+    "@datalayer/agent-runtimes": "^1.14.39",
     "@datalayer/agent-server": "^0.0.8",
-    "@datalayer/cells": "^1.0.14",
-    "@datalayer/core": "^1.3.9",
+    "@datalayer/boards": "^1.0.4",
+    "@datalayer/cells": "^1.0.21",
+    "@datalayer/core": "^1.3.11",
     "@datalayer/decks": "^1.0.48",
     "@datalayer/design": "^1.0.19",
     "@datalayer/docs": "^1.0.17",
     "@datalayer/jupyter-react": "^2.0.35",
-    "@datalayer/loro-sync": "^2.3.0",
+    "@datalayer/loro-sync": "^2.5.0",
     "@datalayer/primer-addons": "^1.0.69",
     "@datalayer/reactor": "^1.5.11",
     "@excalidraw/excalidraw": "^0.18.0",
@@ -338,6 +339,12 @@
         "icon": "$(table)"
       },
       {
+        "command": "datalayer.newLocalBoard",
+        "title": "New Board",
+        "category": "Datalayer",
+        "icon": "$(project)"
+      },
+      {
         "command": "datalayer.newRemoteDatalayerNotebookPrompt",
         "title": "New Notebook in a Space…",
         "category": "Datalayer",
@@ -360,6 +367,12 @@
         "title": "New Spreadsheet in a Space…",
         "category": "Datalayer",
         "icon": "$(table)"
+      },
+      {
+        "command": "datalayer.newRemoteBoardPrompt",
+        "title": "New Board in a Space…",
+        "category": "Datalayer",
+        "icon": "$(project)"
       },
       {
         "command": "datalayer.showNotebookControllerStatus",
@@ -736,7 +749,31 @@
         "command": "datalayer.decks.openWithAgent",
         "title": "Open the Deck with its Agent",
         "category": "Datalayer",
-        "icon": "$(sparkle)"
+        "icon": "$(robot)"
+      },
+      {
+        "command": "datalayer.docs.openWithAgent",
+        "title": "Open the Document with its Agent",
+        "category": "Datalayer",
+        "icon": "$(robot)"
+      },
+      {
+        "command": "datalayer.cells.openWithAgent",
+        "title": "Open the Spreadsheet with its Agent",
+        "category": "Datalayer",
+        "icon": "$(robot)"
+      },
+      {
+        "command": "datalayer.boards.openWithAgent",
+        "title": "Open the Board with its Agent",
+        "category": "Datalayer",
+        "icon": "$(robot)"
+      },
+      {
+        "command": "datalayer.notebook.openWithAgent",
+        "title": "Open the Notebook with its Agent",
+        "category": "Datalayer",
+        "icon": "$(robot)"
       },
       {
         "command": "datalayer.decks.stop",
@@ -1233,37 +1270,42 @@
       "view/item/context": [
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "1_create@1"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "1_create@2"
         },
         {
           "command": "datalayer.newRemoteDeckPrompt",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "1_create@3"
         },
         {
           "command": "datalayer.newRemoteSpreadsheetPrompt",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "1_create@4"
         },
         {
+          "command": "datalayer.newRemoteBoardPrompt",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
+          "group": "1_create@5"
+        },
+        {
           "command": "datalayer.openDocument",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "2_open@1"
         },
         {
           "command": "datalayer.downloadDocument",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "2_open@2"
         },
         {
           "command": "datalayer.shareItem",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "2_open@3"
         },
         {
@@ -1273,12 +1315,12 @@
         },
         {
           "command": "datalayer.renameItem",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "3_edit@1"
         },
         {
           "command": "datalayer.deleteItem",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
           "group": "3_edit@2"
         },
         {
@@ -1302,6 +1344,11 @@
           "group": "1_create"
         },
         {
+          "command": "datalayer.newRemoteBoardPrompt",
+          "when": "view == datalayerHome && viewItem == space",
+          "group": "1_create"
+        },
+        {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
           "when": "view == datalayerHome && viewItem == space",
           "group": "inline@1"
@@ -1320,6 +1367,11 @@
           "command": "datalayer.newRemoteSpreadsheetPrompt",
           "when": "view == datalayerHome && viewItem == space",
           "group": "inline@4"
+        },
+        {
+          "command": "datalayer.newRemoteBoardPrompt",
+          "when": "view == datalayerHome && viewItem == space",
+          "group": "inline@5"
         },
         {
           "command": "datalayer.runtimes.terminate",
@@ -1567,6 +1619,11 @@
           "group": "1_create@5"
         },
         {
+          "command": "datalayer.newRemoteBoardPrompt",
+          "when": "view == datalayerHome && viewItem == home-spaces && datalayer.authenticated",
+          "group": "1_create@6"
+        },
+        {
           "command": "datalayer.refreshSpaces",
           "when": "view == datalayerHome && viewItem == home-spaces",
           "group": "2_list@1"
@@ -1720,13 +1777,32 @@
           "group": "navigation@11"
         },
         {
+          "command": "datalayer.newLocalBoard",
+          "group": "navigation@12"
+        },
+        {
           "command": "datalayer.decks.openWithAgent",
           "when": "resourceExtname == .deck",
           "group": "navigation@12"
         },
         {
+          "command": "datalayer.docs.openWithAgent",
+          "when": "resourceExtname == .docs",
+          "group": "navigation@12"
+        },
+        {
+          "command": "datalayer.cells.openWithAgent",
+          "when": "resourceExtname == .cells",
+          "group": "navigation@12"
+        },
+        {
+          "command": "datalayer.boards.openWithAgent",
+          "when": "resourceExtname == .board",
+          "group": "navigation@12"
+        },
+        {
           "command": "datalayer.copyLocalFileToSpace",
-          "when": "resourceExtname == .ipynb || resourceExtname == .docs || resourceExtname == .deck || resourceExtname == .cells",
+          "when": "resourceExtname == .ipynb || resourceExtname == .docs || resourceExtname == .deck || resourceExtname == .cells || resourceExtname == .board",
           "group": "5_cutcopypaste@100"
         },
         {
@@ -1762,12 +1838,33 @@
           "group": "navigation@3"
         },
         {
+          "command": "datalayer.docs.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.lexical-editor",
+          "group": "navigation@3"
+        },
+        {
+          "command": "datalayer.cells.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.cells-editor",
+          "group": "navigation@3"
+        },
+        {
+          "command": "datalayer.boards.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.board-editor",
+          "group": "navigation@3"
+        },
+        {
+          "command": "datalayer.notebook.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.jupyter-notebook",
+          "group": "navigation@3"
+        },
+        {
           "command": "datalayer.shareItem",
           "when": "resourceScheme == datalayer && datalayer.authenticated",
           "group": "navigation@5"
         },
         {
           "command": "datalayer.agentChat.focus",
+          "when": "activeCustomEditorId != datalayer.jupyter-notebook",
           "group": "navigation"
         },
         {
@@ -2761,7 +2858,22 @@
         "datalayer.decks.path": {
           "type": "string",
           "default": "",
-          "description": "Where `decks` is (datalayer_decks 1.0.30 or later, whose server gives a deck's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_decks`. A folder's decks server is started when you open or create a deck, on a free port of 127.0.0.1, and stopped with the folder or the window."
+          "description": "Where `decks` is (datalayer_decks 1.0.30 or later, whose server gives a deck's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_decks`. A folder's decks server is started when you open a deck with its agent or create one, on a free port of 127.0.0.1, with the folder as the place its decks are kept, and stopped with the folder or the window."
+        },
+        "datalayer.docs.path": {
+          "type": "string",
+          "default": "",
+          "description": "Where `docs` is (datalayer_docs 1.0.5 or later, whose server gives a document's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_docs`. A folder's docs server is started when you open a document with its agent, on a free port of 127.0.0.1, with the folder as the place its documents are kept, and stopped with the folder or the window."
+        },
+        "datalayer.cells.path": {
+          "type": "string",
+          "default": "",
+          "description": "Where `cells` is (datalayer_cells 1.0.10 or later, whose server gives a spreadsheet's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_cells`. A folder's cells server is started when you open a spreadsheet with its agent, on a free port of 127.0.0.1, with the folder as the place its spreadsheets are kept, and stopped with the folder or the window."
+        },
+        "datalayer.boards.path": {
+          "type": "string",
+          "default": "",
+          "description": "Where `boards` is (datalayer_boards 1.0.2 or later, whose server gives a board's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_boards`. A folder's boards server is started when you open a board with its agent, on a free port of 127.0.0.1, with the folder as the place its boards are kept, and stopped with the folder or the window."
         },
         "datalayer.agentReady.url": {
           "type": "string",
@@ -2829,6 +2941,16 @@
           }
         ],
         "priority": "default"
+      },
+      {
+        "viewType": "datalayer.board-editor",
+        "displayName": "Datalayer Board",
+        "selector": [
+          {
+            "filenamePattern": "*.board"
+          }
+        ],
+        "priority": "default"
       }
     ],
     "languages": [
@@ -2859,6 +2981,19 @@
         }
       },
       {
+        "id": "datalayer-board",
+        "aliases": [
+          "Datalayer Board"
+        ],
+        "extensions": [
+          ".board"
+        ],
+        "icon": {
+          "light": "./resources/files/board-light.svg",
+          "dark": "./resources/files/board-dark.svg"
+        }
+      },
+      {
         "id": "datalayer-docs",
         "aliases": [
           "Document"
@@ -2869,6 +3004,16 @@
         "icon": {
           "light": "./resources/files/docs-light.svg",
           "dark": "./resources/files/docs-dark.svg"
+        }
+      },
+      {
+        "id": "jupyter",
+        "extensions": [
+          ".ipynb"
+        ],
+        "icon": {
+          "light": "./resources/files/notebook-light.svg",
+          "dark": "./resources/files/notebook-dark.svg"
         }
       }
     ],
@@ -2882,6 +3027,11 @@
         "language": "datalayer-cells",
         "scopeName": "source.datalayer.cells",
         "path": "./resources/syntaxes/cells.tmLanguage.json"
+      },
+      {
+        "language": "datalayer-board",
+        "scopeName": "source.datalayer.board",
+        "path": "./resources/syntaxes/board.tmLanguage.json"
       },
       {
         "language": "datalayer-docs",

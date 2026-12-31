@@ -39,6 +39,7 @@ import {
   modeSaid,
   SESSION_MODES,
   type SessionMode,
+  UNNAMED_SESSION,
 } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import type {
   ListedSession,
@@ -228,7 +229,7 @@ export function groupByApplication(
  * @returns The words the tree shows on the row.
  */
 export function rowLabel(row: SessionRow): string {
-  return row.name || row.uid;
+  return row.name || UNNAMED_SESSION;
 }
 
 /**
@@ -639,7 +640,7 @@ export function attentionRowsOf(
 ): SessionAttention[] {
   return listed.map(({ row }) => ({
     key: row.uid,
-    name: row.name || row.uid,
+    name: row.name || UNNAMED_SESSION,
     agent: row.agent,
     state: row.state,
     turn: row.turn,

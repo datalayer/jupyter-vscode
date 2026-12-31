@@ -5,10 +5,11 @@
  */
 
 /**
- * The three kinds of Datalayer files the editor opens with an editor of
- * their own: a deck (`.deck`, the YAML of its specification), a spreadsheet
- * (`.cells`, the workbook's JSON) and a document (`.docs`, JSON holding the
- * Lexical editor state). One table names each kind's extension, its custom
+ * The kinds of Datalayer files the editor opens with an editor of their
+ * own: a deck (`.deck`, the YAML of its specification), a spreadsheet
+ * (`.cells`, the workbook's JSON), a board (`.board`, the YAML of its
+ * columns and cards) and a document (`.docs`, JSON holding the Lexical
+ * editor state). One table names each kind's extension, its custom
  * editor and the command that creates one (`ui/files/fileStarters` says
  * what a new file holds).
  *
@@ -18,7 +19,7 @@
  */
 
 /** A kind of Datalayer file. */
-export type FileKind = "deck" | "cells" | "docs";
+export type FileKind = "deck" | "cells" | "board" | "docs";
 
 /** What the editor knows of a kind of file. */
 export interface FileKindInfo {
@@ -56,6 +57,16 @@ export const CELLS_FILE: FileKindInfo = {
   newCommand: "datalayer.newLocalSpreadsheet",
 };
 
+/** A board file: `<name>.board`. */
+export const BOARD_FILE: FileKindInfo = {
+  kind: "board",
+  extension: ".board",
+  viewType: "datalayer.board-editor",
+  languageId: "datalayer-board",
+  noun: "board",
+  newCommand: "datalayer.newLocalBoard",
+};
+
 /** A document file: `<name>.docs`. */
 export const DOCS_FILE: FileKindInfo = {
   kind: "docs",
@@ -70,6 +81,7 @@ export const DOCS_FILE: FileKindInfo = {
 export const FILE_KINDS: readonly FileKindInfo[] = [
   DECK_FILE,
   CELLS_FILE,
+  BOARD_FILE,
   DOCS_FILE,
 ];
 
@@ -78,7 +90,7 @@ export const FILE_KINDS: readonly FileKindInfo[] = [
  *
  * @param name - A file's name or path.
  *
- * @returns The kind, or undefined when the name is none of the three.
+ * @returns The kind, or undefined when the name is none of them.
  */
 export function fileKindOf(name: string): FileKindInfo | undefined {
   const lower = name.toLowerCase();
@@ -133,36 +145,4 @@ export function untitledNameOf(
       return name;
     }
   }
-}
-
-/** A segment of a deck id, as the decks server's store takes it. */
-const DECK_ID_SEGMENT = /^[a-z0-9][a-z0-9._-]{0,63}$/;
-
-/**
- * The id the decks server of a folder knows a deck file by: `slug` for
- * `<folder>/slug.deck`, `collection/slug` for `<folder>/collection/slug.deck`.
- *
- * @param folder - The workspace folder's path.
- * @param file - The deck file's path.
- *
- * @returns The id, or undefined when the server does not serve the file: it
- * is not a `.deck` file, lies outside the folder or deeper than one
- * collection, or its name is not one the store takes.
- */
-export function deckIdOfFile(folder: string, file: string): string | undefined {
-  const root = folder.replace(/\\/g, "/").replace(/\/+$/, "");
-  const path = file.replace(/\\/g, "/");
-  if (
-    !path.startsWith(`${root}/`) ||
-    !path.toLowerCase().endsWith(DECK_FILE.extension)
-  ) {
-    return undefined;
-  }
-  const parts = path
-    .slice(root.length + 1, path.length - DECK_FILE.extension.length)
-    .split("/");
-  if (parts.length > 2 || !parts.every((part) => DECK_ID_SEGMENT.test(part))) {
-    return undefined;
-  }
-  return parts.join("/");
 }

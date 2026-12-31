@@ -78,6 +78,7 @@ const SPACES_COMMANDS = [
   "datalayer.newRemoteLexicalDocumentPrompt",
   "datalayer.newRemoteDeckPrompt",
   "datalayer.newRemoteSpreadsheetPrompt",
+  "datalayer.newRemoteBoardPrompt",
   "datalayer.refreshSpaces",
   "datalayer.openDocument",
   "datalayer.renameItem",
@@ -557,14 +558,15 @@ describe("the spaces, moved from Agent Studio to Home", () => {
       .map((entry) => entry.command)
       .sort();
 
-  it("keep every action of a notebook, a document, a space and a project, in the Home view, a deck and a spreadsheet with them", () => {
+  it("keep every action of a notebook, a document, a space and a project, in the Home view, a deck, a spreadsheet and a board with them", () => {
     expect(
       inHome(
-        "(viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+        "(viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet || viewItem == board)",
       ),
     ).toEqual([
       "datalayer.deleteItem",
       "datalayer.downloadDocument",
+      "datalayer.newRemoteBoardPrompt",
       "datalayer.newRemoteDatalayerNotebookPrompt",
       "datalayer.newRemoteDeckPrompt",
       "datalayer.newRemoteLexicalDocumentPrompt",
@@ -578,17 +580,18 @@ describe("the spaces, moved from Agent Studio to Home", () => {
       rows.filter((entry) =>
         /viewItem == (notebook|document)\b/.test(entry.when ?? ""),
       ),
-    ).toHaveLength(9);
+    ).toHaveLength(10);
     expect([...new Set(inHome("viewItem == space"))]).toEqual([
+      "datalayer.newRemoteBoardPrompt",
       "datalayer.newRemoteDatalayerNotebookPrompt",
       "datalayer.newRemoteDeckPrompt",
       "datalayer.newRemoteLexicalDocumentPrompt",
       "datalayer.newRemoteSpreadsheetPrompt",
       "datalayer.shareItem",
     ]);
-    // Each of the four that create, in line on the row and in its menu;
+    // Each of the five that create, in line on the row and in its menu;
     // Share in the menu.
-    expect(inHome("viewItem == space")).toHaveLength(9);
+    expect(inHome("viewItem == space")).toHaveLength(11);
     expect(
       rows
         .filter((entry) =>
@@ -619,6 +622,7 @@ describe("the spaces, moved from Agent Studio to Home", () => {
       ["datalayer.newRemoteLexicalDocumentPrompt", "1_create@3"],
       ["datalayer.newRemoteDeckPrompt", "1_create@4"],
       ["datalayer.newRemoteSpreadsheetPrompt", "1_create@5"],
+      ["datalayer.newRemoteBoardPrompt", "1_create@6"],
       ["datalayer.refreshSpaces", "2_list@1"],
     ]);
   });
@@ -636,6 +640,7 @@ describe("the spaces, moved from Agent Studio to Home", () => {
     );
     expect(placesOf("datalayer.newRemoteDeckPrompt")).toEqual(places);
     expect(placesOf("datalayer.newRemoteSpreadsheetPrompt")).toEqual(places);
+    expect(placesOf("datalayer.newRemoteBoardPrompt")).toEqual(places);
     const titles = new Map(
       contributes.commands.map((one) => [one.command, one.title]),
     );
@@ -692,6 +697,8 @@ describe("the spaces, moved from Agent Studio to Home", () => {
       "RemoteLexicalDocument",
       "RemoteDeck",
       "RemoteSpreadsheet",
+      "RemoteBoard",
+      "viewItem == board",
       "viewItem == deck",
       "viewItem == spreadsheet",
     ]) {

@@ -41,6 +41,7 @@ import {
   homeSessionsOf,
   pauseSession,
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
+import { UNNAMED_SESSION } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import {
   heldElsewhere,
   type SessionEntry,
@@ -351,7 +352,7 @@ export class AgentsHome {
     if (!session || !entry || !session.actions.includes(action)) {
       return `${session?.name || key} does not offer ${action} now: refresh, then try again.`;
     }
-    const name = session.name || session.uid;
+    const name = session.name || UNNAMED_SESSION;
     if (action === "open") {
       await openSessionInChat(openSessionRequestOf(entry.place, entry.row));
       return "";

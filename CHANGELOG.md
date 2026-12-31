@@ -2,6 +2,25 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.26] - 2026-12-31
+
+### Added
+
+- **Open … with its Agent, in every editor**: the notebook, the document, the deck, the spreadsheet and the board editors each have the action in their title bar, all with the same robot icon. A document, a spreadsheet and a board open on their folder's own server (`docs server`, `cells server`, `boards server`: datalayer_docs 1.0.5, datalayer_cells 1.0.10, datalayer_boards 1.0.2 or later, found as `decks` is, their path settable in `datalayer.docs.path`, `datalayer.cells.path` and `datalayer.boards.path`), in a tab with the agent that writes them, as a deck does; a notebook's robot opens the Datalayer Chat. The command is in the Explorer menu of a `.docs`, a `.cells` and a `.board` file too
+- **Boards**: a `.board` file opens in a board editor of its own, columns of cards drawn by `@datalayer/boards`. Add a card, drag it to another column, open it to write its description, its tags, the people it is assigned to and its comments; add, rename, move and delete columns. The file is YAML: it is saved, reverted and compared as any file of VS Code is, and a change made to it outside the editor (an agent, `git`) is drawn at once. **Datalayer: New Board** creates one, with three columns (To do, In progress, Done)
+- **Boards of a space**: the Home view lists the boards of a space beside its decks and spreadsheets, **New Board in a Space…** creates one, and a board opened from there is edited with whoever else has it open, in its room: the people on it and the card each has open are at the top of the board. Rename, delete, download, share and **Copy to a Datalayer Space** work as for a deck, and **Share** is at the end of the board's header. The Home page's **New** button creates a board too. `@datalayer/boards` 1.0.4, `@datalayer/core` 1.3.11, `@datalayer/loro-sync` 2.5.0
+
+### Changed
+
+- **People and Share, at the same place in every editor**: the faces of who has the item open, then **Share**, end the first row of the editor at its right edge. The document's were on a row of their own above its toolbar: they end the toolbar now, as the notebook's do, and the notebook's faces are the size of the others'. The spreadsheet's faces were a row below its Share button, and the board's had undo and redo between them and Share: both are just before Share now (`@datalayer/cells` 1.0.21, `@datalayer/boards` 1.0.4)
+- The Datalayer Chat button of the editors' title bars is not shown on a notebook, whose robot opens it
+- **A session with no name is called _Unnamed session_** everywhere: the Sessions group, the Home page, the chat's header, the pick of **Join a Team Session with Copilot**, the questions asked before a fork or an end, and the Share dialog. It was shown by its uid, as _This session_ or as _A conversation_. `@datalayer/agent-runtimes` 1.14.39
+- **The notebook's file icon** is drawn in the green of the deck's, the spreadsheet's, the board's and the document's, where the file icon theme has no notebook icon of its own. The default theme (Seti) has one, blue, and keeps it: an extension cannot replace an icon of the theme you chose
+
+### Fixed
+
+- **Open the Deck with its Agent** opened a server that kept its decks in `~/.datalayer/decks`: the deck of your folder was not found there. The decks server is started with the folder as the place its decks are kept, so the deck opened with its agent is the file of the editor, and **New Deck on the Decks Server…** writes a `.deck` file of the folder
+
 ## [0.1.25] - 2026-12-31
 
 ### Added

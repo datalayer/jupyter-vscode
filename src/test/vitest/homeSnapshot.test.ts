@@ -473,12 +473,13 @@ describe("the agents and sessions' messages", () => {
     expect(pageMessageOf({ type: "new-file", kind: "docs" })).toBeUndefined();
   });
 
-  it("takes a new document, notebook, spreadsheet or deck, and no other", () => {
+  it("takes a new document, notebook, spreadsheet, deck or board, and no other", () => {
     expect(HOME_ARTIFACTS.map((each) => each.artifact)).toEqual([
       "document",
       "notebook",
       "spreadsheet",
       "deck",
+      "board",
     ]);
     for (const { artifact } of HOME_ARTIFACTS) {
       expect(pageMessageOf({ type: "new", artifact })).toEqual({

@@ -60,6 +60,7 @@ import {
 } from "./agentServer";
 import { AgentsHome } from "./agentsHome";
 import { registerAppsCommands } from "./apps";
+import { registerArtifactAgentCommands } from "./artifactAgents";
 import { registerAuthCommands } from "./auth";
 import { registerCreateCommands } from "./create";
 import { registerDatasourcesCommands } from "./datasources";
@@ -308,6 +309,8 @@ export function registerAllCommands(
   registerLocalRuntimeCommands(context, services.localRuntimes);
   // Decks in an editor tab, each folder's decks server a managed process.
   registerDecksCommands(context, new DecksServerService());
+  // Open … with its Agent for the documents, the spreadsheets, the boards and the notebooks.
+  registerArtifactAgentCommands(context);
   registerSessionsCommands(context, {
     authProvider: services.authProvider,
     datalayer: getServiceContainer().datalayer,

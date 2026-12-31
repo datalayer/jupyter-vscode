@@ -77,7 +77,8 @@ import { InternalCommandsPlugin } from "./plugins/InternalCommandsPlugin";
 import { ContextMenuPlugin } from "./plugins/ContextMenuPlugin";
 import type { OutlineUpdateMessage } from "../types/messages";
 import { vsCodeAPI } from "../services/messageHandler";
-import { SHARE_MESSAGE, ShareButton } from "../components/ShareButton";
+import { RoomPeople } from "../components/RoomPeople";
+import { SHARE_MESSAGE } from "../components/ShareButton";
 
 /**
  * Debug plugin to trace slash command (ComponentPickerMenuPlugin) behavior.
@@ -753,28 +754,37 @@ function LexicalEditorInner({
   // What the door said when it refused, or why the room stopped for good.
   const refusal: string | undefined = collaboration?.error ?? state.error;
 
+  // The people in the room and its access, then Share: the last thing of
+  // the document's first row, at its right edge, as in the other editors.
+  // The people are drawn there by the room itself (`header`).
+  const roomPeople = (
+    <RoomPeople
+      testId="document-room"
+      onShare={() => vsCodeAPI.postMessage(SHARE_MESSAGE)}
+    >
+      <div
+        ref={setHeader}
+        data-testid="document-room-people"
+        style={{ display: "flex", alignItems: "center" }}
+      />
+    </RoomPeople>
+  );
+
   return (
     <EditorCollaborationContext.Provider value={state}>
-      {collaborative && (
-        // The document's header: the people in the room and its access,
-        // then Share at the right edge.
+      {collaborative && !showToolbar && (
+        // No toolbar to end with them: the people and Share have a row of
+        // their own, at its right edge.
         <div
           className="editor-collaboration"
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
-            gap: 8,
-            minHeight: 28,
-            padding: "4px 8px",
+            minHeight: 32,
           }}
         >
-          <div
-            ref={setHeader}
-            data-testid="document-room-people"
-            style={{ display: "flex", alignItems: "center" }}
-          />
-          <ShareButton onShare={() => vsCodeAPI.postMessage(SHARE_MESSAGE)} />
+          {roomPeople}
         </div>
       )}
       {(showToolbar || collaborative) && (
@@ -799,6 +809,7 @@ function LexicalEditorInner({
               selectedRuntime={selectedRuntime}
               showRuntimeSelector={showRuntimeSelector}
               showCollaborativeLabel={collaborative}
+              {...(collaborative ? { roomPeople } : {})}
               showCommentsPanel={showComments}
               onToggleComments={toggleComments}
               lexicalId={lexicalId || undefined}

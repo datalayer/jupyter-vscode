@@ -18,6 +18,7 @@ import {
   FileIcon,
   FileMediaIcon,
   type Icon,
+  ProjectIcon,
   RowsIcon,
   TableIcon,
 } from "@primer/octicons-react";
@@ -33,9 +34,10 @@ const ARTIFACT_ICONS: Record<HomeArtifact, Icon> = {
   notebook: RowsIcon,
   spreadsheet: TableIcon,
   deck: FileMediaIcon,
+  board: ProjectIcon,
 };
 
-/** The menu: document, notebook, spreadsheet, deck; built once. */
+/** The menu: document, notebook, spreadsheet, deck, board; built once. */
 const NEW_OPTIONS = HOME_ARTIFACTS.map(({ artifact, label }) => ({
   value: artifact,
   label,

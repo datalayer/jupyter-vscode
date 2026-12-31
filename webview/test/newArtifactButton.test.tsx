@@ -49,7 +49,7 @@ for (const root of [Document.prototype, ShadowRoot.prototype]) {
 }
 
 describe("NewArtifactButton", () => {
-  it("creates a document, and from its menu a notebook, a spreadsheet or a deck, in that order", () => {
+  it("creates a document, and from its menu a notebook, a spreadsheet, a deck or a board, in that order", () => {
     const post = vi.fn<(message: HomePageMessage) => void>();
     render(
       <ThemeProvider>
@@ -70,8 +70,14 @@ describe("NewArtifactButton", () => {
       "New notebook",
       "New spreadsheet",
       "New deck",
+      "New board",
     ]);
     fireEvent.click(items[3]);
     expect(post).toHaveBeenLastCalledWith({ type: "new", artifact: "deck" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Create another kind" }),
+    );
+    fireEvent.click(screen.getAllByRole("menuitemradio")[4]);
+    expect(post).toHaveBeenLastCalledWith({ type: "new", artifact: "board" });
   });
 });

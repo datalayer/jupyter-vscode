@@ -5,7 +5,7 @@
  */
 
 /**
- * What a new deck, spreadsheet or document holds: the text its editor
+ * What a new deck, spreadsheet, board or document holds: the text its editor
  * writes into a file opened empty.
  *
  * Pure: no `vscode`, no React.
@@ -54,6 +54,26 @@ export function starterDeckOf(title: string): Record<string, unknown> {
           "Three steps: replace these slides, write the notes, then rehearse.",
       },
     ],
+  };
+}
+
+/**
+ * The board a new `.board` file holds: three columns and no card, as a
+ * board created in a space starts.
+ *
+ * @param title - What is written above the columns.
+ *
+ * @returns The specification, as the object its YAML is written from.
+ */
+export function starterBoardOf(title: string): Record<string, unknown> {
+  return {
+    board: { title },
+    columns: [
+      { id: "todo", name: "To do" },
+      { id: "doing", name: "In progress" },
+      { id: "done", name: "Done" },
+    ],
+    cards: [],
   };
 }
 
@@ -109,7 +129,7 @@ export function starterDocumentOf(title: string): Record<string, unknown> {
  * @param info - The kind.
  * @param name - The file's name, which titles it.
  *
- * @returns The file's content: YAML for a deck, JSON for the two others.
+ * @returns The file's content: YAML for a deck and a board, JSON for the two others.
  */
 export function starterTextOf(info: FileKindInfo, name: string): string {
   const title = titleOf(name);
@@ -118,6 +138,8 @@ export function starterTextOf(info: FileKindInfo, name: string): string {
       return stringify(starterDeckOf(title));
     case "cells":
       return `${JSON.stringify(STARTER_WORKBOOK, null, 2)}\n`;
+    case "board":
+      return stringify(starterBoardOf(title));
     case "docs":
       return `${JSON.stringify({ title, content: starterDocumentOf(title) }, null, 2)}\n`;
   }

@@ -21,6 +21,7 @@
 import * as vscode from "vscode";
 
 import {
+  BOARD_FILE,
   CELLS_FILE,
   DECK_FILE,
   type FileKindInfo,
@@ -101,7 +102,7 @@ export function registerCreateCommands(context: vscode.ExtensionContext): void {
     ),
   );
 
-  for (const info of [DECK_FILE, CELLS_FILE]) {
+  for (const info of [DECK_FILE, CELLS_FILE, BOARD_FILE]) {
     context.subscriptions.push(
       vscode.commands.registerCommand(
         info.newCommand,

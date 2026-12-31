@@ -32,6 +32,7 @@ export const SHARE_KINDS = [
   "document",
   "deck",
   "spreadsheet",
+  "board",
   "space",
 ] as const;
 
@@ -54,6 +55,7 @@ export const SHARE_LABELS: Record<ShareKind, string> = {
   document: "Document",
   deck: "Deck",
   spreadsheet: "Spreadsheet",
+  board: "Board",
   space: "Space",
 };
 
@@ -61,7 +63,7 @@ export const SHARE_LABELS: Record<ShareKind, string> = {
 export const SHARE_WORDS = {
   signedOut: "Sign in to Datalayer to see who this is shared with.",
   nothing:
-    "Open a notebook, a document, a deck or a spreadsheet of a Datalayer space, or pick one in the Spaces view, to share it.",
+    "Open a notebook, a document, a deck, a spreadsheet or a board of a Datalayer space, or pick one in the Spaces view, to share it.",
   /**
    * The title of the sharing panel of an item.
    *
@@ -92,7 +94,9 @@ export function shareRequestUrl(
         ? "notebooks"
         : target.kind === "deck"
           ? "decks"
-          : "lexicals";
+          : target.kind === "board"
+            ? "boards"
+            : "lexicals";
   return `${spacerUrl.replace(/\/+$/, "")}/api/spacer/v1/${collection}/${encodeURIComponent(target.uid)}/sharing`;
 }
 
@@ -102,6 +106,7 @@ const KIND_OF_EXTENSION: ReadonlyArray<readonly [string, ShareKind]> = [
   [".docs", "document"],
   [".deck", "deck"],
   [".cells", "spreadsheet"],
+  [".board", "board"],
 ];
 
 /**

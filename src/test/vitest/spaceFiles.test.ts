@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BOARD_ITEM_TYPE,
   DECK_ITEM_TYPE,
   itemTypeOf,
   renamedSpaceFilePath,
@@ -28,7 +29,12 @@ import {
   SpaceFiles,
   SPREADSHEET_ITEM_TYPE,
 } from "../../services/documents/spaceFiles";
-import { CELLS_FILE, DECK_FILE, fileKindOf } from "../../ui/files/fileKinds";
+import {
+  BOARD_FILE,
+  CELLS_FILE,
+  DECK_FILE,
+  fileKindOf,
+} from "../../ui/files/fileKinds";
 import { STARTER_WORKBOOK } from "../../ui/files/fileStarters";
 
 const SPACER = "https://spacer.example";
@@ -55,8 +61,10 @@ function stubbed(
 }
 
 describe("a space file's kind", () => {
-  it("is a deck or a spreadsheet, by the item type Spacer names", () => {
-    expect(SPACE_FILE_KINDS).toEqual([DECK_FILE, CELLS_FILE]);
+  it("is a deck, a spreadsheet or a board, by the item type Spacer names", () => {
+    expect(SPACE_FILE_KINDS).toEqual([DECK_FILE, CELLS_FILE, BOARD_FILE]);
+    expect(itemTypeOf(BOARD_FILE)).toBe(BOARD_ITEM_TYPE);
+    expect(spaceFileKindOf("board")).toBe(BOARD_FILE);
     expect(itemTypeOf(DECK_FILE)).toBe(DECK_ITEM_TYPE);
     expect(itemTypeOf(CELLS_FILE)).toBe(SPREADSHEET_ITEM_TYPE);
     expect(spaceFileKindOf("deck")).toBe(DECK_FILE);
@@ -287,6 +295,7 @@ describe("the decks and the spreadsheets of a space, on Spacer", () => {
           },
           { uid: "01DOC", type_s: "document", name_t: "Notes" },
           { uid: "01CELLS", type_s: "spreadsheet", name_t: "Budget" },
+          { uid: "01BOARD", type_s: "board", name_t: "Launch" },
           { type_s: "deck", name_t: "No uid" },
         ],
       },
@@ -305,8 +314,64 @@ describe("the decks and the spreadsheets of a space, on Spacer", () => {
     ).toEqual([
       ["01DECK", "deck", "Roadmap.deck", "Q3"],
       ["01CELLS", "spreadsheet", "Budget.cells", ""],
+      ["01BOARD", "board", "Launch.board", ""],
     ]);
     expect(listed.every((file) => file instanceof SpaceFile)).toBe(true);
+  });
+
+  it("create, read, save and rename a board on its own routes, as YAML", async () => {
+    const yaml = "board:\n  title: Launch\ncolumns: []\ncards: []\n";
+    const { files, sent } = stubbed([
+      { success: true, board: { uid: "01BOARD", name_t: "Launch" } },
+      {
+        success: true,
+        board: { uid: "01BOARD", type_s: "board", model_s: yaml },
+      },
+      { success: true },
+      { success: true },
+    ]);
+    const board = await files.create(BOARD_FILE, "01SPACE", "Launch", "");
+    const form = sent[0]?.body as FormData;
+    expect([sent[0]?.url, sent[0]?.method]).toEqual([`${API}/boards`, "POST"]);
+    expect(
+      ["spaceId", "name", "boardType", "deckType", "file"].map((field) =>
+        form.get(field),
+      ),
+    ).toEqual(["01SPACE", "Launch", "board", null, null]);
+    expect([board.uid, board.type, board.fileName]).toEqual([
+      "01BOARD",
+      "board",
+      "Launch.board",
+    ]);
+    expect(await files.read(BOARD_FILE, "01BOARD")).toBe(yaml);
+    expect([sent[1]?.url, sent[1]?.method]).toEqual([
+      `${API}/boards/01BOARD`,
+      "GET",
+    ]);
+    await files.save(BOARD_FILE, "01BOARD", yaml);
+    expect(sent[2]).toMatchObject({
+      url: `${API}/boards/01BOARD/model`,
+      method: "PUT",
+      body: yaml,
+      headers: { "Content-Type": "application/yaml" },
+    });
+    await files.rename(BOARD_FILE, "01BOARD", "Launch plan", "");
+    expect(sent[3]).toMatchObject({
+      url: `${API}/boards/01BOARD`,
+      method: "PUT",
+      body: { name: "Launch plan", description: "" },
+    });
+  });
+
+  it("names the board room of a board of a space", () => {
+    expect(
+      spaceFileRoomOf("datalayer", "/Growth/01BOARD/Launch.board"),
+    ).toEqual({ kind: "board", uid: "01BOARD" });
+    expect(spaceFileRoomOf("file", "/work/launch.board")).toBeUndefined();
+    expect(spaceFileCopyOf("plans/launch.board")).toEqual({
+      info: BOARD_FILE,
+      name: "launch",
+    });
   });
 
   it("create a deck from Spacer's starter: no file is sent", async () => {

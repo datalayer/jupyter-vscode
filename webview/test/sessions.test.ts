@@ -220,7 +220,7 @@ describe("the rows of two places", () => {
     const [open, clone] = listedSessionsOf(RECORDED);
     const [held] = listedSessionsOf(HELD);
     expect(rowLabel(open!.row)).toBe("The refactor");
-    expect(rowLabel(held!.row)).toBe("7d2c4b10");
+    expect(rowLabel(held!.row)).toBe("Unnamed session");
     expect(rowDescription(open!.row)).toBe(
       "Open · Team mode · shield-mvp-codex (codex) · 5 turns · not held",
     );
@@ -506,7 +506,7 @@ describe("the sessions as the status bar watches them", () => {
       },
       {
         key: "s-2",
-        name: "s-2",
+        name: "Unnamed session",
         agent: "desk",
         state: "paused",
         turn: "",

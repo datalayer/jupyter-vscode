@@ -59,6 +59,7 @@ export const DOCUMENT_ROOM_KINDS = [
   "deck",
   "spreadsheet",
   "notebook",
+  "board",
 ] as const;
 
 /** The kind of a room: the kind of the item edited in it. */

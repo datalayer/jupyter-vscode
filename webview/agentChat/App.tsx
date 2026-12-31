@@ -21,6 +21,7 @@
  * @module webview/agentChat/App
  */
 
+import { UNNAMED_SESSION } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import React, {
   Component,
   Suspense,
@@ -898,7 +899,7 @@ function AppInner(props: AppProps): React.JSX.Element {
             &#x2190; All agents
           </button>
           <span style={sessionNameStyle} title={opened.name}>
-            {opened.name || "This session"}
+            {opened.name || UNNAMED_SESSION}
           </span>
           <span style={sessionStateStyle}>{opened.state}</span>
         </div>
