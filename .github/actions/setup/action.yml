@@ -55,10 +55,17 @@ runs:
           sudo apt-get install -y libsecret-1-dev
         fi
 
+    # Tried twice: the install scripts of some packages download binaries
+    # (onnxruntime-node), and a connection that times out fails the install.
     - name: Install dependencies
       if: steps.restore.outputs.cache-hit != 'true'
       shell: bash
-      run: npm install -g npm@11 && npm install --ignore-engines
+      run: |
+        npm install -g npm@11
+        npm install --ignore-engines || {
+          echo "::warning::npm install failed; trying once more."
+          npm install --ignore-engines
+        }
 
     - name: Save node_modules
       if: steps.restore.outputs.cache-hit != 'true'
