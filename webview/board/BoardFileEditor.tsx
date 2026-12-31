@@ -38,6 +38,7 @@ import {
   FileRoomNotice,
   followsRoom,
   giveRoomBack,
+  ShareFileButton,
   useFileRoom,
 } from "../files/FileRoom";
 import { NotThisFile } from "../files/NotThisFile";
@@ -212,7 +213,9 @@ export function BoardFileEditor(): React.JSX.Element {
           // the file gave anew, is drawn again.
           key={room ? "room" : `file-${shown.load}`}
           defaultValue={shown.spec}
-          {...(room ? { collaboration: room } : {})}
+          {...(room
+            ? { collaboration: room, actions: <ShareFileButton /> }
+            : {})}
           onChange={onChange}
           author={door?.collaboration?.user.name}
         />

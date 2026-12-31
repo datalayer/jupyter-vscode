@@ -2,12 +2,12 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
-## [Unreleased]
+## [0.1.26] - 2026-12-31
 
 ### Added
 
 - **Boards**: a `.board` file opens in a board editor of its own, columns of cards drawn by `@datalayer/boards`. Add a card, drag it to another column, open it to write its description, its tags, the people it is assigned to and its comments; add, rename, move and delete columns. The file is YAML: it is saved, reverted and compared as any file of VS Code is, and a change made to it outside the editor (an agent, `git`) is drawn at once. **Datalayer: New Board** creates one, with three columns (To do, In progress, Done)
-- **Boards of a space**: the Home view lists the boards of a space beside its decks and spreadsheets, **New Board in a Space…** creates one, and a board opened from there is edited with whoever else has it open, in its room: the people on it and the card each has open are at the top of the board. Rename, delete, download, share and **Copy to a Datalayer Space** work as for a deck. `@datalayer/loro-sync` 2.5.0
+- **Boards of a space**: the Home view lists the boards of a space beside its decks and spreadsheets, **New Board in a Space…** creates one, and a board opened from there is edited with whoever else has it open, in its room: the people on it and the card each has open are at the top of the board. Rename, delete, download, share and **Copy to a Datalayer Space** work as for a deck, and **Share** is at the end of the board's header. The Home page's **New** button creates a board too. `@datalayer/boards` 1.0.3, `@datalayer/core` 1.3.11, `@datalayer/loro-sync` 2.5.0
 
 ## [0.1.25] - 2026-12-31
 
