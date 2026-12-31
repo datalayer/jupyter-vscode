@@ -1,5 +1,6 @@
 # === Build/dev artifacts ===
 .vscode/**
+.github/**
 .vscode-test/**
 .webpack-cache/**
 out/**

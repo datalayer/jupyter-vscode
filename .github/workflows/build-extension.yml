@@ -114,6 +114,14 @@ jobs:
             exit 1
           fi
 
+          # The repository's .github folder (workflows, CI scripts) is not part
+          # of the extension: .vscodeignore leaves it out, and it stays out.
+          if unzip -Z1 "$VSIX_FILE" | grep -q '^extension/\.github/'; then
+            echo "Error: the extension package carries the repository's .github folder:"
+            unzip -Z1 "$VSIX_FILE" | grep '^extension/\.github/'
+            exit 1
+          fi
+
           echo "✅ Extension package validation successful"
 
       # A VSIX is a ZIP already: stored as it is.
