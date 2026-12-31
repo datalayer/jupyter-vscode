@@ -263,7 +263,12 @@ async function main() {
   const total = Math.round((Date.now() - startedAt) / 1000);
   console.log(`  total: ${total} s, ${JOBS} at a time`);
 
-  if (!failed) {
+  if (report.length !== selected.length && !failed) {
+    console.error(
+      `\n${report.length} of ${selected.length} webpack configs were built.`,
+    );
+    process.exitCode = 1;
+  } else if (!failed) {
     console.log("\nAll webpack configs built successfully.");
   }
 }
