@@ -206,15 +206,21 @@ jobs:
             >
             > Build successful • Commit [`${{ github.event.pull_request.head.sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.event.pull_request.head.sha }}) • [View workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
 
+  # No `needs`: the job starts with the run, gets its runner and installs VS
+  # Code while the VSIX is built, then waits for its upload. With `needs` the
+  # runner was asked for once the build had ended (20 to 45 seconds), and the
+  # set-up came after.
   vsix-smoke-test:
     name: VSIX Smoke Test (${{ matrix.os }})
-    needs: build
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 40
+    permissions:
+      contents: read # Required for actions/checkout
+      actions: read # The build job's steps, and its artifact
 
     steps:
       - name: Checkout repository
@@ -225,21 +231,11 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Download universal extension artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: vsix-universal
-          path: ./artifacts
-
       # The smoke tests extract the VSIX with unzip, which the
       # windows-2025-vs2026 image no longer carries in Git Bash.
       - name: Install unzip (Windows only)
         if: runner.os == 'Windows'
         run: choco install unzip -y --no-progress
-
-      - name: Run smoke tests
-        run: bash .github/scripts/run-smoke-tests.sh ./artifacts/*.vsix
-        shell: bash
 
       # The current stable VS Code, as its users have it.
       - name: Install VS Code (Ubuntu)
@@ -275,6 +271,23 @@ jobs:
           cli="$(cygpath -w "$RUNNER_TEMP/vscode/bin/code.cmd")"
           echo "VSCODE_CLI=$cli" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/vscode/bin/code.cmd" --version
+        shell: bash
+
+      # Fails when the build did.
+      - name: Wait for the universal VSIX
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/wait-for-step.mjs "Build Universal VSIX" "Upload universal VSIX artifact"
+        shell: bash
+
+      - name: Download universal extension artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: vsix-universal
+          path: ./artifacts
+
+      - name: Run smoke tests
+        run: bash .github/scripts/run-smoke-tests.sh ./artifacts/*.vsix
         shell: bash
 
       - name: Run VSIX activation test (Ubuntu with xvfb)

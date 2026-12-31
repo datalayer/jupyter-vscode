@@ -178,6 +178,7 @@ A run is meant to end in under five minutes. What makes it so:
 - **webpack's work is cached** in the build job (`WEBPACK_CACHE_DIR`, read in `webpack.config.js`): with everything read back the thirteen bundles take under a minute, with nothing about six. A change under `webview/` or to a bundled dependency rebuilds its bundles only.
 - **`WEBPACK_JOBS`** (`scripts/build-webpack.js`) builds several bundles at once on a runner; the default, one at a time, is for a developer's machine.
 - **Every night** (03:07 UTC) Tests and Build - Extension run on a fresh install with no webpack cache, as a release does: they make the day's caches, and show a dependency's release that breaks the build before a release meets it.
+- **The smoke jobs start with the run**, not after the build: each gets its runner and installs VS Code while the VSIX is built, then waits for its upload (`.github/scripts/wait-for-step.mjs`) and fails if the build did.
 - A release reads no cache.
 
 ## Key Patterns
