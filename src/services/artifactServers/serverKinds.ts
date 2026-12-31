@@ -20,6 +20,11 @@
  * `portable/decksServer.ts`, shared with Datalayer Desktop; the three
  * others are made by `serverKindOf` from the same pieces.
  *
+ * A server keeps things of its own beside the files (backups, the
+ * rooms of open files). They go to a state directory under the extension's
+ * storage (`stateDirectoryOf`), named to every command of the kind by a
+ * variable (`stateVariableOf`), so the folder holds its files only.
+ *
  * Pure: no `vscode`.
  *
  * @module services/artifactServers/serverKinds
@@ -51,6 +56,8 @@ import {
   TRIMMED_VARIABLES,
   versionOf,
 } from "@datalayer/agent-runtimes/lib/portable/localRuntime";
+import { createHash } from "crypto";
+import * as path from "path";
 
 import { DECKS_AGENT_COMMAND } from "../../commands/decksIds";
 import {
@@ -194,6 +201,69 @@ export function serverArgumentsOf(
   return [...decksServerArguments(port), directoryOptionOf(kind), folder];
 }
 
+/**
+ * The variable that tells a kind's command where its state is kept: the
+ * backups and the rooms, which are otherwise written in the folder.
+ *
+ * @param kind - The kind whose command reads the variable.
+ *
+ * @returns The variable's name: `DATALAYER_DECKS_STATE_DIR` for the decks.
+ */
+export function stateVariableOf(kind: Pick<ServerKind, "key">): string {
+  return `DATALAYER_${kind.key.toUpperCase()}_STATE_DIR`;
+}
+
+/**
+ * Where a kind's server keeps its state for a folder: a directory of the
+ * extension's storage, one per kind and folder, never in the folder.
+ *
+ * @param storage - The extension's storage directory.
+ * @param kind - The kind of server.
+ * @param folder - The folder's path.
+ *
+ * @returns `<storage>/servers/<kind>/<a name made from the folder's path>`.
+ */
+export function stateDirectoryOf(
+  storage: string,
+  kind: Pick<ServerKind, "key">,
+  folder: string,
+): string {
+  const name = createHash("sha256").update(folder).digest("hex").slice(0, 16);
+  return path.join(storage, "servers", kind.key, name);
+}
+
+/**
+ * The environment of a kind's command on a folder: the kind's own, and
+ * where its state is kept. Every command on a folder is given it (the
+ * server, and one that creates a file): a file it replaces is backed up there.
+ *
+ * @param kind - The kind whose command is run.
+ * @param host - The extension host's environment.
+ * @param storage - The extension's storage directory.
+ * @param folder - The folder's path.
+ *
+ * @returns The environment the command is run with.
+ */
+export function folderEnvironmentOf(
+  kind: Pick<ServerKind, "key" | "environment">,
+  host: Record<string, string | undefined>,
+  storage: string,
+  folder: string,
+): Record<string, string> {
+  return {
+    ...kind.environment(host),
+    [stateVariableOf(kind)]: stateDirectoryOf(storage, kind, folder),
+  };
+}
+
+/** The first versions that keep their state where the variable says. */
+export const STATE_DIRECTORY_FLOORS: Record<ServerKey, string> = {
+  decks: "1.0.53",
+  docs: "1.0.20",
+  cells: "1.0.22",
+  boards: "1.0.6",
+};
+
 const strings = (value: unknown): string[] =>
   Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
@@ -205,7 +275,7 @@ export interface ServerKindFacts {
   file: FileKindInfo;
   /** `datalayer_docs`. */
   packageName: string;
-  /** The first version whose server names its MCP server in `/config`. */
+  /** The first version whose server keeps its state out of the folder. */
   minVersion: string;
   /** The page's path before the id: `documents` in `/documents/<id>`. */
   route: string;
@@ -296,7 +366,7 @@ export function serverKindOf(facts: ServerKindFacts): ServerKind {
           reason: "too-old",
           sentence:
             `\`${command}\` at ${found.path} is ${packageName} ${version}, and this extension needs ${minVersion} or later ` +
-            `(the first whose server gives the ${noun}'s agent its MCP server): update it with \`${installLine} --upgrade\`.`,
+            `(the first whose server keeps its own files out of your folder): update it with \`${installLine} --upgrade\`.`,
         };
       }
       return { ok: true, path: found.path, version };
@@ -388,7 +458,8 @@ export const DECKS_SERVER: ServerKind = {
       "The decks server serves the .deck files of an open folder, at its root or one folder down, named in lower-case letters, digits, '.', '_' or '-': save the deck there to open it with its agent.",
   },
   candidatePaths: candidateDecksPaths,
-  detection: (found) => decksDetection(found, VSCODE_DECKS_HOST),
+  detection: (found) =>
+    decksDetection(found, VSCODE_DECKS_HOST, STATE_DIRECTORY_FLOORS.decks),
   environment: decksEnvironment,
   configOf: decksConfigOf,
   pageUrl: deckPageUrl,
@@ -399,7 +470,7 @@ export const DOCS_SERVER: ServerKind = serverKindOf({
   key: "docs",
   file: DOCS_FILE,
   packageName: "datalayer_docs",
-  minVersion: "1.0.5",
+  minVersion: STATE_DIRECTORY_FLOORS.docs,
   route: "documents",
   directoryVariable: "DATALAYER_DOCS_DIR",
   title: "Document",
@@ -410,7 +481,7 @@ export const CELLS_SERVER: ServerKind = serverKindOf({
   key: "cells",
   file: CELLS_FILE,
   packageName: "datalayer_cells",
-  minVersion: "1.0.10",
+  minVersion: STATE_DIRECTORY_FLOORS.cells,
   route: "cells",
   directoryVariable: "DATALAYER_CELLS_DIR",
   title: "Spreadsheet",
@@ -421,7 +492,7 @@ export const BOARDS_SERVER: ServerKind = serverKindOf({
   key: "boards",
   file: BOARD_FILE,
   packageName: "datalayer_boards",
-  minVersion: "1.0.2",
+  minVersion: STATE_DIRECTORY_FLOORS.boards,
   route: "boards",
   directoryVariable: "DATALAYER_BOARDS_DIR",
   title: "Board",

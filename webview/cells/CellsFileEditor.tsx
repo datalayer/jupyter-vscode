@@ -16,7 +16,8 @@
  *
  * A spreadsheet of a Datalayer space is edited in its room
  * (`files/FileRoom`): the grid joins it (`collaboration`), the people who
- * are there are at the end of its toolbar, their cells on the grid, and
+ * are there end the editor's first row, just before Share, their cells on the
+ * grid, and
  * the grid says itself when it is view only. The file's text then follows
  * the room: it takes the workbook at each change the person makes (not at
  * those of the others), and the file changed under the page does not

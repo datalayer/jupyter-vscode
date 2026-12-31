@@ -609,7 +609,7 @@ describe("the spaces, moved from Agent Studio to Home", () => {
     ]);
   });
 
-  it("keep every action of the Spaces row: create, new notebook, new document, new deck, new spreadsheet, refresh", () => {
+  it("keep every action of the Spaces row: create, new document, new notebook, new spreadsheet, new deck, new board, refresh", () => {
     const group = rows.filter((entry) =>
       (entry.when ?? "").startsWith(
         "view == datalayerHome && viewItem == home-spaces",
@@ -618,10 +618,10 @@ describe("the spaces, moved from Agent Studio to Home", () => {
     expect(group.map((entry) => [entry.command, entry.group])).toEqual([
       ["datalayer.spaces.create", "inline@1"],
       ["datalayer.spaces.create", "1_create@1"],
-      ["datalayer.newRemoteDatalayerNotebookPrompt", "1_create@2"],
-      ["datalayer.newRemoteLexicalDocumentPrompt", "1_create@3"],
-      ["datalayer.newRemoteDeckPrompt", "1_create@4"],
-      ["datalayer.newRemoteSpreadsheetPrompt", "1_create@5"],
+      ["datalayer.newRemoteLexicalDocumentPrompt", "1_create@2"],
+      ["datalayer.newRemoteDatalayerNotebookPrompt", "1_create@3"],
+      ["datalayer.newRemoteSpreadsheetPrompt", "1_create@4"],
+      ["datalayer.newRemoteDeckPrompt", "1_create@5"],
       ["datalayer.newRemoteBoardPrompt", "1_create@6"],
       ["datalayer.refreshSpaces", "2_list@1"],
     ]);

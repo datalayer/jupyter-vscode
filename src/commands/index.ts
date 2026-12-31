@@ -60,12 +60,16 @@ import {
 } from "./agentServer";
 import { AgentsHome } from "./agentsHome";
 import { registerAppsCommands } from "./apps";
-import { registerArtifactAgentCommands } from "./artifactAgents";
+import {
+  registerArtifactAgentCommands,
+  serverStorageOf,
+} from "./artifactAgents";
 import { registerAuthCommands } from "./auth";
 import { registerCreateCommands } from "./create";
 import { registerDatasourcesCommands } from "./datasources";
 import { registerDecksCommands } from "./decks";
 import { registerDocumentCommands } from "./documents";
+import { registerFileIconCommands } from "./fileIcons";
 import { HOME_BUTTON_VIEW, registerHomeCommands } from "./home";
 import { getConnectedRuntime, registerInternalCommands } from "./internal";
 import { registerLocalRuntimeCommands } from "./localRuntime";
@@ -308,9 +312,14 @@ export function registerAllCommands(
   // The local runtime and the Sessions view's verbs
   registerLocalRuntimeCommands(context, services.localRuntimes);
   // Decks in an editor tab, each folder's decks server a managed process.
-  registerDecksCommands(context, new DecksServerService());
+  registerDecksCommands(
+    context,
+    new DecksServerService(serverStorageOf(context)),
+  );
   // Open … with its Agent for the documents, the spreadsheets, the boards and the notebooks.
   registerArtifactAgentCommands(context);
+  // The file icon theme the extension ships.
+  registerFileIconCommands(context);
   registerSessionsCommands(context, {
     authProvider: services.authProvider,
     datalayer: getServiceContainer().datalayer,

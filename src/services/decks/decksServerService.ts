@@ -34,8 +34,12 @@ import { firstLine } from "../localRuntime/localRuntimeService";
 
 /** Starts, lists and stops the decks servers, and creates decks on them. */
 export class DecksServerService extends ArtifactServerService {
-  constructor() {
-    super(DECKS_SERVER);
+  /**
+   * @param storage - The extension's storage directory, where each folder's
+   * server keeps its state.
+   */
+  constructor(storage: string) {
+    super(DECKS_SERVER, storage);
   }
 
   /**
@@ -64,11 +68,17 @@ export class DecksServerService extends ArtifactServerService {
     if (!detection.ok) {
       throw new ArtifactServerRefused(detection.reason, detection.sentence);
     }
-    const answer = await runServerCommand(DECKS_SERVER, detection.path, [
-      ...decksNewArguments(id, title),
-      directoryOptionOf(DECKS_SERVER),
-      server.folder.uri.fsPath,
-    ]);
+    const answer = await runServerCommand(
+      DECKS_SERVER,
+      detection.path,
+      [
+        ...decksNewArguments(id, title),
+        directoryOptionOf(DECKS_SERVER),
+        server.folder.uri.fsPath,
+      ],
+      // Its state is where the folder's server keeps it.
+      this.environmentOf(server.folder.uri.fsPath),
+    );
     this.log(
       `[${server.folder.name}] decks new ${id}: ${firstLine(answer.output)}`,
     );
