@@ -5,7 +5,8 @@ icons of `.ipynb`, `.docs`, `.deck`, `.cells` and `.board` files replaced by
 Datalayer's. Everything else in it, and the font `seti.woff`, comes from the
 two projects below, both under the MIT license.
 
-`vs-seti-icon-theme.json` and `seti.woff` are unchanged copies of
+`vs-seti-icon-theme.json` (its content unchanged, its lines laid out anew) and
+`seti.woff` (unchanged) are copies of
 `extensions/theme-seti/icons` of VS Code 1.151 (theme-seti 10.0.0, generated
 from seti-ui at commit 2d6c5e68b4ded73c92dac291845ee44e1182d511).
 
