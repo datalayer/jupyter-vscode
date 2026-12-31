@@ -75,10 +75,15 @@ export type ServerKey = "decks" | "docs" | "cells" | "boards";
 
 /** The sentences of a kind's server. */
 export interface ServerWords {
+  /** The server of a folder is being started. */
   starting(folder: string): string;
+  /** It answers: where it is, and its agent's MCP server. */
   ready(folder: string, origin: string, mcp: DecksMcpServer): string;
+  /** It exited before it answered `/config`, with its last lines. */
   exited(folder: string, why: string, last: string): string;
+  /** It did not answer `/config` in time. */
   timedOut(folder: string): string;
+  /** It stopped. */
   stopped(folder: string): string;
   /** The window reaches the server through an address that is not loopback. */
   forwarded(address: string): string;
