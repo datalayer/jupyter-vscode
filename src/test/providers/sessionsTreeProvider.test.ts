@@ -215,7 +215,7 @@ suite("SessionsTreeProvider Tests", () => {
     const [row] = await provider.getChildren(application);
     assert.ok(row instanceof SessionItem);
     assert.strictEqual(row.contextValue, "session-open-local");
-    assert.strictEqual(row.label, "7d2c4b10");
+    assert.strictEqual(row.label, "Unnamed session");
     assert.ok(
       String(row.description).startsWith("Open · answering · Session mode"),
     );
