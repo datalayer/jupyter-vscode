@@ -40,9 +40,23 @@ An agent, `git` or the `datalayer` command line may rewrite a file while it is o
 
 A `.deck` file whose text is not a deck, or a `.cells` file that is not a workbook, opens on a notice that says why, with **Open as text**. A `.docs` file that is not a document is refused when it is opened, with the reason. _Reopen Editor With… → Text Editor_ shows any of the three as text, highlighted.
 
-## A deck's agent
+## A file's agent
 
-**Datalayer: Open the Deck with its Agent**, in the deck editor's title bar, opens the deck on its folder's decks server, with an agent that writes and changes it (see [Decks](../README.md#decks): it needs `decks`, installed once). The server serves the `.deck` files at the root of the folder or one folder down, named in lower-case letters, digits, `.`, `_` or `-`. What the agent writes is the same file: the deck editor follows it.
+Every editor has the same robot in its title bar: **Open … with its Agent**.
+
+| The editor of | The robot opens                                     | It needs, installed once           |
+| ------------- | --------------------------------------------------- | ---------------------------------- |
+| a deck        | the deck on its folder's decks server               | `uv tool install datalayer_decks`  |
+| a document    | the document on its folder's documents server       | `uv tool install datalayer_docs`   |
+| a spreadsheet | the spreadsheet on its folder's spreadsheets server | `uv tool install datalayer_cells`  |
+| a board       | the board on its folder's boards server             | `uv tool install datalayer_boards` |
+| a notebook    | the Datalayer Chat, whose agent works on notebooks  | nothing                            |
+
+For a deck, a document, a spreadsheet and a board, the file opens in a tab with an agent beside it that writes and changes it. The first one you open in a folder starts that folder's server for the kind (`decks server`, `docs server`, `cells server`, `boards server`) in the background, on a free port of 127.0.0.1 only, with the folder as the place its files are kept; it takes about ten seconds, the time its agent's Jupyter starts. The server serves the files of the kind at the root of the folder or one folder down, named in lower-case letters, digits, `.`, `_` or `-`: another file is refused with that sentence. What the agent writes is the same file: the editor follows it. A file of a Datalayer space is not served: download it or copy it to the folder first. The same command is in the file's menu in the Explorer. See [Decks](../README.md#decks) for the server's details, the same for the four kinds.
+
+## People and Share in an editor's header
+
+A notebook, a document, a deck, a spreadsheet or a board of a Datalayer space shows who has it open at the right of its header: the faces first, **Share** just after them, at the right edge. In the notebook and the document they end the toolbar; in the deck, the spreadsheet and the board they end the header the editor draws.
 
 ## Documents were `.dlex` files
 

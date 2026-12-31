@@ -749,7 +749,31 @@
         "command": "datalayer.decks.openWithAgent",
         "title": "Open the Deck with its Agent",
         "category": "Datalayer",
-        "icon": "$(sparkle)"
+        "icon": "$(robot)"
+      },
+      {
+        "command": "datalayer.docs.openWithAgent",
+        "title": "Open the Document with its Agent",
+        "category": "Datalayer",
+        "icon": "$(robot)"
+      },
+      {
+        "command": "datalayer.cells.openWithAgent",
+        "title": "Open the Spreadsheet with its Agent",
+        "category": "Datalayer",
+        "icon": "$(robot)"
+      },
+      {
+        "command": "datalayer.boards.openWithAgent",
+        "title": "Open the Board with its Agent",
+        "category": "Datalayer",
+        "icon": "$(robot)"
+      },
+      {
+        "command": "datalayer.notebook.openWithAgent",
+        "title": "Open the Notebook with its Agent",
+        "category": "Datalayer",
+        "icon": "$(robot)"
       },
       {
         "command": "datalayer.decks.stop",
@@ -1762,6 +1786,21 @@
           "group": "navigation@12"
         },
         {
+          "command": "datalayer.docs.openWithAgent",
+          "when": "resourceExtname == .docs",
+          "group": "navigation@12"
+        },
+        {
+          "command": "datalayer.cells.openWithAgent",
+          "when": "resourceExtname == .cells",
+          "group": "navigation@12"
+        },
+        {
+          "command": "datalayer.boards.openWithAgent",
+          "when": "resourceExtname == .board",
+          "group": "navigation@12"
+        },
+        {
           "command": "datalayer.copyLocalFileToSpace",
           "when": "resourceExtname == .ipynb || resourceExtname == .docs || resourceExtname == .deck || resourceExtname == .cells || resourceExtname == .board",
           "group": "5_cutcopypaste@100"
@@ -1799,12 +1838,33 @@
           "group": "navigation@3"
         },
         {
+          "command": "datalayer.docs.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.lexical-editor",
+          "group": "navigation@3"
+        },
+        {
+          "command": "datalayer.cells.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.cells-editor",
+          "group": "navigation@3"
+        },
+        {
+          "command": "datalayer.boards.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.board-editor",
+          "group": "navigation@3"
+        },
+        {
+          "command": "datalayer.notebook.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.jupyter-notebook",
+          "group": "navigation@3"
+        },
+        {
           "command": "datalayer.shareItem",
           "when": "resourceScheme == datalayer && datalayer.authenticated",
           "group": "navigation@5"
         },
         {
           "command": "datalayer.agentChat.focus",
+          "when": "activeCustomEditorId != datalayer.jupyter-notebook",
           "group": "navigation"
         },
         {
@@ -2798,7 +2858,22 @@
         "datalayer.decks.path": {
           "type": "string",
           "default": "",
-          "description": "Where `decks` is (datalayer_decks 1.0.30 or later, whose server gives a deck's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_decks`. A folder's decks server is started when you open or create a deck, on a free port of 127.0.0.1, and stopped with the folder or the window."
+          "description": "Where `decks` is (datalayer_decks 1.0.30 or later, whose server gives a deck's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_decks`. A folder's decks server is started when you open a deck with its agent or create one, on a free port of 127.0.0.1, with the folder as the place its decks are kept, and stopped with the folder or the window."
+        },
+        "datalayer.docs.path": {
+          "type": "string",
+          "default": "",
+          "description": "Where `docs` is (datalayer_docs 1.0.5 or later, whose server gives a document's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_docs`. A folder's docs server is started when you open a document with its agent, on a free port of 127.0.0.1, with the folder as the place its documents are kept, and stopped with the folder or the window."
+        },
+        "datalayer.cells.path": {
+          "type": "string",
+          "default": "",
+          "description": "Where `cells` is (datalayer_cells 1.0.10 or later, whose server gives a spreadsheet's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_cells`. A folder's cells server is started when you open a spreadsheet with its agent, on a free port of 127.0.0.1, with the folder as the place its spreadsheets are kept, and stopped with the folder or the window."
+        },
+        "datalayer.boards.path": {
+          "type": "string",
+          "default": "",
+          "description": "Where `boards` is (datalayer_boards 1.0.2 or later, whose server gives a board's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_boards`. A folder's boards server is started when you open a board with its agent, on a free port of 127.0.0.1, with the folder as the place its boards are kept, and stopped with the folder or the window."
         },
         "datalayer.agentReady.url": {
           "type": "string",

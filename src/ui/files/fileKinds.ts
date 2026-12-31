@@ -146,35 +146,3 @@ export function untitledNameOf(
     }
   }
 }
-
-/** A segment of a deck id, as the decks server's store takes it. */
-const DECK_ID_SEGMENT = /^[a-z0-9][a-z0-9._-]{0,63}$/;
-
-/**
- * The id the decks server of a folder knows a deck file by: `slug` for
- * `<folder>/slug.deck`, `collection/slug` for `<folder>/collection/slug.deck`.
- *
- * @param folder - The workspace folder's path.
- * @param file - The deck file's path.
- *
- * @returns The id, or undefined when the server does not serve the file: it
- * is not a `.deck` file, lies outside the folder or deeper than one
- * collection, or its name is not one the store takes.
- */
-export function deckIdOfFile(folder: string, file: string): string | undefined {
-  const root = folder.replace(/\\/g, "/").replace(/\/+$/, "");
-  const path = file.replace(/\\/g, "/");
-  if (
-    !path.startsWith(`${root}/`) ||
-    !path.toLowerCase().endsWith(DECK_FILE.extension)
-  ) {
-    return undefined;
-  }
-  const parts = path
-    .slice(root.length + 1, path.length - DECK_FILE.extension.length)
-    .split("/");
-  if (parts.length > 2 || !parts.every((part) => DECK_ID_SEGMENT.test(part))) {
-    return undefined;
-  }
-  return parts.join("/");
-}

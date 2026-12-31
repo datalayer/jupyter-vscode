@@ -16,7 +16,7 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each u
 |                        | On this machine: Start a Native Agent Here, Check a Native Agent on This Machine, Set a Harness Credential, Start the Local Runtime, Stop the Local Runtime                                                                  |
 | Datalayer              | Home, Profile, Login to Datalayer, Logout from Datalayer, Help and Feedback, Open Home Folder                                                                                                                                |
 |                        | Copilot in a team session: Join a Team Session with Copilot, Leave a Team Session with Copilot                                                                                                                               |
-|                        | Decks: Open Decks, New Deck on the Decks Server…, Open the Deck with its Agent, Stop the Decks Server                                                                                                                        |
+|                        | Decks: Open Decks, New Deck on the Decks Server…, Stop the Decks Server. A file's agent: Open the Deck / Document / Spreadsheet / Board / Notebook with its Agent                                                            |
 |                        | New Notebook…, New Document, New Deck, New Spreadsheet, Select or Switch Runtime, Terminate Runtime, Terminate Runtimes, Show Runtime Controllers Status                                                                     |
 
 A command that acts on one row (a session, a runtime, a snapshot, a file of a space, an address of your site) is on that row, as an icon or in its right-click menu, and not in the palette.
@@ -64,7 +64,8 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 
 **Decks**
 
-- `datalayer.decks.path`: where `decks` (datalayer_decks 1.0.30 or later) is; empty looks on PATH, then under uv tool's and pipx's bins. A folder's decks server starts when you open or create a deck there.
+- `datalayer.decks.path`: where `decks` (datalayer_decks 1.0.30 or later) is; empty looks on PATH, then under uv tool's and pipx's bins. A folder's decks server starts when you open a deck with its agent or create one there.
+- `datalayer.docs.path`, `datalayer.cells.path`, `datalayer.boards.path`: the same for `docs` (datalayer_docs 1.0.5 or later), `cells` (datalayer_cells 1.0.10 or later) and `boards` (datalayer_boards 1.0.2 or later). A folder's server of the kind starts when you open a document, a spreadsheet or a board with its agent.
 
 **Runtimes**
 

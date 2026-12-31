@@ -20,7 +20,6 @@ import {
   BOARD_FILE,
   CELLS_FILE,
   DECK_FILE,
-  deckIdOfFile,
   DOCS_FILE,
   FILE_KINDS,
   fileKindOf,
@@ -138,26 +137,6 @@ describe("a new file", () => {
     expect(file.title).toBe("Plan");
     expect(file.content.root.type).toBe("root");
     expect(file.content.root.children[0]?.type).toBe("heading");
-  });
-});
-
-describe("a deck file's id on its folder's decks server", () => {
-  it("is its name at the folder's root, collection/name one folder down", () => {
-    expect(deckIdOfFile("/work", "/work/q3.deck")).toBe("q3");
-    expect(deckIdOfFile("/work/", "/work/talks/q3-review.deck")).toBe(
-      "talks/q3-review",
-    );
-    expect(deckIdOfFile("C:\\work", "C:\\work\\talks\\q3.deck")).toBe(
-      "talks/q3",
-    );
-  });
-
-  it("is none for a file the server does not serve", () => {
-    expect(deckIdOfFile("/work", "/elsewhere/q3.deck")).toBeUndefined();
-    expect(deckIdOfFile("/work", "/work/a/b/q3.deck")).toBeUndefined();
-    expect(deckIdOfFile("/work", "/work/Q3 Review.deck")).toBeUndefined();
-    expect(deckIdOfFile("/work", "/work/q3.yaml")).toBeUndefined();
-    expect(deckIdOfFile("/work", "/workshop/q3.deck")).toBeUndefined();
   });
 });
 

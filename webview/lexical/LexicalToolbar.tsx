@@ -73,6 +73,7 @@ import {
 } from "../components/toolbar";
 import type { ToolbarAction, DropdownItem } from "../components/toolbar";
 import { InsertYouTubeDialog } from "../components/dialogs";
+import { ROOM_PEOPLE_WIDTH } from "../components/RoomPeople";
 import { lexicalStore } from "@datalayer/docs";
 
 /**
@@ -87,6 +88,8 @@ export interface LexicalToolbarProps {
   showRuntimeSelector?: boolean;
   /** Whether to show the collaborative editing indicator */
   showCollaborativeLabel?: boolean;
+  /** The people of the document's room and Share (`components/RoomPeople`): the toolbar's last thing, at its right edge. */
+  roomPeople?: React.ReactNode;
   /** Lexical document ID for state management */
   lexicalId?: string;
   /** Whether kernel is currently initializing (before it's created) */
@@ -237,6 +240,7 @@ export function LexicalToolbar({
   selectedRuntime,
   showRuntimeSelector = false,
   showCollaborativeLabel = false,
+  roomPeople,
   lexicalId,
   kernelInitializing = false,
   showCommentsPanel = false,
@@ -1112,7 +1116,10 @@ export function LexicalToolbar({
   // These estimates include gaps, padding, and safety margin
   const estimatedKernelWidth = showRuntimeSelector ? 200 : 0;
   const estimatedCollabWidth = showCollaborativeLabel ? 200 : 0;
-  const reservedRightWidth = estimatedKernelWidth + estimatedCollabWidth;
+  const reservedRightWidth =
+    estimatedKernelWidth +
+    estimatedCollabWidth +
+    (roomPeople ? ROOM_PEOPLE_WIDTH : 0);
 
   // Calculate left content width (Undo/Redo + dropdowns + +/- buttons + formatting buttons + dividers)
   // Undo: 36px, Redo: 36px, Divider: 10px
@@ -1550,6 +1557,7 @@ export function LexicalToolbar({
                 kernelInitializing={kernelInitializing}
               />
             )}
+            {roomPeople}
           </>
         }
       />

@@ -205,9 +205,13 @@ export const localSettingsSchema = z.object({
   agentPath: z.string().default(""),
 });
 
-/** Schema for the `datalayer.decks` settings group (the decks server started for a folder). */
-export const decksSettingsSchema = z.object({
-  /** Where `decks` is (datalayer_decks 1.0.30 or later); empty looks on PATH, then under uv tool's and pipx's bins. */
+/**
+ * Schema for the settings group of a server a file is opened with its
+ * agent on (`datalayer.decks`, `datalayer.docs`, `datalayer.cells`,
+ * `datalayer.boards`).
+ */
+export const artifactServerSettingsSchema = z.object({
+  /** Where the command (`decks`, `docs`, `cells`, `boards`) is; empty looks on PATH, then under uv tool's and pipx's bins. */
   path: z.string().default(""),
 });
 
@@ -294,8 +298,10 @@ export type AgentChatSettings = z.infer<typeof agentChatSettingsSchema>;
 /** Validated local runtime settings (`datalayer.local`). */
 export type LocalSettings = z.infer<typeof localSettingsSchema>;
 
-/** Validated decks settings (`datalayer.decks`). */
-export type DecksSettings = z.infer<typeof decksSettingsSchema>;
+/** Validated settings of a server a file is opened with its agent on. */
+export type ArtifactServerSettings = z.infer<
+  typeof artifactServerSettingsSchema
+>;
 
 /** Validated settings for the `datalayer.agentReady` group. */
 export type AgentReadySettings = z.infer<typeof agentReadySettingsSchema>;
@@ -327,7 +333,13 @@ export interface DatalayerSettings {
   agentChat: AgentChatSettings;
   local: LocalSettings;
   /** The decks server: where `decks` is. */
-  decks: DecksSettings;
+  decks: ArtifactServerSettings;
+  /** The documents server: where `docs` is. */
+  docs: ArtifactServerSettings;
+  /** The spreadsheets server: where `cells` is. */
+  cells: ArtifactServerSettings;
+  /** The boards server: where `boards` is. */
+  boards: ArtifactServerSettings;
   /** Agent Ready: the website the workspace is the source of. */
   agentReady: AgentReadySettings;
   /** Agent Server: the ports of its proxy and of its console. */
@@ -475,7 +487,26 @@ export function getValidatedSettings(): DatalayerSettings {
       "agentChat",
     ),
     local: validateSection("datalayer.local", localSettingsSchema, "local"),
-    decks: validateSection("datalayer.decks", decksSettingsSchema, "decks"),
+    decks: validateSection(
+      "datalayer.decks",
+      artifactServerSettingsSchema,
+      "decks",
+    ),
+    docs: validateSection(
+      "datalayer.docs",
+      artifactServerSettingsSchema,
+      "docs",
+    ),
+    cells: validateSection(
+      "datalayer.cells",
+      artifactServerSettingsSchema,
+      "cells",
+    ),
+    boards: validateSection(
+      "datalayer.boards",
+      artifactServerSettingsSchema,
+      "boards",
+    ),
     agentReady: validateSection(
       "datalayer.agentReady",
       agentReadySettingsSchema,
@@ -547,7 +578,17 @@ export function getValidatedSettingsGroup<K extends keyof DatalayerSettings>(
     local: () =>
       validateSection("datalayer.local", localSettingsSchema, "local"),
     decks: () =>
-      validateSection("datalayer.decks", decksSettingsSchema, "decks"),
+      validateSection("datalayer.decks", artifactServerSettingsSchema, "decks"),
+    docs: () =>
+      validateSection("datalayer.docs", artifactServerSettingsSchema, "docs"),
+    cells: () =>
+      validateSection("datalayer.cells", artifactServerSettingsSchema, "cells"),
+    boards: () =>
+      validateSection(
+        "datalayer.boards",
+        artifactServerSettingsSchema,
+        "boards",
+      ),
     agentReady: () =>
       validateSection(
         "datalayer.agentReady",
