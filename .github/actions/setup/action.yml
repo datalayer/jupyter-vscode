@@ -2,10 +2,9 @@ name: Set up Node.js and node_modules
 description: >
   Node.js 22 and the repository's node_modules. The tree is restored from the
   cache while a fresh install would give the same one (see
-  .github/scripts/deps-key.mjs). When it would not, the newest tree kept is
-  restored and brought to the newest versions the ranges allow (npm update),
-  which is shorter than an install; with no tree kept, and every night, it
-  is installed afresh. Either way the result is saved.
+  .github/scripts/deps-key.mjs); otherwise, and every night, it is installed
+  afresh and saved. (Bringing an older tree up to date with npm update was
+  tried: it writes every package again and takes longer than an install.)
 
 outputs:
   key:
@@ -29,12 +28,9 @@ runs:
       shell: bash
       run: |
         published="$(node .github/scripts/deps-key.mjs)"
-        prefix="node-modules-v1-${{ runner.os }}-${{ runner.arch }}-"
-        echo "prefix=${prefix}" >> "$GITHUB_OUTPUT"
-        echo "key=${prefix}${{ hashFiles('package.json', '.npmrc', 'scripts/apply-patches.sh', 'scripts/downloadZmqBinaries.js', 'patches/**', '.github/scripts/deps-key.mjs') }}-${published}" >> "$GITHUB_OUTPUT"
+        echo "key=node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', '.npmrc', 'scripts/apply-patches.sh', 'scripts/downloadZmqBinaries.js', 'patches/**', '.github/scripts/deps-key.mjs') }}-${published}" >> "$GITHUB_OUTPUT"
 
-    # The tree of this key, or else the newest one kept. The night's run
-    # restores nothing: it installs afresh.
+    # The night's run restores nothing: it installs afresh.
     - name: Restore node_modules
       id: restore
       if: github.event_name != 'schedule'
@@ -42,7 +38,6 @@ runs:
       with:
         path: node_modules
         key: ${{ steps.key.outputs.key }}
-        restore-keys: ${{ steps.key.outputs.prefix }}
 
     # keytar is built from source when no prebuilt binary matches, and loads
     # libsecret at run time: the headers for an install, the library always.
@@ -58,20 +53,9 @@ runs:
         fi
 
     - name: Install dependencies
-      if: steps.restore.outputs.cache-matched-key == ''
+      if: steps.restore.outputs.cache-hit != 'true'
       shell: bash
       run: npm install -g npm@11 && npm install --ignore-engines
-
-    # An older tree was restored: every package, direct or not, is brought to
-    # the newest version its range allows, as an install from nothing takes
-    # them. `npm update` does not run the repository's own postinstall.
-    - name: Update dependencies
-      if: steps.restore.outputs.cache-matched-key != '' && steps.restore.outputs.cache-hit != 'true'
-      shell: bash
-      run: |
-        npm install -g npm@11
-        npm update --ignore-engines
-        npm run postinstall
 
     - name: Save node_modules
       if: steps.restore.outputs.cache-hit != 'true'
