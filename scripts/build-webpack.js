@@ -112,7 +112,7 @@ const queue =
         ...HEAVIEST_FIRST.filter((name) => selected.includes(name)),
         ...selected.filter((name) => !HEAVIEST_FIRST.includes(name)),
       ]
-    : selected;
+    : [...selected];
 
 // Resolve the webpack-cli entry via Node's resolver so this works regardless
 // of where node_modules is hoisted (monorepo root vs. local). We run it with
