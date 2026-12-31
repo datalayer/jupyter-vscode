@@ -297,38 +297,3 @@ jobs:
             ${{ runner.temp }}/vsix-test-*
           retention-days: 7
           if-no-files-found: ignore
-
-  # Temporary: what the source maps cost, and whether the bundles are the
-  # same files without them.
-  source-map-cost:
-    name: Source map cost (${{ matrix.config }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        config: [lexical, agentChat]
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js and node_modules
-        uses: ./.github/actions/setup
-
-      - name: Build with and without source maps
-        run: |
-          for devtool in "--devtool hidden-source-map" "--no-devtool"; do
-            rm -rf dist
-            started=$(date +%s)
-            node scripts/build-webpack.js --configs ${{ matrix.config }} --mode production $devtool
-            echo "RESULT $devtool: $(( $(date +%s) - started )) s"
-            (cd dist && find . -type f ! -name '*.map' | sort | xargs sha256sum) > "$RUNNER_TEMP/sums-${devtool##* }.txt"
-            wc -l "$RUNNER_TEMP/sums-${devtool##* }.txt"
-          done
-          if diff "$RUNNER_TEMP/sums-hidden-source-map.txt" "$RUNNER_TEMP/sums---no-devtool.txt" > "$RUNNER_TEMP/diff.txt"; then
-            echo "RESULT the files are the same"
-          else
-            echo "RESULT the files differ: $(wc -l < "$RUNNER_TEMP/diff.txt") lines"
-            head -20 "$RUNNER_TEMP/diff.txt"
-          fi
