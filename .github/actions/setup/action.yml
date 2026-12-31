@@ -27,16 +27,19 @@ runs:
       with:
         node-version: "22"
 
+    # A script that fails stops the step: no key is given without its part.
     - name: Compute the node_modules cache key
       id: key
       if: inputs.cache == 'true'
       shell: bash
       run: |
-        echo "key=node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', '.npmrc', 'scripts/apply-patches.sh', 'scripts/downloadZmqBinaries.js', 'patches/**') }}-$(node .github/scripts/deps-key.mjs)" >> "$GITHUB_OUTPUT"
+        published="$(node .github/scripts/deps-key.mjs)"
+        echo "key=node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', '.npmrc', 'scripts/apply-patches.sh', 'scripts/downloadZmqBinaries.js', 'patches/**') }}-${published}" >> "$GITHUB_OUTPUT"
 
+    # The night's run installs afresh whatever the day's cache holds.
     - name: Restore node_modules
       id: restore
-      if: inputs.cache == 'true'
+      if: inputs.cache == 'true' && github.event_name != 'schedule'
       uses: actions/cache/restore@v6
       with:
         path: node_modules

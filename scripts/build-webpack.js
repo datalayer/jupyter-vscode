@@ -67,7 +67,19 @@ const HEAP_MB = process.env.WEBPACK_HEAP_MB || "12288";
 // are built at once, so the total is the longest one's time, not a late start's.
 const HEAVIEST_FIRST = ["agentChat", "lexical", "deckEditor", "webview"];
 
-const JOBS = Math.max(1, Number.parseInt(process.env.WEBPACK_JOBS || "1", 10));
+// The two that hold 6 to 8 GiB each when all of their work is to do: never
+// both at once then (a runner has 16 GiB, and built them 2.4 times slower
+// together). With a cache to read back (WEBPACK_CACHE_DIR, see
+// webpack.config.js) each holds half of it, and they are built together.
+const ONE_AT_A_TIME = ["agentChat", "lexical"];
+
+const JOBS = Number(process.env.WEBPACK_JOBS || "1");
+if (!Number.isInteger(JOBS) || JOBS < 1) {
+  console.error(
+    `WEBPACK_JOBS takes a whole number from 1; got "${process.env.WEBPACK_JOBS}".`,
+  );
+  process.exit(1);
+}
 
 const passthroughArgs = [];
 let onlyConfigs = null;
@@ -203,9 +215,37 @@ function build(name) {
   });
 }
 
+/** Whether a config has a cache to read back. */
+function hasCache(name) {
+  return (
+    !!process.env.WEBPACK_CACHE_DIR &&
+    fs.existsSync(path.resolve(process.env.WEBPACK_CACHE_DIR, name))
+  );
+}
+
+/** Whether a config must wait for the other heavy one to end. */
+function waitsItsTurn(name) {
+  return ONE_AT_A_TIME.includes(name) && !ONE_AT_A_TIME.every(hasCache);
+}
+
+// The heavy build running, when the heavy ones take turns.
+let turn = null;
+
 async function worker() {
   while (queue.length > 0 && !failed) {
-    await build(queue.shift());
+    const index = queue.findIndex((name) => !(turn && waitsItsTurn(name)));
+    if (index === -1) {
+      await turn;
+      continue;
+    }
+    const [name] = queue.splice(index, 1);
+    if (waitsItsTurn(name)) {
+      turn = build(name);
+      await turn;
+      turn = null;
+    } else {
+      await build(name);
+    }
   }
 }
 

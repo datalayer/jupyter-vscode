@@ -114,6 +114,8 @@ jobs:
       # vitest.config.ts keeps one worker for a developer's shared machine; a
       # runner has four cores for itself.
       - name: Run the webview and pure-module tests with coverage (both vitest projects)
+        env:
+          VITEST_MAX_WORKERS: "4"
         run: npx vitest run --coverage --maxWorkers=4
 
       - name: Upload webview coverage to Codecov

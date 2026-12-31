@@ -1135,6 +1135,9 @@ if (process.env.WEBPACK_CACHE_DIR) {
     config.cache = {
       type: "filesystem",
       cacheDirectory: path.resolve(process.env.WEBPACK_CACHE_DIR),
+      // Its folder there (scripts/build-webpack.js looks for it); the mode
+      // and the other flags are in the version.
+      name: config.name,
       version: cacheVersion,
       buildDependencies: { config: [__filename] },
       // The workflow's cache compresses the directory as a whole.
