@@ -19,6 +19,7 @@
  * @module webview/agentChat/SessionSharingDialog
  */
 
+import { UNNAMED_SESSION } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import React from "react";
 import { Button, Dialog, Label, Select, Text } from "@primer/react";
 import {
@@ -82,7 +83,7 @@ export function SessionSharingDialog(
   props: SessionSharingDialogProps,
 ): React.JSX.Element {
   const { name, read, refusal, saving, onChange, onClose } = props;
-  const named = name || "A conversation";
+  const named = name || UNNAMED_SESSION;
   return (
     <Dialog
       title={SESSION_SHARING_WORDS.title}

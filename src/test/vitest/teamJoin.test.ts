@@ -249,7 +249,7 @@ describe("joinableSessionsOf", () => {
       },
       {
         address: `${AGENT}:UNNAMED`,
-        label: "UNNAMED",
+        label: "Unnamed session",
         description: "Session mode",
       },
     ]);

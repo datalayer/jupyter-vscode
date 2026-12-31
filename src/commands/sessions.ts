@@ -18,6 +18,7 @@
  */
 
 import type { SessionState } from "@datalayer/agent-runtimes/lib/portable/activity";
+import { UNNAMED_SESSION } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 import {
   type AgentSessionsClient,
   agentSessionsClient,
@@ -343,7 +344,7 @@ export function registerSessionsCommands(
           return;
         }
         const name = await vscode.window.showInputBox({
-          prompt: `Fork ${item.row.name || item.row.uid}: a new session of the same agent sharing its whole history. Its name; empty takes the source's.`,
+          prompt: `Fork ${item.row.name || UNNAMED_SESSION}: a new session of the same agent sharing its whole history. Its name; empty takes the source's.`,
         });
         if (name === undefined) {
           return;
@@ -577,7 +578,7 @@ export function registerSessionsCommands(
           return;
         }
         const confirmed = await vscode.window.showWarningMessage(
-          `End ${item.row.name || item.row.uid}? What runs is cancelled and the session is deleted on its runtime, for good: export it first to keep its conversation.`,
+          `End ${item.row.name || UNNAMED_SESSION}? What runs is cancelled and the session is deleted on its runtime, for good: export it first to keep its conversation.`,
           { modal: true },
           "End",
         );

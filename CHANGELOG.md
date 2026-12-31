@@ -14,6 +14,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 - **People and Share, at the same place in every editor**: the faces of who has the item open, then **Share**, end the first row of the editor at its right edge. The document's were on a row of their own above its toolbar: they end the toolbar now, as the notebook's do, and the notebook's faces are the size of the others'. The spreadsheet's faces were a row below its Share button, and the board's had undo and redo between them and Share: both are just before Share now (`@datalayer/cells` 1.0.21, `@datalayer/boards` 1.0.4)
 - The Datalayer Chat button of the editors' title bars is not shown on a notebook, whose robot opens it
+- **A session with no name is called _Unnamed session_** everywhere: the Sessions group, the Home page, the chat's header, the pick of **Join a Team Session with Copilot**, the questions asked before a fork or an end, and the Share dialog. It was shown by its uid, as _This session_ or as _A conversation_. `@datalayer/agent-runtimes` 1.14.39
 - **The notebook's file icon** is drawn in the green of the deck's, the spreadsheet's, the board's and the document's, where the file icon theme has no notebook icon of its own. The default theme (Seti) has one, blue, and keeps it: an extension cannot replace an icon of the theme you chose
 
 ### Fixed

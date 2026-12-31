@@ -31,6 +31,7 @@ import {
   modeOf,
   modeSaid,
   type SessionMode,
+  UNNAMED_SESSION,
 } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 
 /** The id of the MCP server definition provider, as `package.json` contributes it. */
@@ -113,7 +114,7 @@ export function joinableSessionsOf(
     .filter((one) => one.row.state === "open" && one.row.agentUid)
     .map((one) => ({
       address: `${one.row.agentUid}:${one.row.uid}`,
-      label: one.row.name || one.row.uid,
+      label: one.row.name || UNNAMED_SESSION,
       description: [one.application.name || "", modeSaid(modeOf(one.row.mode))]
         .filter(Boolean)
         .join(" · "),
