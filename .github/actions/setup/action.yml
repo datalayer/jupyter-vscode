@@ -2,10 +2,12 @@ name: Set up Node.js and node_modules
 description: >
   Node.js 22 and the repository's node_modules. The tree is restored from the
   cache while a fresh install would give the same one (see
-  .github/scripts/deps-key.mjs). When one of our own packages was released
-  since, the day's newest tree is restored and those packages alone are
-  brought to their newest versions. With no tree of the day, and every night,
-  the install is from nothing. Either way the result is saved.
+  .github/scripts/deps-key.mjs); otherwise, and every night, it is installed
+  afresh and saved. Bringing an older tree up to date was tried and left out:
+  `npm update` of every package writes them all again (longer than an
+  install), and of our own packages alone it gives another tree than an
+  install does (17 packages fewer, react-router-dom among them: the agentChat
+  bundle no longer built).
 
 outputs:
   key:
@@ -29,11 +31,7 @@ runs:
       shell: bash
       run: |
         published="$(node .github/scripts/deps-key.mjs)"
-        # What an install from nothing depends on besides our own packages:
-        # a tree with the same of it is one to bring up to date.
-        base="node-modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', '.npmrc', 'scripts/apply-patches.sh', 'scripts/downloadZmqBinaries.js', 'patches/**') }}-${published%-*}-"
-        echo "base=${base}" >> "$GITHUB_OUTPUT"
-        echo "key=${base}${published##*-}-probe" >> "$GITHUB_OUTPUT"
+        echo "key=node-modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', '.npmrc', 'scripts/apply-patches.sh', 'scripts/downloadZmqBinaries.js', 'patches/**') }}-${published}" >> "$GITHUB_OUTPUT"
 
     # The night's run restores nothing: it installs afresh.
     - name: Restore node_modules
@@ -43,7 +41,6 @@ runs:
       with:
         path: node_modules
         key: ${{ steps.key.outputs.key }}
-        restore-keys: ${{ steps.key.outputs.base }}
 
     # keytar is built from source when no prebuilt binary matches, and loads
     # libsecret at run time: the headers for an install, the library always.
@@ -59,22 +56,9 @@ runs:
         fi
 
     - name: Install dependencies
-      if: steps.restore.outputs.cache-matched-key == ''
+      if: steps.restore.outputs.cache-hit != 'true'
       shell: bash
       run: npm install -g npm@11 && npm install --ignore-engines
-
-    # A tree of the day was restored, from before a release of one of our own
-    # packages: those are taken to the newest version their ranges allow (the
-    # others are the day's, as with the tree of this key). `npm update` does
-    # not run the repository's own postinstall.
-    - name: Update our own packages
-      if: steps.restore.outputs.cache-matched-key != '' && steps.restore.outputs.cache-hit != 'true'
-      shell: bash
-      run: |
-        npm install -g npm@11
-        npm update --ignore-engines $(node .github/scripts/deps-key.mjs --names)
-        npm run postinstall
-        npm ls --depth=0 2>/dev/null | grep "@datalayer/" || true
 
     - name: Save node_modules
       if: steps.restore.outputs.cache-hit != 'true'
