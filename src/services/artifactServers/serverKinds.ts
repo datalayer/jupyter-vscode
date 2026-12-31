@@ -200,7 +200,7 @@ const strings = (value: unknown): string[] =>
     : [];
 
 /** What sets one of the three other kinds apart. */
-interface ServerKindFacts {
+export interface ServerKindFacts {
   key: Exclude<ServerKey, "decks">;
   file: FileKindInfo;
   /** `datalayer_docs`. */
