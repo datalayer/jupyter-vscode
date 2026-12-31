@@ -224,9 +224,28 @@ export function rowLabel(row: SessionRow): string {
 }
 
 /**
+ * A session's mode in words, fixed since it was created: in team mode each
+ * agent keeps its own session and they work together by messages; in
+ * session mode they share one. Read from the row as the platform said it
+ * (`mode`); a row that says none says nothing.
+ *
+ * @param row - What the list says of a session.
+ *
+ * @returns `Team mode`, `Session mode`, or `""`.
+ */
+export function sessionModeSaid(row: object): string {
+  const mode = (row as { mode?: unknown }).mode;
+  return mode === "team"
+    ? "Team mode"
+    : mode === "session"
+      ? "Session mode"
+      : "";
+}
+
+/**
  * A row's description, as `loop sessions list` prints it: the state with the
- * turn phase, the agent with its harness, the turns, the lineage, *not held*
- * for an open session whose runtime is gone.
+ * turn phase, the mode, the agent with its harness, the turns, the lineage,
+ * *not held* for an open session whose runtime is gone.
  *
  * @param row - The session.
  *
@@ -237,6 +256,7 @@ export function rowDescription(row: SessionRow): string {
   const lineage = sessionLineageSaid(row);
   return [
     sessionStateSaid(row),
+    sessionModeSaid(row),
     sessionAgentSaid(row),
     turns,
     lineage ? lineage.charAt(0).toLowerCase() + lineage.slice(1) : "",

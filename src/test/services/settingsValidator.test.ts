@@ -34,6 +34,7 @@ suite("Settings Validator - Schemas", () => {
         runtimesUrl: "https://runtimes.example.com",
         spacerUrl: "https://spacer.example.com",
         aiAgentsUrl: "https://ai-agents.example.com",
+        mcpUrl: "https://mcp.example.com/mcp",
         spacerWsUrl: "wss://spacer.example.com",
       };
       const result = servicesSettingsSchema.safeParse(input);
@@ -49,6 +50,7 @@ suite("Settings Validator - Schemas", () => {
       assert.strictEqual(result.data.spacerUrl, "https://core1.datalayer.run");
       assert.strictEqual(result.data.spacerWsUrl, "wss://core1.datalayer.run");
       assert.strictEqual(result.data.aiAgentsUrl, "https://run1.datalayer.run");
+      assert.strictEqual(result.data.mcpUrl, "https://mcp.datalayer.run/mcp");
     });
 
     test("invalid URLs fail validation", () => {

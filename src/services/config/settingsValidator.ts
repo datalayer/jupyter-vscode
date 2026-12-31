@@ -85,6 +85,8 @@ export const servicesSettingsSchema = z.object({
   spacerUrl: urlSchema("https://core1.datalayer.run"),
   /** ai-agents service URL: deployments, Tool Approvals, user tokens (core's `aiAgentsUrl`). */
   aiAgentsUrl: urlSchema("https://run1.datalayer.run"),
+  /** Datalayer's MCP server, over HTTP: the team tools Copilot joins a session with. */
+  mcpUrl: urlSchema("https://mcp.datalayer.run/mcp"),
   /** WebSocket URL for Spacer real-time collaboration. */
   spacerWsUrl: wsUrlSchema("wss://core1.datalayer.run"),
 });

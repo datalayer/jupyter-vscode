@@ -60,13 +60,13 @@ The **Sessions** group of the **Agent Server** view lists your conversations, on
 
 [More about sessions →](guides/sessions.md)
 
-## Copilot in a Datalayer session
+## Copilot in a Datalayer team session
 
-Copilot joins a session on Datalayer as an agent of yours and answers its mentions from your editor. It is one action: right-click an open session in the **Sessions** group and pick **Attach Copilot to a Session**, or run **Datalayer: Attach Copilot to a Session** and pick the session (or type its address). Copilot joins with a key made on your machine, which you approve once for the session: VS Code shows the machine, its key's fingerprint, the session and an approval code, and you approve there, signed in. No code is pasted anywhere. A mention shows a notification with **Open in Copilot Chat** (filled, not sent), and **Datalayer: Answer in Session** posts the reply you select or copy.
+Copilot joins a session on Datalayer as an agent of yours, through Datalayer's MCP server. It is one action: right-click an open session in the **Sessions** group and pick **Join a Team Session with Copilot**, or run **Datalayer: Join a Team Session with Copilot** and pick the session (or type its address, `<AGENT>:<SESSION>`). The extension gives VS Code the server's address and opens Copilot Chat in agent mode: Copilot joins the session, waits for its messages and answers them. VS Code asks you to sign in to Datalayer in the browser the first time. Nothing is installed on your machine.
 
-It needs `agent` (agent-runtimes 1.14.29 or later). Signed out of Datalayer in VS Code, you approve in a terminal where you are signed in (`datalayer sign in`), with the command VS Code gives you.
+Copilot enters a session under an invite, made by whoever may share it: `agent sessions invite <AGENT>:<SESSION> --client copilot`, or the session's Share dialog. **Datalayer: Leave a Team Session with Copilot** leaves.
 
-[More about Copilot in a session →](guides/sessions.md#copilot-in-a-datalayer-session)
+[More about Copilot in a team session →](guides/sessions.md#copilot-in-a-datalayer-team-session)
 
 ## A native agent in your folder
 

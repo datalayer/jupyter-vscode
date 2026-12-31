@@ -78,7 +78,7 @@ import { registerSessionsCommands } from "./sessions";
 import { registerShareCommands } from "./share";
 import { registerSnapshotCommands } from "./snapshots";
 import { registerStartHereCommands } from "./startHere";
-import { registerTeamAttachCommands } from "./teamAttach";
+import { registerTeamJoinCommands } from "./teamJoin";
 import { registerThemeCommands } from "./theme";
 
 // Re-export internal command helpers for use by providers
@@ -317,10 +317,9 @@ export function registerAllCommands(
 
   // A native agent in the open folder, and the Studio's journey from the editor.
   registerStartHereCommands(context, services.localRuntimes);
-  // Copilot attached to a Datalayer session, answering its mentions.
-  registerTeamAttachCommands(context, services.localRuntimes, {
+  // Copilot in a team session, through Datalayer's MCP server.
+  registerTeamJoinCommands(context, {
     isAuthenticated: () => services.authProvider.isAuthenticated(),
-    getToken: () => services.authProvider.getToken(),
     sessions: () =>
       sessionSourcesOf(
         services.authProvider,

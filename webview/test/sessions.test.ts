@@ -33,6 +33,7 @@ import {
   rowDescription,
   rowLabel,
   seatOf,
+  sessionModeSaid,
   type SessionPlace,
   stateIconOf,
   teamOf,
@@ -223,6 +224,21 @@ describe("the rows of two places", () => {
     );
     expect(rowDescription(held!.row)).toBe(
       "Open · answering · shield-mvp-claude-code (claude-code) · 1 turn · imported from a file exported 2026-10-20T09:00:00Z",
+    );
+  });
+
+  it("says a session's mode after its state, and nothing for a row that says none", () => {
+    const [open] = listedSessionsOf(RECORDED);
+    expect(sessionModeSaid({ mode: "team" })).toBe("Team mode");
+    expect(sessionModeSaid({ mode: "session" })).toBe("Session mode");
+    expect(sessionModeSaid({})).toBe("");
+    expect(sessionModeSaid({ mode: "other" })).toBe("");
+    expect(
+      rowDescription({ ...open!.row, mode: "session" } as Parameters<
+        typeof rowDescription
+      >[0]),
+    ).toBe(
+      "Open · Session mode · shield-mvp-codex (codex) · 5 turns · not held",
     );
   });
 

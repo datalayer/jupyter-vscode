@@ -2,6 +2,18 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.25] - Unreleased
+
+### Added
+
+- **Datalayer: Join a Team Session with Copilot**: on an open session's row in the Sessions group, or from the command palette with the session picked among your open ones or its address typed. The extension gives VS Code the address of Datalayer's MCP server (`datalayer.services.mcpUrl`, `https://mcp.datalayer.run/mcp`) and opens Copilot Chat in agent mode with a first prompt: Copilot calls `team_join` for the session, waits for its messages with `team_wait` and answers with `team_reply`. VS Code signs you in to the server in the browser by itself: the extension forwards no token and keeps none. Nothing is installed or started on your machine. With no invite for the session, Copilot says the server's sentence and how an invite is made (`agent sessions invite <AGENT>:<SESSION> --client copilot`, or the session's Share dialog)
+- **Datalayer: Leave a Team Session with Copilot**: Copilot calls `team_leave`; once no session is left, **Remove the Server** takes Datalayer's MCP server out of VS Code. The status bar counts the team sessions joined from the window
+- **A session's mode**, _Team mode_ or _Session mode_, after its state in the Sessions group, for the sessions that say one
+
+### Removed
+
+- **The local bridge**: Datalayer: Attach Copilot to a Session, Answer in Session and Detach Copilot from the Session, the `agent sessions attach` process the extension held, the approval of your machine's key in VS Code, and the `datalayer.agentTeams.autoSubmit` setting. Copilot reaches a session through Datalayer's MCP server only; the same server can still be added by hand in `.vscode/mcp.json`
+
 ## [0.1.24] - 2026-12-30
 
 ### Changed
