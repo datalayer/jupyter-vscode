@@ -101,3 +101,6 @@ node_modules/@primer/css/**
 !resources/agents/**
 resources/icons/**
 !resources/icons/ai-agent.svg
+
+# The icon theme ships its built file and the font; Seti's own copy only builds it.
+resources/icon-theme/vs-seti-icon-theme.json

@@ -2,6 +2,19 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.27] - 2026-12-31
+
+### Added
+
+- **Datalayer (Seti), a file icon theme**: the notebook's icon in the green of the document's, the spreadsheet's, the deck's and the board's. Select it with **Datalayer: Use the Datalayer File Icons**, or with **Preferences: File Icon Theme → Datalayer (Seti)**. A file icon theme applies to every file and cannot extend another one, so this one is Seti itself, carried whole: every other file keeps Seti's icon, and only `.ipynb`, `.docs`, `.cells`, `.deck` and `.board` differ. Seti's definitions and font are VS Code's `theme-seti` (Microsoft, MIT) and Seti UI (Jesse Weed, MIT): `resources/icon-theme/NOTICE.md`
+- **New Board in a Space…**, with the four others, in the menu of every item of a space (a board's too), of a space and of the **Spaces** row
+
+### Changed
+
+- **One order for what New creates**, in every menu: Document, Notebook, Spreadsheet, Deck, Board, as the Spaces sidebar of the web application lists them. The menu and the buttons of a space's row, the menu of an item and of the **Spaces** row, the Explorer's menu (where three entries shared a place), the editor's title bar and the Home page's **New** button
+- **A file's server writes nothing but your files in your folder**: the backups and the rooms of open files of the decks, documents, spreadsheets and boards servers are kept in the extension's storage for the workspace, and the lock of a folder in `~/.datalayer/locks`, where a `decks` or `boards` command run in a terminal on the same folder meets it. `.rooms/`, `.sync/`, `.backups/`, `.decks.lock` and `.boards.lock` are no longer written in the folder; those an earlier version left can be deleted. Needs datalayer_decks 1.0.53, datalayer_docs 1.0.20, datalayer_cells 1.0.22 and datalayer_boards 1.0.6 or later: an older one is refused with the line that updates it
+- `@datalayer/decks` 1.0.53, `@datalayer/docs` 1.0.20, `@datalayer/cells` 1.0.22, `@datalayer/boards` 1.0.6
+
 ## [0.1.26] - 2026-12-31
 
 ### Added

@@ -39,6 +39,7 @@ import * as vscode from "vscode";
 import { getValidatedSettingsGroup } from "../config/settingsValidator";
 import { exists, terminate } from "../localRuntime/localRuntimeService";
 import {
+  folderEnvironmentOf,
   serverArgumentsOf,
   type ServerConfig,
   type ServerDetection,
@@ -56,6 +57,9 @@ const COMMAND_TIMEOUT_MS = 30_000;
  * @param kind - The kind whose command it is.
  * @param path - Where the command is.
  * @param args - Its arguments.
+ * @param environment - What it is run with: the kind's own environment when
+ * none is given; a command on a folder is given the folder's
+ * (`folderEnvironmentOf`), so its state is kept out of the folder.
  *
  * @returns Whether it exited 0, and what it wrote.
  */
@@ -63,6 +67,7 @@ export function runServerCommand(
   kind: ServerKind,
   path: string,
   args: readonly string[],
+  environment: Record<string, string> = kind.environment(process.env),
 ): Promise<{ ok: boolean; output: string }> {
   return new Promise((resolve) => {
     let invocation: ReturnType<typeof decksInvocation>;
@@ -81,7 +86,7 @@ export function runServerCommand(
       {
         encoding: "utf8",
         timeout: COMMAND_TIMEOUT_MS,
-        env: kind.environment(process.env),
+        env: environment,
         shell: invocation.shell,
         maxBuffer: 4 * 1024 * 1024,
         windowsHide: true,
@@ -166,8 +171,13 @@ export class ArtifactServerService implements vscode.Disposable {
 
   /**
    * @param kind - The kind of file the servers serve.
+   * @param storage - The extension's storage directory: each folder's server
+   * keeps its backups and its rooms under it, not in the folder.
    */
-  constructor(readonly kind: ServerKind) {
+  constructor(
+    readonly kind: ServerKind,
+    private readonly storage: string,
+  ) {
     this.subscriptions.push(
       vscode.workspace.onDidChangeWorkspaceFolders((event) => {
         for (const folder of event.removed) {
@@ -191,6 +201,18 @@ export class ArtifactServerService implements vscode.Disposable {
       this.channel = undefined;
       this.changed.dispose();
     });
+  }
+
+  /**
+   * The environment of the kind's command on a folder: its state is kept
+   * under the extension's storage.
+   *
+   * @param folder - The folder's path.
+   *
+   * @returns The environment the command is run with.
+   */
+  environmentOf(folder: string): Record<string, string> {
+    return folderEnvironmentOf(this.kind, process.env, this.storage, folder);
   }
 
   /**
@@ -334,7 +356,7 @@ export class ArtifactServerService implements vscode.Disposable {
     const invocation = decksInvocation(process.platform, detection.path, args);
     const child = spawn(invocation.command, invocation.args, {
       cwd: key,
-      env: this.kind.environment(process.env),
+      env: this.environmentOf(key),
       stdio: ["ignore", "pipe", "pipe"],
       shell: invocation.shell,
       windowsHide: true,

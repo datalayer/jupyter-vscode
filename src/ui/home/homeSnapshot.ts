@@ -30,44 +30,24 @@ import type {
 import type { SessionMode } from "@datalayer/agent-runtimes/lib/portable/sessionInfo";
 
 import type { HomeOverview } from "../../products/overview";
-import {
-  BOARD_FILE,
-  CELLS_FILE,
-  DECK_FILE,
-  DOCS_FILE,
-} from "../files/fileKinds";
+import { NEW_ARTIFACTS, type NewArtifact } from "../files/fileKinds";
 
 /** What the Home's *New* button creates, in its menu's order. */
-export type HomeArtifact =
-  "document" | "notebook" | "spreadsheet" | "deck" | "board";
+export type HomeArtifact = NewArtifact;
 
 /**
  * The Home's *New* button: each artifact, its words and the command that
- * creates it, in the menu's order.
+ * creates it, in the one order of every *New* menu (`NEW_ARTIFACTS`).
  */
 export const HOME_ARTIFACTS: readonly {
   readonly artifact: HomeArtifact;
   readonly label: string;
   readonly command: string;
-}[] = [
-  {
-    artifact: "document",
-    label: "New document",
-    command: DOCS_FILE.newCommand,
-  },
-  {
-    artifact: "notebook",
-    label: "New notebook",
-    command: "datalayer.newLocalDatalayerNotebook",
-  },
-  {
-    artifact: "spreadsheet",
-    label: "New spreadsheet",
-    command: CELLS_FILE.newCommand,
-  },
-  { artifact: "deck", label: "New deck", command: DECK_FILE.newCommand },
-  { artifact: "board", label: "New board", command: BOARD_FILE.newCommand },
-];
+}[] = NEW_ARTIFACTS.map(({ artifact, local }) => ({
+  artifact,
+  label: `New ${artifact}`,
+  command: local,
+}));
 
 /** A command as a tree item carries it. */
 export interface TreeCommandLike {

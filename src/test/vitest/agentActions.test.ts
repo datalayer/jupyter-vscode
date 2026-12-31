@@ -21,10 +21,13 @@ import {
   CELLS_SERVER,
   DECKS_SERVER,
   DOCS_SERVER,
+  folderEnvironmentOf,
   NOTEBOOK_AGENT_COMMAND,
   SERVER_KINDS,
   serverArgumentsOf,
   serverIdOfFile,
+  stateDirectoryOf,
+  stateVariableOf,
 } from "../../services/artifactServers/serverKinds";
 
 interface Menu {
@@ -220,15 +223,59 @@ describe("the servers a file is opened with its agent on", () => {
     expect(
       BOARDS_SERVER.detection({
         path: "/bin/boards",
-        versionOutput: "Datalayer Boards 1.0.1",
+        versionOutput: "Datalayer Boards 1.0.5",
       }),
-    ).toMatchObject({ ok: false, reason: "too-old" });
+    ).toMatchObject({
+      ok: false,
+      reason: "too-old",
+      sentence: expect.stringContaining("out of your folder"),
+    });
     expect(
       BOARDS_SERVER.detection({
         path: "/bin/boards",
-        versionOutput: "Datalayer Boards 1.0.3",
+        versionOutput: "Datalayer Boards 1.0.6",
       }),
-    ).toEqual({ ok: true, path: "/bin/boards", version: "1.0.3" });
+    ).toEqual({ ok: true, path: "/bin/boards", version: "1.0.6" });
+    // The decks server too: older than the first that takes a state directory.
+    expect(
+      DECKS_SERVER.detection({
+        path: "/bin/decks",
+        versionOutput: "Datalayer Decks 1.0.52",
+      }),
+    ).toMatchObject({
+      ok: false,
+      reason: "too-old",
+      sentence: expect.stringContaining("1.0.53 or later"),
+    });
+    expect(
+      DECKS_SERVER.detection({
+        path: "/bin/decks",
+        versionOutput: "Datalayer Decks 1.0.53",
+      }),
+    ).toMatchObject({ ok: true, version: "1.0.53" });
+  });
+
+  it("keep their state under the extension's storage, never in the folder", () => {
+    const host = { PATH: "/bin", HOME: "/home/ada" };
+    for (const kind of SERVER_KINDS) {
+      const variable = `DATALAYER_${kind.key.toUpperCase()}_STATE_DIR`;
+      expect(stateVariableOf(kind)).toBe(variable);
+      const state = stateDirectoryOf("/storage", kind, "/work");
+      expect(state).toMatch(
+        new RegExp(`^/storage/servers/${kind.key}/[0-9a-f]{16}$`),
+      );
+      // One per folder, and the same at each start.
+      expect(stateDirectoryOf("/storage", kind, "/work")).toBe(state);
+      expect(stateDirectoryOf("/storage", kind, "/other")).not.toBe(state);
+      expect(state.startsWith("/work")).toBe(false);
+      const environment = folderEnvironmentOf(kind, host, "/storage", "/work");
+      expect(environment[variable]).toBe(state);
+      expect(environment).toMatchObject(kind.environment(host));
+    }
+    // Two kinds on one folder keep their state apart.
+    expect(stateDirectoryOf("/storage", DECKS_SERVER, "/work")).not.toBe(
+      stateDirectoryOf("/storage", BOARDS_SERVER, "/work"),
+    );
   });
 
   it("read /config, refused when it names no MCP server", () => {

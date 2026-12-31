@@ -10,7 +10,7 @@ Three kinds of Datalayer files open in an editor of their own. Each is a plain f
 
 ## Create one
 
-**Datalayer: New Deck**, **Datalayer: New Spreadsheet** and **Datalayer: New Document**, in the command palette, on the Home page and in the Explorer's menu. The new file opens unsaved, with a starter content: two slides, an empty sheet, a title. Saving it asks where.
+**Datalayer: New Document**, **Datalayer: New Spreadsheet**, **Datalayer: New Deck** and **Datalayer: New Board**, in the command palette, on the Home page and in the Explorer's menu. Every menu lists what **New** creates in one order: Document, Notebook, Spreadsheet, Deck, Board, as the Spaces sidebar of the web application does. The new file opens unsaved, with a starter content: two slides, an empty sheet, a title. Saving it asks where.
 
 ## Edit and save
 
@@ -24,7 +24,7 @@ In a deck and a spreadsheet, undo and redo (Ctrl+Z, Ctrl+Shift+Z) are VS Code's:
 
 ## A deck or a spreadsheet of a space
 
-The **Spaces** group of the **Home** view lists the decks and the spreadsheets of each space, beside its notebooks and documents. **New Deck in a Space…** and **New Spreadsheet in a Space…**, on a space's row, in its menu and in the command palette, create one in the space (a starter deck, a workbook of one empty sheet) and open it.
+The **Spaces** group of the **Home** view lists the decks and the spreadsheets of each space, beside its notebooks and documents. **New Spreadsheet in a Space…**, **New Deck in a Space…** and **New Board in a Space…**, on a space's row, in its menu, in the menu of any item of a space and in the command palette, create one in the space (a workbook of one empty sheet, a starter deck, a starter board) and open it.
 
 One opens in the same editor as a file of your folder, on its content on Datalayer: nothing is downloaded to your folder. Save (Ctrl+S) saves it to Datalayer, whole, and the tab is marked unsaved until then, as for a file. When Datalayer refuses a save (a deck that is not a deck, a space you may not change), VS Code says its reason and the tab stays unsaved. What somebody else saved meanwhile is read when you open the tab again or run _Revert File_; your save replaces theirs. Save As writes a copy to your folder.
 
@@ -52,7 +52,7 @@ Every editor has the same robot in its title bar: **Open … with its Agent**.
 | a board       | the board on its folder's boards server             | `uv tool install datalayer_boards` |
 | a notebook    | the Datalayer Chat, whose agent works on notebooks  | nothing                            |
 
-For a deck, a document, a spreadsheet and a board, the file opens in a tab with an agent beside it that writes and changes it. The first one you open in a folder starts that folder's server for the kind (`decks server`, `docs server`, `cells server`, `boards server`) in the background, on a free port of 127.0.0.1 only, with the folder as the place its files are kept; it takes about ten seconds, the time its agent's Jupyter starts. The server serves the files of the kind at the root of the folder or one folder down, named in lower-case letters, digits, `.`, `_` or `-`: another file is refused with that sentence. What the agent writes is the same file: the editor follows it. A file of a Datalayer space is not served: download it or copy it to the folder first. The same command is in the file's menu in the Explorer. See [Decks](../README.md#decks) for the server's details, the same for the four kinds.
+For a deck, a document, a spreadsheet and a board, the file opens in a tab with an agent beside it that writes and changes it. The first one you open in a folder starts that folder's server for the kind (`decks server`, `docs server`, `cells server`, `boards server`) in the background, on a free port of 127.0.0.1 only, with the folder as the place its files are kept; it takes about ten seconds, the time its agent's Jupyter starts. The server serves the files of the kind at the root of the folder or one folder down, named in lower-case letters, digits, `.`, `_` or `-`: another file is refused with that sentence. What the agent writes is the same file: the editor follows it. The server writes nothing else in your folder: its backups and the rooms of open files are kept in the extension's storage for the workspace and its lock in `~/.datalayer/locks`, so `git status` shows your files only (it needs datalayer_decks 1.0.53, datalayer_docs 1.0.20, datalayer_cells 1.0.22, datalayer_boards 1.0.6 or later; an older one is refused with the line that updates it). A file of a Datalayer space is not served: download it or copy it to the folder first. The same command is in the file's menu in the Explorer. See [Decks](../README.md#decks) for the server's details, the same for the four kinds.
 
 ## People and Share in an editor's header
 

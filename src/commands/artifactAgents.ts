@@ -276,6 +276,19 @@ export function registerAgentCommand(
 }
 
 /**
+ * Where the servers keep their state: the workspace's storage of the
+ * extension, so nothing of theirs is written in a folder. A window with no
+ * workspace storage has no folder to serve; the global storage stands in.
+ *
+ * @param context - The extension context.
+ *
+ * @returns The storage directory's path.
+ */
+export function serverStorageOf(context: vscode.ExtensionContext): string {
+  return (context.storageUri ?? context.globalStorageUri).fsPath;
+}
+
+/**
  * Registers *Open … with its Agent* for the documents, the spreadsheets,
  * the boards and the notebooks; the decks register theirs with their other
  * commands (`commands/decks`). Each service is disposed with the
@@ -286,8 +299,9 @@ export function registerAgentCommand(
 export function registerArtifactAgentCommands(
   context: vscode.ExtensionContext,
 ): void {
+  const storage = serverStorageOf(context);
   for (const kind of [DOCS_SERVER, CELLS_SERVER, BOARDS_SERVER]) {
-    const service = new ArtifactServerService(kind);
+    const service = new ArtifactServerService(kind, storage);
     const views = new ServerViews(context, kind);
     context.subscriptions.push(
       service,

@@ -85,6 +85,59 @@ export const FILE_KINDS: readonly FileKindInfo[] = [
   DOCS_FILE,
 ];
 
+/** The id of the file icon theme the extension ships (`contributes.iconThemes`). */
+export const FILE_ICON_THEME = "datalayer-seti";
+
+/** Its name in *Preferences: File Icon Theme*. */
+export const FILE_ICON_THEME_LABEL = "Datalayer (Seti)";
+
+/** *Datalayer: Use the Datalayer File Icons*. */
+export const FILE_ICON_THEME_COMMAND = "datalayer.fileIcons.use";
+
+/** What *New* creates: the four kinds of file and the notebook. */
+export type NewArtifact =
+  "document" | "notebook" | "spreadsheet" | "deck" | "board";
+
+/**
+ * Everything *New* creates, in the one order every menu lists it: the
+ * order of the Spaces sidebar of the web application (Document, Notebook,
+ * Spreadsheet, Deck, Board). Each with the command that creates it as a
+ * file of this machine and the one that creates it in a space.
+ */
+export const NEW_ARTIFACTS: readonly {
+  readonly artifact: NewArtifact;
+  /** *New Document*: a file of this machine. */
+  readonly local: string;
+  /** *New Document in a Space…*. */
+  readonly remote: string;
+}[] = [
+  {
+    artifact: "document",
+    local: DOCS_FILE.newCommand,
+    remote: "datalayer.newRemoteLexicalDocumentPrompt",
+  },
+  {
+    artifact: "notebook",
+    local: "datalayer.newLocalDatalayerNotebook",
+    remote: "datalayer.newRemoteDatalayerNotebookPrompt",
+  },
+  {
+    artifact: "spreadsheet",
+    local: CELLS_FILE.newCommand,
+    remote: "datalayer.newRemoteSpreadsheetPrompt",
+  },
+  {
+    artifact: "deck",
+    local: DECK_FILE.newCommand,
+    remote: "datalayer.newRemoteDeckPrompt",
+  },
+  {
+    artifact: "board",
+    local: BOARD_FILE.newCommand,
+    remote: "datalayer.newRemoteBoardPrompt",
+  },
+];
+
 /**
  * The kind of a file, by its name.
  *

@@ -90,7 +90,7 @@ An agent beside the deck writes and changes it for you. **Datalayer: Open the De
 uv tool install datalayer_decks
 ```
 
-The first deck you open in a folder starts that folder's **decks server** (`decks server`, datalayer_decks 1.0.30 or later) in the background, on a free port of 127.0.0.1 only: one per folder, its output in the _Datalayer: Decks_ channel, stopped when the folder closes, when VS Code closes, or with **Datalayer: Stop the Decks Server**. In a window that reaches the server through a forwarded address that is not this machine's own (a codespace, a tunnel in a browser), the deck opens but its agent's file tools are refused, and the extension says so: they answer a page of the server's own 127.0.0.1 address only. The server keeps its decks in your folder: the `.deck` files at its root or one folder down.
+The first deck you open in a folder starts that folder's **decks server** (`decks server`, datalayer_decks 1.0.53 or later) in the background, on a free port of 127.0.0.1 only: one per folder, its output in the _Datalayer: Decks_ channel, stopped when the folder closes, when VS Code closes, or with **Datalayer: Stop the Decks Server**. In a window that reaches the server through a forwarded address that is not this machine's own (a codespace, a tunnel in a browser), the deck opens but its agent's file tools are refused, and the extension says so: they answer a page of the server's own 127.0.0.1 address only. The server keeps its decks in your folder: the `.deck` files at its root or one folder down. It writes nothing else there: its backups and the rooms of open decks are kept in the extension's storage for the workspace, and its lock in `~/.datalayer/locks`, and the same holds for the documents, spreadsheets and boards servers.
 
 A document, a spreadsheet and a board have the same robot in their editor's title bar (**Open the Document / Spreadsheet / Board with its Agent**), each on its folder's own server (`docs`, `cells`, `boards`, installed with `uv tool install datalayer_docs`, `datalayer_cells`, `datalayer_boards`); a notebook's robot opens the Datalayer Chat. [More about a file's agent →](guides/decks-spreadsheets-documents.md#a-files-agent)
 
@@ -98,15 +98,25 @@ The deck opens in an editor tab from the server's own address. The agent beside 
 
 ## Decks, spreadsheets and documents
 
-Three kinds of files open in an editor of their own, each a plain file of your folder that `git` follows:
+Four kinds of files open in an editor of their own, each a plain file of your folder that `git` follows:
 
 | File     | What it is                                             | Create it with                 |
 | -------- | ------------------------------------------------------ | ------------------------------ |
-| `.deck`  | a slide deck, written as YAML                          | **Datalayer: New Deck**        |
-| `.cells` | a spreadsheet: sheets, formulas, charts, as JSON       | **Datalayer: New Spreadsheet** |
 | `.docs`  | a rich-text document with executable code blocks, JSON | **Datalayer: New Document**    |
+| `.cells` | a spreadsheet: sheets, formulas, charts, as JSON       | **Datalayer: New Spreadsheet** |
+| `.deck`  | a slide deck, written as YAML                          | **Datalayer: New Deck**        |
+| `.board` | a board: columns of cards, written as YAML             | **Datalayer: New Board**       |
 
-The three commands are also on the Home page and in the Explorer's menu. A new file opens unsaved, with a starter content; saving it asks where. Save, Save As, Revert, Auto Save and hot exit work as for any file. A file changed by another program while it is open (an agent, `git`, the `datalayer` command line) is read again; a document with changes that are not saved asks first. In a deck or a spreadsheet, undo and redo are VS Code's own. _Reopen Editor With… → Text Editor_ shows the file's text.
+Every menu lists what **New** creates in one order: Document, Notebook, Spreadsheet, Deck, Board, as the Spaces sidebar of the web application does. The four commands are also on the Home page and in the Explorer's menu. A new file opens unsaved, with a starter content; saving it asks where. Save, Save As, Revert, Auto Save and hot exit work as for any file. A file changed by another program while it is open (an agent, `git`, the `datalayer` command line) is read again; a document with changes that are not saved asks first. In a deck or a spreadsheet, undo and redo are VS Code's own. _Reopen Editor With… → Text Editor_ shows the file's text.
+
+### File icons
+
+The five kinds of file the extension edits (`.ipynb`, `.docs`, `.cells`, `.deck`, `.board`) have a green icon in the Explorer and on their tab. The default file icon theme, Seti, has a notebook icon of its own, blue, and VS Code lets no extension replace an icon of the theme you chose. To have the notebook in green too, select the theme the extension ships:
+
+- run **Datalayer: Use the Datalayer File Icons**, or
+- run **Preferences: File Icon Theme** and pick **Datalayer (Seti)**.
+
+A file icon theme applies to every file, so this one is Seti itself: every other file keeps the icon Seti gives it, and only the five kinds differ. **Preferences: File Icon Theme** changes it back. The theme carries Seti's definitions and font from VS Code's `theme-seti` and from [Seti UI](https://github.com/jesseweed/seti-ui) by Jesse Weed, both under the MIT license (`resources/icon-theme/NOTICE.md`).
 
 Documents were `.dlex` (and `.lexical`) files before: rename yours to `.docs`, their content is unchanged.
 
