@@ -437,7 +437,7 @@ export async function leaveWithCopilot(
         "Copilot joined no team session from this window. Datalayer's MCP server is still in VS Code.",
       )
     ) {
-      await teams.removeServer();
+      await removeIfNoneJoined(teams);
     }
     return;
   }
@@ -451,14 +451,29 @@ export async function leaveWithCopilot(
       "This VS Code has no chat to open: install GitHub Copilot Chat.",
     );
   }
-  await teams.leave(address);
+  // The session is forgotten once Copilot is asked: a chat that does not open
+  // leaves it joined, and Leave can be run again.
   await host.openChat(leavePromptOf(address));
+  await teams.leave(address);
   if (
     teams.sessions().length === 0 &&
     (await host.offerRemove(
       "Copilot is asked to leave the session. Once it has left, remove Datalayer's MCP server from VS Code; its invite stands until it ends or is revoked.",
     ))
   ) {
+    await removeIfNoneJoined(teams);
+  }
+}
+
+/**
+ * Removes the server on an offer accepted, unless a session was joined while
+ * the offer stood: the offer does not block the window, and the server of a
+ * session joined since stays.
+ *
+ * @param teams - The sessions joined from this window.
+ */
+async function removeIfNoneJoined(teams: TeamSessions): Promise<void> {
+  if (teams.sessions().length === 0) {
     await teams.removeServer();
   }
 }

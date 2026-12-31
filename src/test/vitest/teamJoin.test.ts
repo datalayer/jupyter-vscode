@@ -90,6 +90,10 @@ function vsCode(
     typed?: string;
     pickJoined?: (joined: readonly JoinedSession[]) => string | undefined;
     remove?: boolean;
+    /** What happens while the offer to remove the server stands. */
+    whileOffered?: () => Promise<void>;
+    /** The chat's refusal to open. */
+    chatFails?: string;
   } = {},
 ): Told {
   const prompts: string[] = [];
@@ -104,6 +108,9 @@ function vsCode(
     host: {
       hasChat: async () => options.chat ?? true,
       openChat: async (prompt) => {
+        if (options.chatFails) {
+          throw new Error(options.chatFails);
+        }
         prompts.push(prompt);
       },
       signedIn: () => options.signedIn ?? true,
@@ -138,6 +145,7 @@ function vsCode(
       },
       offerRemove: async (sentence) => {
         offered.push(sentence);
+        await options.whileOffered?.();
         return options.remove ?? false;
       },
     },
@@ -392,6 +400,39 @@ describe("Leave a Team Session with Copilot", () => {
     expect(again.offered).toHaveLength(1);
     expect(again.prompts).toEqual([]);
     expect(left.teams.serverOn()).toBe(false);
+  });
+
+  it("keeps the server of a session joined while the offer to remove it stood", async () => {
+    const { teams } = workspace();
+    await teams.join(SESSION, "Release");
+    const told = vsCode({
+      remove: true,
+      whileOffered: () => teams.join(OTHER, ""),
+    });
+    await leaveWithCopilot(teams, told.host);
+    expect(teams.sessions()).toEqual([{ address: OTHER, name: "" }]);
+    expect(teams.serverOn()).toBe(true);
+    const left = workspace({ [SERVER_KEY]: true });
+    await leaveWithCopilot(
+      left.teams,
+      vsCode({
+        remove: true,
+        whileOffered: () => left.teams.join(SESSION, ""),
+      }).host,
+    );
+    expect(left.teams.sessions()).toEqual([{ address: SESSION, name: "" }]);
+    expect(left.teams.serverOn()).toBe(true);
+  });
+
+  it("keeps the session joined when the chat does not open", async () => {
+    const { teams } = workspace();
+    await teams.join(SESSION, "Release");
+    const told = vsCode({ chatFails: "The chat did not open." });
+    await expect(leaveWithCopilot(teams, told.host)).rejects.toThrow(
+      "The chat did not open.",
+    );
+    expect(teams.sessions()).toEqual([{ address: SESSION, name: "Release" }]);
+    expect(told.offered).toEqual([]);
   });
 
   it("leaves nothing when the pick is cancelled", async () => {
