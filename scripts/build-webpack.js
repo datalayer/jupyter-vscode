@@ -67,10 +67,10 @@ const HEAP_MB = process.env.WEBPACK_HEAP_MB || "12288";
 // are built at once, so the total is the longest one's time, not a late start's.
 const HEAVIEST_FIRST = ["agentChat", "lexical", "deckEditor", "webview"];
 
-// The two that hold 6 to 8 GiB each when all of their work is to do: never
-// both at once then (a runner has 16 GiB, and built them 2.4 times slower
-// together). With a cache to read back (WEBPACK_CACHE_DIR, see
-// webpack.config.js) each holds half of it, and they are built together.
+// The two that hold 6 to 9 GiB each when their work is to do: never both at
+// once (a runner has 16 GiB, and built them 2.4 times slower together, with
+// no cache as after a release of a package both bundle). Read back whole
+// from a cache they take 35 and 45 seconds, one after the other.
 const ONE_AT_A_TIME = ["agentChat", "lexical"];
 
 const JOBS = Number(process.env.WEBPACK_JOBS || "1");
@@ -215,17 +215,9 @@ function build(name) {
   });
 }
 
-/** Whether a config has a cache to read back. */
-function hasCache(name) {
-  return (
-    !!process.env.WEBPACK_CACHE_DIR &&
-    fs.existsSync(path.resolve(process.env.WEBPACK_CACHE_DIR, name))
-  );
-}
-
 /** Whether a config must wait for the other heavy one to end. */
 function waitsItsTurn(name) {
-  return ONE_AT_A_TIME.includes(name) && !ONE_AT_A_TIME.every(hasCache);
+  return ONE_AT_A_TIME.includes(name);
 }
 
 // The heavy build running, when the heavy ones take turns.
