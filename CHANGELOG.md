@@ -13,6 +13,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 - **One order for what New creates**, in every menu: Document, Notebook, Spreadsheet, Deck, Board, as the Spaces sidebar of the web application lists them. The menu and the buttons of a space's row, the menu of an item and of the **Spaces** row, the Explorer's menu (where three entries shared a place), the editor's title bar and the Home page's **New** button
 - **A file's server writes nothing but your files in your folder**: the backups and the rooms of open files of the decks, documents, spreadsheets and boards servers are kept in the extension's storage for the workspace, and the lock of a folder in `~/.datalayer/locks`, where a `decks` or `boards` command run in a terminal on the same folder meets it. `.rooms/`, `.sync/`, `.backups/`, `.decks.lock` and `.boards.lock` are no longer written in the folder; those an earlier version left can be deleted. Needs datalayer_decks 1.0.53, datalayer_docs 1.0.20, datalayer_cells 1.0.22 and datalayer_boards 1.0.6 or later: an older one is refused with the line that updates it
+- `@datalayer/decks` 1.0.53, `@datalayer/docs` 1.0.20, `@datalayer/cells` 1.0.22, `@datalayer/boards` 1.0.6
 
 ## [0.1.26] - 2026-12-31
 
