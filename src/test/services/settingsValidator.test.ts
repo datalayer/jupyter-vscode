@@ -61,6 +61,21 @@ suite("Settings Validator - Schemas", () => {
       assert.ok(result.error.issues.some((i) => i.path.includes("iamUrl")));
     });
 
+    test("the MCP server's address is https, or http on this machine", () => {
+      for (const mcpUrl of [
+        "http://localhost:8000/mcp",
+        "http://127.0.0.1:8000/mcp",
+        "http://[::1]:8000/mcp",
+      ]) {
+        assert.ok(servicesSettingsSchema.safeParse({ mcpUrl }).success, mcpUrl);
+      }
+      const result = servicesSettingsSchema.safeParse({
+        mcpUrl: "http://mcp.example.com/mcp",
+      });
+      assert.ok(!result.success);
+      assert.ok(result.error.issues.some((i) => i.path.includes("mcpUrl")));
+    });
+
     test("invalid WebSocket URL fails validation", () => {
       const result = servicesSettingsSchema.safeParse({
         spacerWsUrl: "https://not-ws.example.com",
