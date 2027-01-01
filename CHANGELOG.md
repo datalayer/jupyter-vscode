@@ -2,6 +2,12 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.28] - Unreleased
+
+### Changed
+
+- **An agent's Plays are its Audits**, as on datalayer.ai: the Home view's button and **Open in Agent Studio on the Web** open `https://datalayer.ai/agents/audits?agent=<uid>`. Versions up to 0.1.27 open the address it had before, which no longer answers
+
 ## [0.1.27] - 2026-12-31
 
 ### Added

@@ -8,7 +8,7 @@
  * The Home page's Sessions block as the web's signed-in Home draws it: the
  * counts beside the heading, By agent by default, each agent a header row
  * named as Agent Studio names it with its sessions under it, the row's Chat,
- * Plays and Pause sent to the host, Chat waiting while an action is under
+ * Audits and Pause sent to the host, Chat waiting while an action is under
  * way, two runtimes of one agent two rows each with its own sessions and
  * actions, See all sessions, the switch to Separate kept, a session listed by
  * two runtimes shown once there, and the sign-in asked for while signed
@@ -175,7 +175,7 @@ describe("AgentsAndSessions", () => {
     ).toBeTruthy();
   });
 
-  it("sends a row's Chat, Plays and Pause, and See all sessions, to the host", () => {
+  it("sends a row's Chat, Audits and Pause, and See all sessions, to the host", () => {
     const { post } = draw(STATE);
     fireEvent.click(screen.getByRole("button", { name: "Chat Talk S1" }));
     expect(post).toHaveBeenLastCalledWith({
@@ -185,16 +185,16 @@ describe("AgentsAndSessions", () => {
       action: "open",
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Plays reports-agent" }),
+      screen.getByRole("button", { name: "Audits reports-agent" }),
     );
     expect(post).toHaveBeenLastCalledWith({
       type: "studio-app",
       uid: APP,
-      page: "plays",
+      page: "audits",
     });
-    // Plays only for the person's own agent.
+    // Audits only for the person's own agent.
     expect(
-      screen.queryByRole("button", { name: "Plays An agent shared with you" }),
+      screen.queryByRole("button", { name: "Audits An agent shared with you" }),
     ).toBeNull();
     fireEvent.click(screen.getByText("See all sessions"));
     expect(post).toHaveBeenLastCalledWith({ type: "sessions-all" });

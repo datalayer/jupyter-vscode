@@ -10,7 +10,7 @@
  * each local runtime, the person's agents); a list refused leaves the
  * others listed, its sentence said; signed out, Datalayer is not asked; each
  * session carries what the web's table says of it; the person's agents
- * refused said unread, never empty; Plays and Edit open only an agent of
+ * refused said unread, never empty; Audits and Edit open only an agent of
  * the person's last listed, on Datalayer, and say when VS Code did not.
  */
 
@@ -227,13 +227,13 @@ describe("AgentsHome.read", () => {
 });
 
 describe("AgentsHome.openStudioApp", () => {
-  it("opens an agent of the person's plays or page on Datalayer", async () => {
+  it("opens an agent of the person's audits or page on Datalayer", async () => {
     const home = new AgentsHome(services());
     await home.read();
-    expect(await home.openStudioApp(APP, "plays")).toBe("");
+    expect(await home.openStudioApp(APP, "audits")).toBe("");
     expect(await home.openStudioApp(APP, "edit")).toBe("");
     expect(openExternal.mock.calls.map(([uri]) => String(uri))).toEqual([
-      `https://datalayer.ai/agents/plays?app=${APP}`,
+      `https://datalayer.ai/agents/audits?agent=${APP}`,
       `https://datalayer.ai/studio/agents/${APP}`,
     ]);
   });
@@ -242,8 +242,8 @@ describe("AgentsHome.openStudioApp", () => {
     const home = new AgentsHome(services());
     await home.read();
     openExternal.mockResolvedValueOnce(false);
-    expect(await home.openStudioApp(APP, "plays")).toBe(
-      `VS Code did not open https://datalayer.ai/agents/plays?app=${APP}: open it in your browser.`,
+    expect(await home.openStudioApp(APP, "audits")).toBe(
+      `VS Code did not open https://datalayer.ai/agents/audits?agent=${APP}: open it in your browser.`,
     );
   });
 
@@ -251,7 +251,7 @@ describe("AgentsHome.openStudioApp", () => {
     const home = new AgentsHome(services());
     await home.read();
     expect(
-      await home.openStudioApp("01M0SHARED0000000000000000", "plays"),
+      await home.openStudioApp("01M0SHARED0000000000000000", "audits"),
     ).toContain("no agent of yours");
     expect(openExternal).not.toHaveBeenCalled();
   });

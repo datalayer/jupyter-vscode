@@ -51,7 +51,7 @@ import {
   openSessionRequestOf,
   refusalShown,
   sessionTargetOf,
-  studioPlaysUrl,
+  studioAuditsUrl,
   swapChoicesOf,
   swappedSaid,
   swapSentence,
@@ -636,7 +636,7 @@ export function registerSessionsCommands(
           return;
         }
         await vscode.env.openExternal(
-          vscode.Uri.parse(studioPlaysUrl(agentspecUid)),
+          vscode.Uri.parse(studioAuditsUrl(agentspecUid)),
         );
       },
     ),

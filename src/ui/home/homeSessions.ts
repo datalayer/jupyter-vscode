@@ -200,10 +200,10 @@ export const HOME_SESSIONS_WORDS = {
   chat: "Chat",
   /** What Chat does. */
   chatHint: "Go on with this conversation, in the Datalayer Chat",
-  /** An own agent's Plays. */
-  plays: "Plays",
-  /** What Plays opens. */
-  playsHint: "This agent’s plays, in the Studio on Datalayer",
+  /** An own agent's Audits. */
+  audits: "Audits",
+  /** What Audits opens. */
+  auditsHint: "This agent’s audits, in the Studio on Datalayer",
   /**
    * An own agent's Edit, by its name.
    *
@@ -366,7 +366,7 @@ export interface HomeSessionLine {
   groupKey: string;
   /** The agent's name, as the web names it. */
   appName: string;
-  /** One of the person's own agents: its uid, for its plays and its page; `""` otherwise. */
+  /** One of the person's own agents: its uid, for its audits and its page; `""` otherwise. */
   ownApp: string;
   /** Its agent, its turns, where it comes from, where it runs. */
   details: string;

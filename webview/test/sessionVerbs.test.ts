@@ -29,7 +29,7 @@ import {
   openSessionRequestOf,
   refusalShown,
   sessionTargetOf,
-  studioPlaysUrl,
+  studioAuditsUrl,
   swapChoicesOf,
   swappedSaid,
   swapSentence,
@@ -216,9 +216,9 @@ describe("the fork, the export, the import", () => {
 });
 
 describe("the extension's own entries", () => {
-  it("opens the agent's Plays and reveals the folder a local session's agent keeps", () => {
-    expect(studioPlaysUrl("spec-1")).toBe(
-      "https://datalayer.ai/agents/plays?app=spec-1",
+  it("opens the agent's Audits and reveals the folder a local session's agent keeps", () => {
+    expect(studioAuditsUrl("spec-1")).toBe(
+      "https://datalayer.ai/agents/audits?agent=spec-1",
     );
     expect(localSessionFolder("/home/ada/", AGENT)).toBe(
       `/home/ada/.datalayer/agent-runtimes/sessions/${AGENT}`,

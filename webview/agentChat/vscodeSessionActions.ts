@@ -10,7 +10,7 @@
  * agent…*, *Fork*, *Export*, *Import…*, *Resume*): *Reveal in Explorer* for
  * a session on this machine (the folder its agent keeps its sessions in,
  * `~/.datalayer/agent-runtimes/sessions/<AGENT_ULID>`) and *Open in the
- * Studio* for a session of an agent of Datalayer's (its Plays, in the
+ * Studio* for a session of an agent of Datalayer's (its Audits, in the
  * browser). Each does its work
  * through the extension host, which it is posted to; nothing of the menu
  * is copied here.
@@ -41,7 +41,7 @@ export const VSCODE_SESSION_ACTION_WORDS = {
    * @returns The sentence.
    */
   opened: (name: string): string =>
-    `${name || "This conversation"}: its agent's Plays are open in the browser.`,
+    `${name || "This conversation"}: its agent's Audits are open in the browser.`,
 } as const;
 
 /** What the entries post to the extension host. */
@@ -76,7 +76,7 @@ export function revealInExplorerAction(
 }
 
 /**
- * The entry *Open in the Studio*: the agent's Plays, where what its sessions
+ * The entry *Open in the Studio*: the agent's Audits, where what its sessions
  * did is listed; offered for a session whose agent is one of Datalayer's.
  *
  * @param post - The way to the extension host.
