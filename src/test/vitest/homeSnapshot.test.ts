@@ -321,13 +321,13 @@ describe("the page's messages", () => {
     expect(pageMessageOf({ type: "act", command: 3 })).toBeUndefined();
   });
 
-  it("accepts every session and an agent's plays or page, nothing else of the Studio", () => {
+  it("accepts every session and an agent's audits or page, nothing else of the Studio", () => {
     expect(pageMessageOf({ type: "sessions-all" })).toEqual({
       type: "sessions-all",
     });
     expect(
-      pageMessageOf({ type: "studio-app", uid: "01ABC0D5", page: "plays" }),
-    ).toEqual({ type: "studio-app", uid: "01ABC0D5", page: "plays" });
+      pageMessageOf({ type: "studio-app", uid: "01ABC0D5", page: "audits" }),
+    ).toEqual({ type: "studio-app", uid: "01ABC0D5", page: "audits" });
     expect(
       pageMessageOf({ type: "studio-app", uid: "01ABC0D5", page: "edit" }),
     ).toEqual({ type: "studio-app", uid: "01ABC0D5", page: "edit" });
@@ -335,7 +335,7 @@ describe("the page's messages", () => {
       pageMessageOf({ type: "studio-app", uid: "01ABC0D5", page: "delete" }),
     ).toBeUndefined();
     expect(
-      pageMessageOf({ type: "studio-app", uid: "", page: "plays" }),
+      pageMessageOf({ type: "studio-app", uid: "", page: "audits" }),
     ).toBeUndefined();
   });
 });

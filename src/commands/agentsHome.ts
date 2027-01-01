@@ -18,7 +18,7 @@
  * through ai-agents, each local runtime over loopback), and the person's
  * own agents (`GET /api/runtimes/v1/agents`, the Agent Studio view's read),
  * whose names the page shows as the web's Sessions table does: every list
- * read at once, each one request. *Plays* and *Edit* open one of the
+ * read at once, each one request. *Audits* and *Edit* open one of the
  * person's agents on Datalayer, as the web's links do. An agent's verbs go
  * to the runtimes service (`agentsLifecycleClient`: `POST
  * /api/runtimes/v1/runtimes/{uid}/pause|resume`, `DELETE …/{uid}`); a
@@ -55,7 +55,7 @@ import {
   refusalShown,
   sessionTargetOf,
   STUDIO_ORIGIN,
-  studioPlaysUrl,
+  studioAuditsUrl,
 } from "../chat/sessionVerbs";
 import type { SessionSources } from "../providers/sessionsTreeProvider";
 import {
@@ -107,7 +107,7 @@ export class AgentsHome {
   private sessions: HomeSession[] = [];
   /** Each session's entry, by its key: the row its verbs need. */
   private entries = new Map<string, SessionEntry>();
-  /** The person's own agents, last listed: the only ones Plays and Edit open. */
+  /** The person's own agents, last listed: the only ones Audits and Edit open. */
   private apps: HomeApp[] = [];
   /** Each agent's raw record, by its uid: the runtime's name the chat's picker keys it by. */
   private records = new Map<string, Record<string, unknown>>();
@@ -219,7 +219,7 @@ export class AgentsHome {
   }
 
   /**
-   * Opens one of the person's agents on Datalayer: its plays, or its page in
+   * Opens one of the person's agents on Datalayer: its audits, or its page in
    * the Studio. Only an agent of the person's last listed is opened.
    *
    * @param uid - The agent's uid.
@@ -234,8 +234,8 @@ export class AgentsHome {
       return `${uid} is no agent of yours listed here: refresh, then try again.`;
     }
     const url =
-      page === "plays"
-        ? studioPlaysUrl(app.uid)
+      page === "audits"
+        ? studioAuditsUrl(app.uid)
         : `${STUDIO_ORIGIN}/studio/agents/${encodeURIComponent(app.uid)}`;
     // VS Code answers false when it did not open the browser.
     const opened = await vscode.env.openExternal(vscode.Uri.parse(url));

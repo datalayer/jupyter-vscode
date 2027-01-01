@@ -200,8 +200,8 @@ export interface AgentsHomeState {
   said: string;
 }
 
-/** What of an agent of the person's is opened on Datalayer: its plays, or its own page. */
-export type StudioAppPage = "plays" | "edit";
+/** What of an agent of the person's is opened on Datalayer: its audits, or its own page. */
+export type StudioAppPage = "audits" | "edit";
 
 /** Messages from the page to the host. */
 export type HomePageMessage =
@@ -218,7 +218,7 @@ export type HomePageMessage =
   | { type: "agents-act"; target: "session"; key: string; action: HomeAction }
   /** Every session: the Agent Server view's Sessions. */
   | { type: "sessions-all" }
-  /** One of the person's agents on Datalayer: its plays, or its page in the Studio. */
+  /** One of the person's agents on Datalayer: its audits, or its page in the Studio. */
   | { type: "studio-app"; uid: string; page: StudioAppPage }
   /** A new document, notebook, spreadsheet, deck or board, opened in its editor. */
   | { type: "new"; artifact: HomeArtifact };
@@ -549,7 +549,7 @@ export function pageMessageOf(message: unknown): HomePageMessage | undefined {
     case "studio-app":
       return typeof raw.uid === "string" &&
         raw.uid &&
-        (raw.page === "plays" || raw.page === "edit")
+        (raw.page === "audits" || raw.page === "edit")
         ? { type: "studio-app", uid: raw.uid, page: raw.page }
         : undefined;
     case "new": {

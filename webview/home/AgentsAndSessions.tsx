@@ -17,7 +17,7 @@
  *
  * A session's row says its state, its mode, its details (its agent, its turns, where
  * it runs), when it started, and its ways on: *Pause* or *Resume*, *Chat*
- * (the Datalayer Chat on it), *Plays* (its agent's plays on Datalayer, for
+ * (the Datalayer Chat on it), *Audits* (its agent's audits on Datalayer, for
  * one of the person's agents) and *Remove*, confirmed by the host. An
  * agent's header row: *New session* on a running agent, pause, resume,
  * remove, and its page in the Studio. *New* (a document, a notebook, a
@@ -252,7 +252,7 @@ export function AgentsAndSessions({
     setBusy(key);
     post({ type: "agents-act", target: "session", key, action });
   };
-  const openStudio = (uid: string, page: "plays" | "edit") =>
+  const openStudio = (uid: string, page: "audits" | "edit") =>
     post({ type: "studio-app", uid, page });
 
   const signedIn = state?.signedIn ?? false;
@@ -286,13 +286,13 @@ export function AgentsAndSessions({
     line.ownApp ? (
       <Link
         as="button"
-        title={WORDS.playsHint}
-        aria-label={`${WORDS.plays} ${line.appName}`}
-        data-home-session-link="plays"
+        title={WORDS.auditsHint}
+        aria-label={`${WORDS.audits} ${line.appName}`}
+        data-home-session-link="audits"
         sx={{ fontSize: 1 }}
-        onClick={() => openStudio(line.ownApp, "plays")}
+        onClick={() => openStudio(line.ownApp, "audits")}
       >
-        {WORDS.plays}
+        {WORDS.audits}
       </Link>
     ) : null;
 

@@ -2,6 +2,13 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [0.1.28] - 2027-01-01
+
+### Changed
+
+- **An agent's Plays are its Audits**, as on datalayer.ai: the Home view's button and **Open in Agent Studio on the Web** open `https://datalayer.ai/agents/audits?agent=<uid>`. Versions up to 0.1.27 open the address it had before, which no longer answers
+- **A board's card is dropped anywhere on a column**: on its name, on _Add a card_, below it, or between two columns, where the nearest one takes it. `@datalayer/boards` 1.0.7
+
 ## [0.1.27] - 2026-12-31
 
 ### Added

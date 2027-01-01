@@ -31,7 +31,7 @@ Right-click a session. These are the same verbs `agent sessions` and the web cha
 | **Rename…**                         | Gives the session a name.                                                                                                                                                                  |
 | **End**                             | Ends it and deletes it on its runtime, for good: export it first to keep its conversation.                                                                                                 |
 | **Reveal in Explorer**              | A local session: opens the folder its agent keeps its sessions in.                                                                                                                         |
-| **Open in Agent Studio on the Web** | A Datalayer session: opens its agent's Plays.                                                                                                                                              |
+| **Open in Agent Studio on the Web** | A Datalayer session: opens its agent's Audits.                                                                                                                                             |
 
 **Import a Conversation…** in the view's **…** menu, or on a right-click of the **Sessions** row, imports a `.conversation.json` export as a new session of an agent of the runtime you choose (you pick the agent when the runtime runs several). Every refusal is the runtime's own sentence.
 

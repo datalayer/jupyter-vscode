@@ -50,7 +50,7 @@ import * as vscode from "vscode";
 
 import type { ApprovalRaised } from "../chat/attention";
 import { diffShownOf, terminalShownOf } from "../chat/sessionDisplays";
-import { localSessionFolder, studioPlaysUrl } from "../chat/sessionVerbs";
+import { localSessionFolder, studioAuditsUrl } from "../chat/sessionVerbs";
 import type { ExtendedDatalayerClient } from "../services/core/datalayerAdapter";
 import type { LocalApprovalSource } from "../services/localRuntime/localApprovalSource";
 import { ServiceLoggers } from "../services/logging/loggers";
@@ -566,7 +566,7 @@ export class SessionSurfacesHandler {
   /**
    * The thread's menu entries VS Code adds: *Reveal in Explorer* (the
    * folder a local session's agent keeps its sessions in) and *Open in the
-   * Studio* (the agent's Plays, in the browser).
+   * Studio* (the agent's Audits, in the browser).
    *
    * @param raw - Which, and for what.
    */
@@ -593,7 +593,7 @@ export class SessionSurfacesHandler {
     }
     if (typeof raw.agentspecUid === "string" && raw.agentspecUid) {
       await vscode.env.openExternal(
-        vscode.Uri.parse(studioPlaysUrl(raw.agentspecUid)),
+        vscode.Uri.parse(studioAuditsUrl(raw.agentspecUid)),
       );
     }
   }

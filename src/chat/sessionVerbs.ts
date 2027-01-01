@@ -89,7 +89,7 @@ export function sessionTargetOf(
   if (!runsOn) {
     return (
       `Session ${row.uid} is on no runtime now (${row.state}): its verbs go through a runtime of its agent — ` +
-      "resume it from the agent's Plays in the Studio, or import its export on a runtime here."
+      "resume it from the agent's Audits in the Studio, or import its export on a runtime here."
     );
   }
   if (runsOn.kind === "team_run") {
@@ -103,7 +103,7 @@ export function sessionTargetOf(
       candidate.uid === runsOn.uid || candidate.runtimeName === runsOn.uid,
   );
   if (!runtime) {
-    return `Session ${row.uid} runs on runtime ${runsOn.uid}, which is not one of yours now: resume it from the agent's Plays in the Studio, or import its export here.`;
+    return `Session ${row.uid} runs on runtime ${runsOn.uid}, which is not one of yours now: resume it from the agent's Audits in the Studio, or import its export here.`;
   }
   return { baseUrl: agentRuntimesUrlOf(runtime.ingress), signed: true };
 }
@@ -230,14 +230,14 @@ export function importedSaid(imported: AgentSessionInfo): string {
 export const STUDIO_ORIGIN = "https://datalayer.ai";
 
 /**
- * An agent's Plays in the Studio, where what its sessions did is listed.
+ * An agent's Audits in the Studio, where what its sessions did is listed.
  *
  * @param agentspecUid - The agentspec's uid at Datalayer.
  *
  * @returns The page's address, narrowed to that agent.
  */
-export function studioPlaysUrl(agentspecUid: string): string {
-  return `${STUDIO_ORIGIN}/agents/plays?app=${encodeURIComponent(agentspecUid)}`;
+export function studioAuditsUrl(agentspecUid: string): string {
+  return `${STUDIO_ORIGIN}/agents/audits?agent=${encodeURIComponent(agentspecUid)}`;
 }
 
 /**
